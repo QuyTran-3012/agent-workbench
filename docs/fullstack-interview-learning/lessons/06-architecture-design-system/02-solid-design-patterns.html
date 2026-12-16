@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>6.2 SOLID, DRY, KISS, YAGNI và Design Patterns — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="6.2" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson is-current" data-lesson-link="6.2" aria-current="page"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (11)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 6: Architecture &amp; Design System</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 6.2</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 6.2</span>
+        <span class="badge badge-p2">P2</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">45 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="6.2" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>SOLID, DRY, KISS, YAGNI và Design Patterns</h1>
+      <div class="lesson-summary"><p>Bạn chọn một hàm, một interface hay một pattern dựa vào dấu hiệu nào trong code? Bài này dùng TypeScript để phân tích tác động của việc thay một implementation, trừu tượng hóa một quy tắc và thêm một dependency. Các ví dụ đủ nhỏ để tự chạy và đủ cụ thể để trả lời follow-up trong cả frontend lẫn backend.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Giải thích từng chữ trong SOLID bằng một thay đổi nhìn thấy được ở caller hoặc test.</li><li>Phân biệt một quy tắc bị lặp với hai đoạn code giống nhau do tình cờ.</li><li>Chọn được giữa nhánh trực tiếp, Strategy và Factory từ yêu cầu hiện tại.</li><li>Viết được Adapter và Decorator bằng kiểu hàm hoặc interface hẹp trong TypeScript.</li><li>Phát hiện implementation đúng chữ ký nhưng vi phạm hành vi mà caller dựa vào.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=design-patterns" class="chip chip-link">Design Patterns</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="chip chip-link">1.6 TypeScript: Type System, Generic, Narrowing</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-responsibility"><td>responsibility</td><td>/rɪˌspɑnsəˈbɪləti/</td><td>trách nhiệm</td><td>Nhóm quyết định cùng chủ thể yêu cầu thay đổi</td></tr><tr id="term-extension"><td>extension</td><td>/ɪkˈstɛnʃən/</td><td>mở rộng</td><td>Thêm hành vi tại một điểm biến thiên đã xác định</td></tr><tr id="term-substitution"><td>substitution</td><td>/ˌsʌbstəˈtuʃən/</td><td>thay thế</td><td>Đổi implementation trong khi caller vẫn dựa được vào hợp đồng</td></tr><tr id="term-invariant"><td>invariant</td><td>/ɪnˈvɛriənt/</td><td>điều kiện bất biến</td><td>Điều kiện phải đúng tại các điểm hợp đồng quy định</td></tr><tr id="term-segregation"><td>segregation</td><td>/ˌsɛɡrəˈɡeɪʃən/</td><td>tách theo nhu cầu</td><td>Giữ hợp đồng của caller đủ hẹp cho phần nó sử dụng</td></tr><tr id="term-inversion"><td>inversion</td><td>/ɪnˈvɝʒən/</td><td>đảo chiều</td><td>Đặt abstraction làm dependency của logic và implementation chi tiết</td></tr><tr id="term-abstraction"><td>abstraction</td><td>/æbˈstrækʃən/</td><td>trừu tượng</td><td>Hợp đồng giữ lại những thuộc tính cần để sử dụng hành vi</td></tr><tr id="term-strategy"><td>strategy</td><td>/ˈstrætədʒi/</td><td>chiến lược</td><td>Một cách thực hiện được thay qua cùng hợp đồng</td></tr><tr id="term-adapter"><td>adapter</td><td>/əˈdæptɚ/</td><td>bộ chuyển đổi</td><td>Làm cho một API sẵn có phù hợp với API bên gọi mong đợi</td></tr><tr id="term-decorator"><td>decorator</td><td>/ˈdɛkəˌreɪtɚ/</td><td>bộ bọc thêm hành vi</td><td>Bọc một implementation và giữ hợp đồng gọi của nó</td></tr><tr id="term-factory"><td>factory</td><td>/ˈfæktəri/</td><td>hàm tạo</td><td>Tập trung quyết định chọn và khởi tạo implementation</td></tr><tr id="term-precondition"><td>precondition</td><td>/ˌprikənˈdɪʃən/</td><td>tiền điều kiện</td><td>Ràng buộc đầu vào hoặc trạng thái trước khi gọi</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-doc-solid-tu-phia-caller">WHAT: Đọc SOLID từ phía caller</h3>
+<div class="table-wrap"><table><thead><tr><th>Nguyên tắc</th><th>Câu hỏi khi review</th><th>Ví dụ cụ thể</th></tr></thead><tbody><tr><td>SRP, Single Responsibility Principle</td><td>Những ai có lý do khác nhau để yêu cầu sửa phần này?</td><td>Quy định tính phí và định dạng email có hai vòng thay đổi riêng. Tách hàm tính phí để sửa biểu mẫu email không đụng logic tính.</td></tr><tr><td>OCP, Open/Closed Principle</td><td>Có thể thêm hành vi nào mà vẫn giữ nguyên code dùng hành vi đó?</td><td>Thêm cách tính phí theo gói hợp đồng mà không sửa luồng tính tổng. Nơi chọn chính sách vẫn cần biết gói mới.</td></tr><tr><td>LSP, Liskov Substitution Principle</td><td>Đổi implementation thì lời hứa nào phải giữ?</td><td>Hàm đọc chấp nhận mọi ID hợp lệ và trả <code>null</code> khi thiếu bản ghi. Bản thay thế đòi tiền tố mới cho ID hoặc ném khi bản ghi thiếu sẽ phá vỡ cam kết.</td></tr><tr><td>ISP, Interface Segregation Principle</td><td>Caller cần dùng bao nhiêu hành vi của hợp đồng?</td><td>Báo cáo chỉ đọc <code>list</code>. Một nguồn read-only có thể triển khai hợp đồng ấy mà không cần giả lập <code>delete</code>.</td></tr><tr><td>DIP, Dependency Inversion Principle</td><td>Hợp đồng ổn định do nhu cầu của logic hay do API chi tiết quyết định?</td><td>Chức năng định giá phụ thuộc vào hàm đọc tỷ giá theo cặp tiền. File biết chi tiết SDK hiện thực hợp đồng đó, nơi khởi tạo truyền vào.</td></tr></tbody></table></div>
+<p>SRP hỏi về lý do thay đổi. Một hàm nhiều bước vẫn có thể giữ một trách nhiệm. Với LSP, ngoài chữ ký cần xét tiền điều kiện, hậu điều kiện, invariant và các hành vi lỗi đã cam kết. Một implementation thay thế phải chấp nhận mọi đầu vào hợp lệ theo hợp đồng và giữ các đảm bảo mà caller dùng.</p>
+<h3 id="why-chi-phi-that-nam-o-nhung-gi-phai-sua-dong-thoi">WHY: Chi phí thật nằm ở những gì phải sửa đồng thời</h3>
+<p>DRY (Don&#39;t Repeat Yourself) muốn một quy tắc có một nguồn dễ kiểm chứng. Nếu preview và submit đều phải áp dụng cùng quy định dung lượng, thay đổi ngưỡng phải đi qua cùng quy tắc. Hai ngưỡng tình cờ cùng là 10 có thể khác chủ sở hữu, ví dụ chiết khấu và số lần thử. Gộp sớm sẽ buộc chính sách này chuyển động theo chính sách kia.</p>
+<p>KISS (Keep It Simple) ưu tiên cách biểu diễn ít bước suy luận trong phạm vi bài toán. Hai nhánh rõ tên thường đủ nếu cùng một nơi sở hữu chúng. YAGNI (You Aren&#39;t Gonna Need It) đặt câu hỏi riêng về thời điểm đầu tư. Đợi đến khi có dạng mở rộng cụ thể trước khi xây registry plugin. Giữ test và code dễ thay đổi vẫn có ích ngay hôm nay. <a href="https://martinfowler.com/bliki/Yagni.html" target="_blank" rel="noopener noreferrer">Martin Fowler, Yagni</a></p>
+<h3 id="how-chon-pattern-theo-diem-bien-thien">HOW: Chọn pattern theo điểm biến thiên</h3>
+<p>Strategy cho phép đổi cách thực hiện. Factory tập trung việc chọn và tạo implementation khi việc khởi tạo đáng được gom. Adapter đổi hợp đồng để nối với code sẵn có. Decorator bọc thêm việc như ghi nhận lời gọi, với cùng hợp đồng quan sát từ caller. Tên pattern nói lên mục đích. Hàm, object literal hoặc class đều có thể biểu diễn các vai trò đó.</p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng nhánh hoặc hàm thuần cho quy tắc ngắn, có ít biến thể và test đủ gọn. Khi nhiều caller có cùng quy tắc, đưa nó về một hàm có tên nghiệp vụ.</li><li>Tách Strategy khi luồng chung đứng yên và chính sách thực hiện phải thay độc lập. Nếu phải truyền object context chứa mọi thứ để mỗi strategy tự mò trường cần dùng, hãy xem lại hợp đồng.</li><li>Thêm Adapter khi một hợp đồng bên ngoài khác với nhu cầu hiện tại. Giữ chuyển đổi thật sự có ý nghĩa. Cân nhắc bỏ wrapper chỉ lặp lại nguyên chữ ký và cách báo lỗi của thư viện.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>DIP mô tả hướng phụ thuộc quanh abstraction. Dependency injection là kỹ thuật cung cấp dependency. Truyền <code>VendorSdk</code> vào constructor vẫn khiến use case biết kiểu cụ thể đó nếu nó gọi API riêng của SDK.</li><li>Interface TypeScript kiểm khả năng gán theo cấu trúc. Cùng chữ ký vẫn có thể sai về đơn vị, lỗi, thứ tự gọi và việc ghi dữ liệu. Generic và narrowing xem bài 1.6.</li><li>OCP nhắm tới một dạng thay đổi có căn cứ. Khi hợp đồng nghiệp vụ đổi, cập nhật abstraction và caller công khai là việc hợp lệ.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Giả sử một luồng đóng gói luôn chuẩn hóa số kiện rồi chọn cách báo phí theo hợp đồng vận chuyển. Hãy lần từ lựa chọn ở cấu hình đến lời gọi thật.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Ai làm</th><th>Điều cần kiểm</th></tr></thead><tbody><tr><td>1. Đọc cấu hình</td><td>Nơi khởi tạo chương trình</td><td>Chuỗi đầu vào đã được kiểm thuộc danh sách hỗ trợ</td></tr><tr><td>2. Lắp implementation</td><td>Factory hoặc nơi khởi tạo</td><td>Chọn hàm phù hợp và truyền input cố định như biểu phí</td></tr><tr><td>3. Gọi hợp đồng</td><td>Luồng tính tổng</td><td>Truyền số kiện hợp lệ. Kiểu hàm mô tả input, tài liệu và test mô tả miền giá trị</td></tr><tr><td>4. Thực thi</td><td>Strategy đã được chọn</td><td>Trả phí bằng cùng đơn vị và giữ quy ước về lỗi</td></tr><tr><td>5. Dùng kết quả</td><td>Luồng tính tổng</td><td>Cộng phí vào subtotal theo hợp đồng, không cần hỏi danh tính strategy</td></tr></tbody></table></div>
+<p>Khi có thêm một strategy, test có thể chạy chung bộ đầu vào hợp lệ qua mọi implementation. Với một hợp đồng phân loại kết quả như <code>found</code> và <code>missing</code>, test cả hai nhánh ở mỗi implementation. Decorator cũng phải qua những kỳ vọng này. Nếu decorator bắt lỗi rồi trả giá trị mặc định, caller sẽ quan sát một thay đổi về hợp đồng. Khi thêm logging, xác định cả lỗi từ chính logger sẽ ảnh hưởng thế nào đến thao tác chính.</p>
+<p>Trong TypeScript, assignment có thể hợp lệ nếu các thành viên cần dùng khớp theo hệ thống kiểu cấu trúc. Với kiểu <code>(parcels: number) =&gt; number</code>, compiler kiểm được đối số và kết quả ở chỗ gọi. Cả số cent lẫn số dollar đều có thể có kiểu <code>number</code>. Kiểu <code>Promise&lt;Item | null&gt;</code> mô tả giá trị khi promise hoàn thành thành công. Promise vẫn có thể reject. Nếu hợp đồng đảm bảo trả <code>null</code> khi vắng bản ghi, cần giữ điều đó khi chuyển từ lưu trữ cục bộ sang gọi dịch vụ mạng. <a href="https://www.typescriptlang.org/docs/handbook/type-compatibility.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook, Type Compatibility</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Trong sơ đồ, mỗi hộp đại diện cho một vai trò. Runtime trong các ví dụ chỉ tạo object và gọi hàm đã nhận. Type alias và interface được xóa khi phát mã JavaScript, nên input bên ngoài vẫn cần kiểm lúc chạy. Strategy và Factory là lựa chọn thiết kế. Ví dụ factory dùng một hàm tạo trực tiếp. Factory Method theo GoF đặt việc tạo sản phẩm vào một method có thể được lớp con thay thế. Decorator theo nghĩa pattern trong bài là một wrapper, còn cú pháp <code>@decorator</code> của TypeScript có quy tắc riêng. Bài 4.3 trình bày cách NestJS quản lý dependency injection khi có container. <a href="https://www.informit.com/articles/article.aspx?p=1398599" target="_blank" rel="noopener noreferrer">GoF, ví dụ về factory method</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="6"><div class="diagram-head"><figcaption class="diagram-title">Chọn cách sửa khi xuất hiện một biến thể mới</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 6</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Xác định quy tắc</span></button><p class="flow-step-desc">Ghi lại phần kết quả mà caller đang dựa vào, kể cả lỗi và đơn vị.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Liệt kê biến thể</span></button><p class="flow-step-desc">Ghi các cách thực hiện đã có và yêu cầu thật sự sắp thêm.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Viết test hợp đồng</span></button><p class="flow-step-desc">Dùng cùng bộ trường hợp biên cho các implementation cần thay thế nhau.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Chọn cách triển khai</span></button><p class="flow-step-desc">Giữ nhánh trực tiếp nếu dễ hiểu hoặc tách Strategy khi mỗi cách thay độc lập.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Gắn ở nơi khởi tạo</span></button><p class="flow-step-desc">Chọn implementation từ cấu hình đã kiểm và truyền vào caller.</p></li><li class="flow-step" data-step-index="5"><button type="button" class="flow-step-btn" data-flow-goto="5" aria-pressed="false"><span class="flow-step-num">6</span><span class="flow-step-name">Thử thêm một cách</span></button><p class="flow-step-desc">So những file phải sửa và số bước cần theo để giải thích kết quả.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Xác định quy tắc</div><p class="flow-active-desc" data-flow-active-desc>Ghi lại phần kết quả mà caller đang dựa vào, kể cả lỗi và đơn vị.</p></div></figure>
+<p>Đọc từ trên xuống khi review một yêu cầu mới. Bước cuối xác nhận điểm biến thiên vừa chọn có thực sự giảm chỗ cần đổi. Nếu phải mở nhiều helper chỉ để tìm nhánh đang dùng, ghi rõ nơi chọn implementation hoặc quay về cách biểu diễn trực tiếp hơn.</p>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-strategy-doi-cach-tinh-phi-giu-luong-tinh-tong">Ví dụ 1: Strategy đổi cách tính phí, giữ luồng tính tổng</h3>
+<p>Hai gói thật sự có biểu phí khác nhau. Mọi giá trị tiền trong ví dụ là cent và số kiện là số nguyên dương.</p>
+<div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">type</span> <span class="tk-type">Quote</span> = (parcels: <span class="tk-type">number</span>) =&gt; <span class="tk-type">number</span>;
+
+<span class="tk-kw">const</span> standard: <span class="tk-type">Quote</span> = parcels =&gt; <span class="tk-num">300</span> + parcels * <span class="tk-num">80</span>;
+<span class="tk-kw">const</span> prepaid: <span class="tk-type">Quote</span> = parcels =&gt; parcels * <span class="tk-num">50</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">totalCents</span>(itemsCents: <span class="tk-type">number</span>, parcels: <span class="tk-type">number</span>, quote: <span class="tk-type">Quote</span>) {
+  <span class="tk-kw">return</span> itemsCents + <span class="tk-fn">quote</span>(parcels);
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">totalCents</span>(<span class="tk-num">2000</span>, <span class="tk-num">2</span>, standard));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">totalCents</span>(<span class="tk-num">2000</span>, <span class="tk-num">2</span>, prepaid));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">2460
+2100</code></pre></div>
+<p>Caller chọn chính sách rồi truyền hàm. <code>totalCents</code> lấy kết quả cùng đơn vị và cộng với giá hàng. Thêm chính sách thứ ba có thể giữ nguyên <code>totalCents</code> khi miền input và kết quả vẫn đáp ứng hợp đồng.</p>
+<p><strong>Lỗi thường gặp</strong> Để một strategy nhận số kiện và strategy khác hiểu cùng tham số là khối lượng. Hãy đặt tên đơn vị và kiểm hợp đồng trước khi gắn implementation.</p>
+<p><strong>Ứng dụng production</strong> Tách các công thức đang thay đổi độc lập. Đặt test cho biểu phí và test luồng tổng riêng để thấy phần nào sai.</p>
+<h3 id="vi-du-2-adapter-giu-quy-uoc-vang-du-lieu-cua-ben-doc">Ví dụ 2: Adapter giữ quy ước vắng dữ liệu của bên đọc</h3>
+<p>Một chức năng tra nhãn quy ước dùng <code>null</code> khi thiếu kết quả. Nguồn cũ trả mã trạng thái. Fixture chỉ có hai kết quả hợp lệ.</p>
+<div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">type</span> <span class="tk-type">LegacyReply</span> =
+  | { status: <span class="tk-num">200</span>; text: <span class="tk-type">string</span> }
+  | { status: <span class="tk-num">404</span> };
+<span class="tk-kw">type</span> <span class="tk-type">FindLabel</span> = (id: <span class="tk-type">string</span>) =&gt; <span class="tk-type">Promise</span>&lt;<span class="tk-type">string</span> | <span class="tk-kw">null</span>&gt;;
+
+<span class="tk-kw">function</span> <span class="tk-fn">adaptLabels</span>(fetchLegacy: (id: <span class="tk-type">string</span>) =&gt; <span class="tk-type">Promise</span>&lt;<span class="tk-type">LegacyReply</span>&gt;): <span class="tk-type">FindLabel</span> {
+  <span class="tk-kw">return</span> <span class="tk-kw">async</span> id =&gt; {
+    <span class="tk-kw">const</span> response = <span class="tk-kw">await</span> <span class="tk-fn">fetchLegacy</span>(id);
+    <span class="tk-kw">return</span> response.status === <span class="tk-num">404</span> ? <span class="tk-kw">null</span> : response.text;
+  };
+}
+
+<span class="tk-kw">const</span> findLabel = <span class="tk-fn">adaptLabels</span>(<span class="tk-kw">async</span> id =&gt;
+  id === <span class="tk-str">&quot;A7&quot;</span> ? { status: <span class="tk-num">200</span>, text: <span class="tk-str">&quot;Packing&quot;</span> } : { status: <span class="tk-num">404</span> }
+);
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> id <span class="tk-kw">of</span> [<span class="tk-str">&quot;A7&quot;</span>, <span class="tk-str">&quot;B2&quot;</span>]) {
+  console.<span class="tk-fn">log</span>(id, (<span class="tk-kw">await</span> <span class="tk-fn">findLabel</span>(id)) ?? <span class="tk-str">&quot;No label&quot;</span>);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">A7 Packing
+B2 No label</code></pre></div>
+<p>Adapter đợi kết quả của nguồn cũ. Nhánh <code>404</code> trả <code>null</code>. Ở nhánh <code>200</code>, discriminant <code>status</code> cho phép đọc <code>text</code>. Nếu nguồn reject do sự cố, <code>await</code> tiếp tục truyền lỗi.</p>
+<p><strong>Lỗi thường gặp</strong> Bắt mọi lỗi rồi trả <code>null</code>. Caller mất cách phân biệt bản ghi vắng mặt với nguồn đang gặp sự cố.</p>
+<p><strong>Ứng dụng production</strong> Chuyển lỗi vắng mặt theo hợp đồng của use case. Khi nối với HTTP thật, kiểm payload runtime và xử lý rõ nhóm lỗi còn lại.</p>
+<h3 id="vi-du-3-decorator-dem-so-lan-thu-ma-van-truyen-loi">Ví dụ 3: Decorator đếm số lần thử mà vẫn truyền lỗi</h3>
+<p>Một công cụ muốn đếm số lần gọi gửi phiếu, kể cả lần thất bại. Hàm ghi nhận trong fixture là một phép tăng đồng bộ và không ném.</p>
+<div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">type</span> <span class="tk-type">Send</span> = (id: <span class="tk-type">string</span>) =&gt; <span class="tk-type">Promise</span>&lt;<span class="tk-type">string</span>&gt;;
+
+<span class="tk-kw">function</span> <span class="tk-fn">countAttempts</span>(send: <span class="tk-type">Send</span>, recordAttempt: () =&gt; <span class="tk-kw">void</span>): <span class="tk-type">Send</span> {
+  <span class="tk-kw">return</span> <span class="tk-kw">async</span> id =&gt; {
+    <span class="tk-fn">recordAttempt</span>();
+    <span class="tk-kw">return</span> <span class="tk-fn">send</span>(id);
+  };
+}
+
+<span class="tk-kw">let</span> attempts = <span class="tk-num">0</span>;
+<span class="tk-kw">const</span> send: <span class="tk-type">Send</span> = <span class="tk-kw">async</span> id =&gt; {
+  <span class="tk-kw">if</span> (!id) <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;Missing id&quot;</span>);
+  <span class="tk-kw">return</span> <span class="tk-str">&quot;Sent &quot;</span> + id;
+};
+<span class="tk-kw">const</span> sendTracked = <span class="tk-fn">countAttempts</span>(send, () =&gt; { attempts++; });
+
+console.<span class="tk-fn">log</span>(<span class="tk-kw">await</span> <span class="tk-fn">sendTracked</span>(<span class="tk-str">&quot;A7&quot;</span>));
+<span class="tk-kw">try</span> {
+  <span class="tk-kw">await</span> <span class="tk-fn">sendTracked</span>(<span class="tk-str">&quot;&quot;</span>);
+} <span class="tk-kw">catch</span> (error) {
+  <span class="tk-kw">if</span> (error <span class="tk-kw">instanceof</span> <span class="tk-type">Error</span>) console.<span class="tk-fn">log</span>(error.message);
+}
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;attempts:&quot;</span>, attempts);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">Sent A7
+Missing id
+attempts: 2</code></pre></div>
+<p>Wrapper đếm trước, rồi chuyển đúng ID vào hàm gốc. Kết quả thành công đi qua wrapper. Promise bị reject ở hàm gốc cũng làm promise của wrapper bị reject. Hợp đồng giữ kết quả và lỗi nhưng có thêm hoạt động ghi nhận đã được thiết kế.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng cùng tên metric cho số lần thử và số lần thành công. Nếu muốn đếm thành công, phải đợi <code>send</code> hoàn tất và định nghĩa riêng cách xử lý lỗi ghi metric.</p>
+<p><strong>Ứng dụng production</strong> Thêm quan sát quanh một API ổn định. Kiểm xem thứ tự bọc có đếm cả cache hit hay chỉ những lần gọi thực.</p>
+<h3 id="vi-du-4-factory-lap-formatter-tu-lua-chon-da-biet-kieu">Ví dụ 4: Factory lắp formatter từ lựa chọn đã biết kiểu</h3>
+<p>Hàm tạo tập trung việc chọn dấu phân cách cho hai dạng dòng của công cụ nội bộ. Tên và giá trị ở đây là dữ liệu fixture không chứa ký tự phân cách.</p>
+<div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">type</span> <span class="tk-type">Format</span> = <span class="tk-str">&quot;pipe&quot;</span> | <span class="tk-str">&quot;tab&quot;</span>;
+<span class="tk-kw">type</span> <span class="tk-type">FormatRow</span> = (id: <span class="tk-type">string</span>, quantity: <span class="tk-type">number</span>) =&gt; <span class="tk-type">string</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">makeFormatter</span>(format: <span class="tk-type">Format</span>): <span class="tk-type">FormatRow</span> {
+  <span class="tk-kw">const</span> separator = format === <span class="tk-str">&quot;pipe&quot;</span> ? <span class="tk-str">&quot;|&quot;</span> : <span class="tk-str">&quot;\t&quot;</span>;
+  <span class="tk-kw">return</span> (id, quantity) =&gt; [id, quantity].<span class="tk-fn">join</span>(separator);
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">makeFormatter</span>(<span class="tk-str">&quot;pipe&quot;</span>)(<span class="tk-str">&quot;A7&quot;</span>, <span class="tk-num">3</span>));
+console.<span class="tk-fn">log</span>(JSON.<span class="tk-fn">stringify</span>(<span class="tk-fn">makeFormatter</span>(<span class="tk-str">&quot;tab&quot;</span>)(<span class="tk-str">&quot;A7&quot;</span>, <span class="tk-num">3</span>)));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">A7|3
+&quot;A7\t3&quot;</code></pre></div>
+<p>Mỗi lần tạo giữ dấu phân cách của lựa chọn đó. Lúc format, caller dùng cùng chữ ký. Factory ở đây chỉ là hàm tạo formatter. Nếu dữ liệu thật được phép chứa dấu phân cách hoặc xuống dòng, định dạng phải có quy tắc mã hóa tương ứng.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng <code>as Format</code> để ép một giá trị từ cấu hình. Chuỗi sai vẫn lọt đến nhánh mặc định. Kiểm giá trị ngoài hệ thống kiểu trước khi truyền vào factory.</p>
+<p><strong>Ứng dụng production</strong> Giữ một hàm dựng object hoặc closure khi nhiều caller cùng cần chính sách khởi tạo. Với một call site đơn giản, truyền trực tiếp cấu hình cũng đủ.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cách xử lý</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Nhánh trực tiếp</td><td>Thấy mọi quyết định trong một chỗ</td><td>Phình ra khi mỗi công thức có nhiều điều kiện và thay đổi riêng</td><td>Hai quy tắc ngắn thuộc cùng luồng</td></tr><tr><td>Strategy</td><td>Cùng test hợp đồng cho nhiều cách thực hiện</td><td>Phải tra thêm nơi gắn implementation</td><td>Biểu phí, xếp hạng hoặc xử lý theo hợp đồng độc lập</td></tr><tr><td>Factory</td><td>Tập trung chọn và lắp dependency</td><td>Có thể che mất một lựa chọn vốn rõ tại caller</td><td>Cách khởi tạo cần cấu hình và được dùng lại</td></tr><tr><td>Adapter</td><td>Giữ caller ổn định khi hợp đồng nguồn khác</td><td>Phải duy trì chuyển đổi, kể cả semantics lỗi</td><td>Tích hợp SDK cũ hoặc đổi nhà cung cấp</td></tr><tr><td>Decorator</td><td>Thêm hành vi quanh thao tác với cùng chữ ký</td><td>Thứ tự wrapper và lỗi phụ có thể đổi hành vi</td><td>Ghi nhận, đo đếm hoặc bổ sung chính sách đã có hợp đồng rõ</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (11)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">SOLID là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">design-patterns</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>SOLID là năm nguyên tắc giúp kiểm tra thiết kế khi code cần thay đổi. Tôi hỏi phần này có mấy lý do phải sửa, có thay được implementation không, và caller đang bị buộc biết bao nhiêu chi tiết. Các câu đó dẫn tới cách tách cụ thể.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>SRP nhìn lý do thay đổi, OCP nhìn điểm mở rộng, LSP nhìn khả năng thay thế, ISP nhìn nhu cầu của từng caller và DIP nhìn hướng phụ thuộc. <strong>Bẫy follow-up.</strong> Có interface và class chưa chứng minh nguyên tắc nào được đáp ứng. Hãy chỉ ra một thay đổi sẽ đi qua những phần nào.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">DRY là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">design-patterns</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi hiểu DRY là cùng một quy tắc nên có một nơi định nghĩa. Nếu cả trang nhập và bước ghi đều dùng cùng giới hạn, tôi muốn đổi giới hạn đúng một chỗ. Hai dòng hiện giống nhau vẫn có thể thuộc hai quy tắc riêng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Kiểm chủ sở hữu và điều kiện bắt buộc đổi cùng nhau. Nếu chính sách phát triển độc lập, giữ hai hàm có tên theo mục đích giúp mỗi bên đổi an toàn. <strong>Bẫy follow-up.</strong> Validate ở UI và backend phục vụ hai vai trò. UI phản hồi sớm, backend vẫn phải thực thi hợp đồng khi request đến.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">KISS là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">design-patterns</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi chọn cách dễ giải thích và dễ sửa trong phạm vi hiện tại. Nếu bài toán chỉ có hai trường hợp tính giá và mỗi công thức đều ngắn, tôi giữ hai nhánh rõ ràng rồi viết test. Người đọc sẽ thấy mỗi công thức được dùng khi nào.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Đo độ dễ hiểu qua số quyết định mà người đọc phải lần theo. Một hàm trực tiếp có thể đơn giản hơn chuỗi registry, factory và proxy. <strong>Bẫy follow-up.</strong> Code ít dòng nhưng nhét nhiều điều kiện vào một biểu thức có thể khó kiểm hơn.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">YAGNI là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">design-patterns</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi chưa xây khả năng mở rộng chỉ vì nghĩ sau này sẽ cần. Nếu yêu cầu mới chỉ có một cách xuất dữ liệu, tôi làm cách đó và viết test cho hợp đồng. Khi có biến thể thật, tôi sẽ thấy điểm nào đáng tách.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Một abstraction cho nhu cầu đoán trước tạo chi phí viết, đọc, test và bảo trì ngay bây giờ. Khi có dữ kiện về thay đổi sắp tới, cân đối với chi phí sửa sau. <strong>Bẫy follow-up.</strong> Đặt một biên kiểm thử cho I/O đang gây lỗi là nhu cầu hiện tại, dù mới có một implementation.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Strategy pattern là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">design-patterns</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Strategy để bên gọi dùng một hợp đồng và thay được cách thực hiện. Ví dụ luồng tổng tiền nhận một hàm tính phí, còn nơi khởi tạo chọn biểu phí. Thay công thức không bắt tôi sửa bước cộng tổng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Chốt miền hợp lệ, đơn vị đầu ra và lỗi trước khi tách. Một interface hẹp hoặc type hàm là đủ trong TypeScript. <strong>Bẫy follow-up.</strong> Một nhánh chọn strategy ở lúc khởi tạo vẫn hợp lệ. Giá trị nằm ở việc tách chọn chính sách khỏi thực thi luồng chung.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Dependency inversion và dependency injection khác gì nhau?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">design-patterns</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Inversion trả lời logic nghiệp vụ dựa vào hợp đồng nào. Injection trả lời implementation đó được đưa vào theo cách nào. Tôi có thể truyền một hàm qua tham số và dùng hợp đồng hẹp của nghiệp vụ mà không cần container.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu use case nhận SDK cụ thể rồi gọi API riêng của SDK, nó có injection nhưng vẫn phụ thuộc chi tiết. Khi use case chỉ biết hợp đồng đọc giá, adapter thực thi hợp đồng và được truyền vào từ ngoài. <strong>Bẫy follow-up.</strong> Một interface sao y SDK vẫn có thể mang tất cả chi tiết của SDK vào use case.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Vì sao hai lớp cùng implement một interface vẫn có thể vi phạm LSP?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">design-patterns</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Compiler kiểm được chữ ký, còn caller dựa vào cả hành vi. Nếu tôi thay kho đọc theo ID và bản mới ném lỗi khi không tìm thấy, caller đang chờ <code>null</code> sẽ chạy sai. Tôi sẽ dùng chung test hợp đồng cho cả hai bản.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Bản thay thế cần giữ miền input mà caller được phép dùng và các đảm bảo về output, lỗi hoặc thay đổi trạng thái. <strong>Bẫy follow-up.</strong> Nếu hợp đồng cho phép ném khi hệ thống lưu trữ lỗi, việc đó có thể phù hợp. Hãy xác định điều kiện chính xác thay vì cấm mọi lỗi.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Áp dụng ISP thế nào cho service chỉ đọc dữ liệu?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">design-patterns</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi để service báo cáo nhận đúng thao tác đọc nó cần. Nguồn chỉ đọc có thể triển khai contract đó trực tiếp. Test cũng chỉ phải mock một thao tác, thay vì tạo cả API ghi rồi để trống.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nhiều caller cần cùng một tập đọc có thể dùng một contract chung. Một implementation đầy đủ có thể đáp ứng cả contract đọc và ghi theo cấu trúc. <strong>Bẫy follow-up.</strong> Chia mỗi method thành interface riêng trong mọi trường hợp gây nhiều tên mà không tăng khả năng sử dụng.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Một class vừa tính giá vừa định dạng email có nhất thiết phải tách không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">design-patterns</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi xem ai yêu cầu sửa hai phần đó và chúng có đổi độc lập không. Nếu đội nghiệp vụ đổi biểu giá còn đội vận hành đổi nội dung email, tôi tách phép tính thành phần ổn định để email lấy kết quả và hiển thị.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Tách theo lý do thay đổi, có thể chỉ cần hai hàm và một caller. Nếu cả hai luôn do một quy tắc sở hữu, chia thêm layer chưa chắc có lợi. <strong>Bẫy follow-up.</strong> Đếm method hoặc số dòng không trả lời được câu hỏi về trách nhiệm.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Decorator ghi log có thể làm sai hành vi của thao tác gốc thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">design-patterns</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu logger ném trước lời gọi, thao tác gốc chưa chạy. Nếu lỗi log xảy ra sau khi đã ghi xong, caller có thể tưởng thao tác thất bại. Tôi sẽ kiểm rõ việc ghi log là bắt buộc hay chỉ để quan sát rồi xử lý hai loại lỗi theo hợp đồng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với log quan sát, có thể cô lập lỗi của sink. Với audit bắt buộc, thiết kế phải định nghĩa đảm bảo khi ghi tài nguyên chính thành công và audit thất bại. <strong>Bẫy follow-up.</strong> Nuốt toàn bộ lỗi ở wrapper dễ nuốt luôn lỗi nghiệp vụ mà caller cần nhận.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q11" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q11</span>
+            <span class="qa-title">Dấu hiệu nào cho thấy một abstraction đang quá tay?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">design-patterns</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi để ý lúc một thay đổi nhỏ buộc thêm cờ mới và sửa nhiều wrapper. Nếu mỗi caller đều cung cấp dữ liệu giả chỉ để qua interface chung, tôi xem lại liệu mình đang gộp những hành vi thay đổi vì lý do khác nhau.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Đọc lại hai call site và diễn giải từng option bằng quy tắc nghiệp vụ. Nếu option chỉ chọn một trong hai quy trình riêng, hai hàm có tên rõ có thể dễ kiểm hơn. <strong>Bẫy follow-up.</strong> Interface có một implementation vẫn hữu ích nếu đang cô lập I/O thật sự khó kiểm thử.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Hàng đợi thay implementation và xử lý phiếu mới trước</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">design-patterns</span><span class="chip chip-sm">typescript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một worker dùng hàng đợi FIFO để xử lý yêu cầu theo thứ tự tiếp nhận. Một implementation mới dùng mảng để thử nghiệm trong bộ nhớ.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Sau khi thêm A rồi B, worker chạy B trước. Interface vẫn được type checker chấp nhận.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>take</code> hứa trả phần tử được đưa vào sớm nhất còn trong hàng. Implementation dùng <code>pop</code> để lấy phần tử cuối, làm sai hợp đồng thứ tự.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai block TypeScript qua checker hoặc biên dịch từng block bằng TypeScript rồi chạy trên Node.js. Thêm hai phần tử và đọc lần lượt ba lần.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Log thứ tự tại <code>push</code> và <code>take</code>. So thứ tự với cam kết FIFO. Thử một phần tử sẽ không phân biệt được hai implementation.</p></div>
+<div class="case-field"><h4>Tools</h4><p>TypeScript để kiểm chữ ký và test hợp đồng với hai phần tử để kiểm thứ tự.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đọc đầu mảng bằng <code>shift</code>. Giữ quy ước trả <code>undefined</code> khi rỗng.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">interface</span> <span class="tk-type">TicketQueue</span> {
+  <span class="tk-fn">push</span>(id: <span class="tk-type">string</span>): <span class="tk-kw">void</span>;
+  <span class="tk-fn">take</span>(): <span class="tk-type">string</span> | <span class="tk-kw">undefined</span>;
+}
+
+<span class="tk-kw">const</span> pending: <span class="tk-type">string</span>[] = [];
+<span class="tk-kw">const</span> queue: <span class="tk-type">TicketQueue</span> = {
+  push: id =&gt; { pending.<span class="tk-fn">push</span>(id); },
+  take: () =&gt; pending.<span class="tk-fn">pop</span>(),
+};
+
+queue.<span class="tk-fn">push</span>(<span class="tk-str">&quot;A&quot;</span>);
+queue.<span class="tk-fn">push</span>(<span class="tk-str">&quot;B&quot;</span>);
+console.<span class="tk-fn">log</span>(queue.<span class="tk-fn">take</span>(), queue.<span class="tk-fn">take</span>(), queue.<span class="tk-fn">take</span>());</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">B A undefined</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">interface</span> <span class="tk-type">TicketQueue</span> {
+  <span class="tk-fn">push</span>(id: <span class="tk-type">string</span>): <span class="tk-kw">void</span>;
+  <span class="tk-fn">take</span>(): <span class="tk-type">string</span> | <span class="tk-kw">undefined</span>;
+}
+
+<span class="tk-kw">const</span> pending: <span class="tk-type">string</span>[] = [];
+<span class="tk-kw">const</span> queue: <span class="tk-type">TicketQueue</span> = {
+  push: id =&gt; { pending.<span class="tk-fn">push</span>(id); },
+  take: () =&gt; pending.<span class="tk-fn">shift</span>(),
+};
+
+queue.<span class="tk-fn">push</span>(<span class="tk-str">&quot;A&quot;</span>);
+queue.<span class="tk-fn">push</span>(<span class="tk-str">&quot;B&quot;</span>);
+console.<span class="tk-fn">log</span>(queue.<span class="tk-fn">take</span>(), queue.<span class="tk-fn">take</span>(), queue.<span class="tk-fn">take</span>());</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">A B undefined</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p><code>shift</code> thể hiện FIFO rõ cho fixture nhỏ. Với hàng đợi lớn, có thể cần cấu trúc deque hoặc head index có thu hồi mảng để tránh chi phí dịch phần tử.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Chạy cùng test hợp đồng với mọi implementation. Kiểm cả FIFO qua nhiều phần tử và hành vi lúc rỗng.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ thêm A rồi B vì một phiếu luôn cho cùng kết quả. Nếu B ra trước, tôi xem cách hàm lấy phần tử. Bản này biến queue thành stack dù kiểu đúng. Tôi đổi cách lấy và chạy lại test FIFO chung.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Preview chặn tệp mà bước gửi cho phép</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">design-patterns</span><span class="chip chip-sm">typescript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Cùng một luồng nhập có preview và gửi. Hợp đồng của luồng cho phép tối đa 12 MiB tính theo số byte. Bước gửi đã đổi ngưỡng, preview vẫn giữ phép tính cũ.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Tệp 11 MiB được báo quá lớn ở preview, nhưng đường gửi riêng xác nhận hợp lệ.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Cùng quy tắc nghiệp vụ có hai nguồn định nghĩa. Preview giữ 10 MiB còn hàm kiểm chung dùng 12 MiB.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Dùng cùng kích thước 11 MiB cho hai nhánh. Chạy lại hai block, sau đó thử <code>MAX_BYTES</code> và <code>MAX_BYTES + 1</code> để kiểm biên bao gồm.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Trace giá trị byte và giới hạn tại cả hai điểm kiểm. Xác nhận hai nhánh thuộc cùng hợp đồng luồng trước khi gộp.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Unit test với fixture số byte và tìm các call site kiểm dung lượng theo tên handler.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Cho preview gọi cùng <code>acceptsUpload</code> với bước gửi. Hợp đồng máy chủ vẫn phải được thực thi khi tải lên thật.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">const</span> <span class="tk-type">MiB</span> = <span class="tk-num">1024</span> * <span class="tk-num">1024</span>;
+<span class="tk-kw">const</span> MAX_BYTES = <span class="tk-num">12</span> * <span class="tk-type">MiB</span>;
+<span class="tk-kw">const</span> acceptsUpload = (bytes: <span class="tk-type">number</span>) =&gt; bytes &lt;= MAX_BYTES;
+
+<span class="tk-kw">const</span> canPreview = (bytes: <span class="tk-type">number</span>) =&gt; bytes &lt;= <span class="tk-num">10</span> * <span class="tk-type">MiB</span>;
+<span class="tk-kw">const</span> canSubmit = (bytes: <span class="tk-type">number</span>) =&gt; <span class="tk-fn">acceptsUpload</span>(bytes);
+console.<span class="tk-fn">log</span>(<span class="tk-fn">canPreview</span>(<span class="tk-num">11</span> * <span class="tk-type">MiB</span>), <span class="tk-fn">canSubmit</span>(<span class="tk-num">11</span> * <span class="tk-type">MiB</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">false true</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">const</span> <span class="tk-type">MiB</span> = <span class="tk-num">1024</span> * <span class="tk-num">1024</span>;
+<span class="tk-kw">const</span> MAX_BYTES = <span class="tk-num">12</span> * <span class="tk-type">MiB</span>;
+<span class="tk-kw">const</span> acceptsUpload = (bytes: <span class="tk-type">number</span>) =&gt; bytes &lt;= MAX_BYTES;
+
+<span class="tk-kw">const</span> canPreview = (bytes: <span class="tk-type">number</span>) =&gt; <span class="tk-fn">acceptsUpload</span>(bytes);
+<span class="tk-kw">const</span> canSubmit = (bytes: <span class="tk-type">number</span>) =&gt; <span class="tk-fn">acceptsUpload</span>(bytes);
+console.<span class="tk-fn">log</span>(<span class="tk-fn">canPreview</span>(<span class="tk-num">11</span> * <span class="tk-type">MiB</span>), <span class="tk-fn">canSubmit</span>(<span class="tk-num">11</span> * <span class="tk-type">MiB</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true true</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Dùng chung quy tắc hợp lý khi preview phản ánh đúng ngưỡng gửi. Nếu preview sau này cần giới hạn thấp hơn do chi phí bộ nhớ, đó là chính sách riêng cần có tên và thông báo riêng.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm cả hai đường với fixture ở đúng ngưỡng và ngay trên ngưỡng. Ghi rõ đơn vị byte trong hợp đồng.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ so hai con số đang được dùng với yêu cầu của luồng. Ở đây preview và submit phải áp dụng cùng ngưỡng nhưng một bên giữ số cũ. Tôi cho cả hai đọc từ cùng quy tắc rồi thử lại quanh điểm 12 MiB.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Registry chạy nhánh mặc định sau khi tên tác vụ lệch</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">design-patterns</span><span class="chip chip-sm">typescript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một tác vụ xuất văn bản có duy nhất chức năng chuẩn hóa mã hàng. Code đã dựng registry để chuẩn bị cho plugin chưa có yêu cầu.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Xuất mã có khoảng trắng ở hai đầu vẫn thành công, nhưng đầu ra giữ khoảng trắng.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Caller dùng khóa động <code>&quot;normalize-code&quot;</code>, trong khi hàm được đăng ký tên <code>normalizeCode</code>. Nhánh fallback trả nguyên giá trị nên lỗi chọn hàm không lộ ra. Cả registry và chế độ fallback được dựng cho nhu cầu dự kiến.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Giữ nguyên chuỗi đầu vào ở hai block. Dùng <code>JSON.stringify</code> để thấy khoảng trắng ở đầu và cuối.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Dừng trước phép tra registry. So khóa cần tìm với tên đã đăng ký rồi kiểm nhánh fallback có làm đúng ý nghĩa của export không.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Breakpoint tại phép tra và test đầu ra với dữ liệu có khoảng trắng. TypeScript type cho khóa hữu hạn hữu ích nếu thật sự giữ registry.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Gọi trực tiếp <code>normalizeCode</code>. Loại phần chọn theo chuỗi và fallback vì chỉ có một hành vi.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">const</span> normalizeCode = (value: <span class="tk-type">string</span>) =&gt; value.<span class="tk-fn">trim</span>();
+
+<span class="tk-kw">const</span> transforms: <span class="tk-type">Record</span>&lt;<span class="tk-type">string</span>, ((value: <span class="tk-type">string</span>) =&gt; <span class="tk-type">string</span>) | <span class="tk-kw">undefined</span>&gt; = {
+  normalizeCode,
+};
+<span class="tk-kw">const</span> transform = transforms[<span class="tk-str">&quot;normalize-code&quot;</span>] ?? (value =&gt; value);
+
+console.<span class="tk-fn">log</span>(JSON.<span class="tk-fn">stringify</span>(<span class="tk-fn">transform</span>(<span class="tk-str">&quot; A7 &quot;</span>)));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">&quot; A7 &quot;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">const</span> normalizeCode = (value: <span class="tk-type">string</span>) =&gt; value.<span class="tk-fn">trim</span>();
+
+console.<span class="tk-fn">log</span>(JSON.<span class="tk-fn">stringify</span>(<span class="tk-fn">normalizeCode</span>(<span class="tk-str">&quot; A7 &quot;</span>)));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">&quot;A7&quot;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Lời gọi trực tiếp khiến ý định rõ ngay tại call site. Nếu sau này cần dispatch động thật, phải thiết kế hợp đồng cho khóa, xác thực khóa bên ngoài và chọn cách báo lỗi khi khóa vắng mặt.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Ghi test cho hành vi chuẩn hóa thay vì chỉ kiểm thao tác có chạy. Khi đề xuất registry, dùng các biến thể có thật để chứng minh giá trị của nó.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem hàm thực tế có được gọi không. Khóa ở đây bị lệch, fallback giữ dữ liệu gốc và làm lỗi trông như thành công. Vì hiện tại chỉ có một phép chuẩn hóa, tôi gọi nó trực tiếp và giữ test cho chuỗi có khoảng trắng.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Quy tắc khóa phiếu đọc đồng hồ khác với phiên mô phỏng</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">testing</span>
+              
+              <span class="chip chip-sm">design-patterns</span><span class="chip chip-sm">typescript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Công cụ xem lại quyết định cần kiểm thời hạn phiếu theo thời điểm mô phỏng. Luồng hiện tại dùng hàm đọc giờ của tiến trình thay vì giờ của phiên xem lại.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Phiếu hết hạn tại phút 100 bị đánh dấu hết hạn trong phiên mô phỏng phút 90. Kiểm tra tại phút 100 phải vẫn xem là hết hạn.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Caller đã truyền đúng nguồn thời gian qua <code>readClock</code>, nhưng hàm bỏ qua đối số đó và đọc <code>processClock</code> trực tiếp. Fixture dùng một đồng hồ tiến trình giả cố định tại phút 120 để tái hiện ổn định.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Với cùng thời hạn 100, chạy trước sửa và sau sửa để so phiên phút 90. Bản sau giữ cả kết quả đúng ở chế độ hiện tại và đúng tại biên phút 100.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đặt breakpoint tại phép so sánh và quan sát nguồn của hai giá trị thời gian. So với đồng hồ của phiên mô phỏng.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Unit test với clock giả. Khi tìm lỗi trong app, xem điểm khởi tạo nào truyền dữ liệu của phiên xem lại.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dùng đúng <code>readClock</code> đã được truyền. Caller chọn đồng hồ hiện tại hoặc đồng hồ của phiên mô phỏng. Giữ phép so sánh <code>&gt;=</code>.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">const</span> processClock = () =&gt; <span class="tk-num">120</span>;
+<span class="tk-kw">const</span> replayClock = () =&gt; <span class="tk-num">90</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">expired</span>(deadline: <span class="tk-type">number</span>, readClock: () =&gt; <span class="tk-type">number</span>) {
+  <span class="tk-kw">return</span> <span class="tk-fn">processClock</span>() &gt;= deadline;
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">expired</span>(<span class="tk-num">100</span>, replayClock));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">expired</span>(<span class="tk-num">100</span>, processClock));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">expired</span>(<span class="tk-num">100</span>, () =&gt; <span class="tk-num">100</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true
+true
+true</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">const</span> processClock = () =&gt; <span class="tk-num">120</span>;
+<span class="tk-kw">const</span> replayClock = () =&gt; <span class="tk-num">90</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">expired</span>(deadline: <span class="tk-type">number</span>, readClock: () =&gt; <span class="tk-type">number</span>) {
+  <span class="tk-kw">return</span> <span class="tk-fn">readClock</span>() &gt;= deadline;
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">expired</span>(<span class="tk-num">100</span>, replayClock));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">expired</span>(<span class="tk-num">100</span>, processClock));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">expired</span>(<span class="tk-num">100</span>, () =&gt; <span class="tk-num">100</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">false
+true
+true</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Hợp đồng hàm hỗ trợ phiên mô phỏng khi mỗi caller truyền đúng nguồn giờ. Nếu cả luồng dùng một snapshot duy nhất, truyền trực tiếp số phút đã đọc cũng đủ và tránh chênh giữa các lần đọc.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test ngay trước và tại thời điểm hết hạn. Test hai nguồn giờ cho cùng một deadline để bắt code lén dùng một nguồn cố định.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem phép so sánh thật sự đọc đồng hồ nào. Phiên này đã có nguồn giờ riêng nhưng quy tắc vẫn đọc giờ tiến trình. Tôi dùng đúng dependency được truyền vào và kiểm luôn phút sát biên.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Design Patterns</td><td>Technical Skills</td><td>-</td><td>CV liệt kê Design Patterns trong Technical Skills.</td><td>Chỉ có trong Technical Skills</td><td>Kiến thức bổ trợ phỏng vấn. Giải thích pattern qua ví dụ TypeScript giả định, dùng test hợp đồng và trade-off để chứng minh lựa chọn.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">How do you check whether two implementations can replace each other?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn kiểm tra hai implementation có thay thế nhau được như thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I run the same contract tests on both. I check the result, the errors, and what happens at the limits of the input.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi chạy cùng bộ test hợp đồng cho cả hai. Tôi kiểm kết quả, lỗi và hành vi tại các giá trị biên của đầu vào.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>replace /rɪˈpleɪs/ thay thế, limit /ˈlɪmət/ giới hạn</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Whether</code> giới thiệu câu hỏi gián tiếp về khả năng thay thế.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">When would you keep two similar functions separate?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào bạn giữ riêng hai hàm có vẻ giống nhau?</p></div><div class="en-field"><strong>Answer:</strong> <p>I keep them separate when different rules control them. They may look the same today and still change for different reasons.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi giữ riêng khi chúng thuộc hai quy tắc khác nhau. Hôm nay chúng có thể giống nhau và vẫn thay đổi vì các lý do riêng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>separate /ˈsɛpərət/ riêng biệt, reason /ˈrizən/ lý do</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>May + động từ nguyên mẫu</code> diễn tả khả năng.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">What does a Strategy change in a price calculation?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Strategy thay đổi phần nào trong phép tính giá?</p></div><div class="en-field"><strong>Answer:</strong> <p>A Strategy changes how we calculate one part of the price. The rest of the calculation can use the same steps.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Strategy đổi cách tính một phần của giá. Phần còn lại của phép tính có thể dùng các bước cũ.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>calculate /ˈkælkjəˌleɪt/ tính toán, rest /rɛst/ phần còn lại</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>How we calculate</code> nêu cách thực hiện việc tính.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">Why would you pass a clock to a function?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao bạn truyền đồng hồ vào một hàm?</p></div><div class="en-field"><strong>Answer:</strong> <p>I can choose the time source at the call site. In a test, I can pass a clock that always returns the same time.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi có thể chọn nguồn thời gian ở nơi gọi. Trong test, tôi có thể truyền đồng hồ luôn trả cùng một thời điểm.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>clock /klɑk/ đồng hồ, source /sɔrs/ nguồn</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>That always returns</code> bổ nghĩa cho <code>a clock</code>.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">How can a wrapper count failures?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Wrapper có thể đếm thất bại như thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>It can catch an error, add one to the count, and throw the error again. The caller still receives the failure.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó có thể bắt lỗi, tăng bộ đếm thêm một rồi ném lại lỗi. Caller vẫn nhận thất bại đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>wrapper /ˈræpɚ/ bộ bọc, failure /ˈfeɪljɚ/ thất bại</p></div><div class="en-field"><strong>Grammar:</strong> <p>Các động từ <code>catch</code>, <code>add</code> và <code>throw</code> cùng đi sau <code>can</code>.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">What would make you add a factory?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào bạn sẽ thêm factory?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would add one if several callers need the same setup. It gives them one place to choose and create the right object.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ thêm factory nếu nhiều caller cần cùng cách khởi tạo. Họ có một nơi để chọn và tạo đúng object.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>setup /ˈsɛtˌʌp/ cách thiết lập, create /kriˈeɪt/ tạo</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>If</code> đặt điều kiện cho lựa chọn diễn đạt bằng <code>would</code>.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>SOLID hướng việc chia trách nhiệm, mở rộng, thay thế, thiết kế hợp đồng cho caller và đặt hướng phụ thuộc.</li><li>DRY giữ một nguồn cho cùng quy tắc. KISS giảm số bước cần hiểu. YAGNI trì hoãn khả năng hiện chưa có nhu cầu.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Strategy truyền cách thực hiện vào luồng có hợp đồng ổn định. Factory chọn và tạo giá trị dùng ở lúc chạy.</li><li>Adapter chuyển giữa hai hợp đồng. Decorator bọc thêm hành vi và vẫn để caller gọi theo hợp đồng ban đầu.</li><li>TypeScript kiểm cấu trúc. Test hợp đồng kiểm miền hợp lệ, đơn vị, lỗi, thứ tự và tác dụng phụ mà caller dựa vào.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Tách interface cho mọi class nhưng hợp đồng vẫn sao chép một SDK quá rộng.</li><li>Gộp hai quy tắc chỉ vì đang có cùng giá trị, rồi thêm cờ để tháo từng khác biệt.</li><li>Thêm dispatch động cho một đường chạy duy nhất và dùng fallback im lặng khi khóa sai.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Đặt fixture có ít nhất hai giá trị khi kiểm thứ tự. Chạy cùng bộ contract test cho bản thay thế.</li><li>Inject nguồn thời gian hoặc I/O từ nơi khởi tạo để tái hiện được tình huống khó kiểm.</li><li>Thử nhu cầu thay đổi thật qua refactor nhỏ. Đếm số call site phải hiểu lựa chọn mới và kiểm lại đường lỗi.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Behavioral substitutability, precondition, postcondition, structural typing, dependency injection, Strategy, Adapter, Decorator.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Một wrapper đo đếm bị lỗi sau thao tác ghi thành công. Caller cần nhận kết quả nào để tránh xử lý nhầm lần ghi đó?</li><li>Nếu một strategy mới cần thêm trọng lượng trong khi hai strategy cũ chỉ cần số kiện, kiểu input chung có còn diễn tả đúng quy tắc không?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 6.2:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="6.2" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 6: Architecture &amp; Design System</span>
+              <span data-part-progress-text="6">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="6" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">6.1 — Frontend Architecture: Layered và Feature-based</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">6.3 — Reusable Components, Composition và Separation of Concerns</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (11)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

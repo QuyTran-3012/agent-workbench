@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4.1 Node.js Internals: V8, libuv, Event Loop — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="4.1" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson is-current" data-lesson-link="4.1" aria-current="page"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 4: Backend Engineering</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 4.1</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 4.1</span>
+        <span class="badge badge-p1">P1</span>
+        <span class="badge badge-neutral">Senior</span>
+        <span class="badge badge-neutral">45 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="4.1" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Node.js Internals: V8, libuv, Event Loop</h1>
+      <div class="lesson-summary"><p>Khi một endpoint đọc file chậm, điều gì đang chờ trong libuv và điều gì đang chiếm luồng chạy JavaScript? Bài này nối các khái niệm bất đồng bộ ở bài 1.3 với cách Node.js thực thi callback, đánh thức event loop và chia sẻ thread pool. Đây là phần kiến thức bổ trợ để giải thích hành vi runtime khi phỏng vấn về ứng dụng Node.js trong CV.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Chỉ ra vai trò của V8, các binding của Node, libuv và hệ điều hành trong một lần đọc file hoặc nhận dữ liệu mạng.</li><li>Dự đoán thứ tự của next tick, microtask, timer và immediate khi biết chúng được đặt lịch ở đâu.</li><li>Phân loại được API nào dùng thread pool và vì sao tăng pool có thể không giảm độ trễ.</li><li>Chọn phép đo phân biệt JavaScript chiếm loop, pool bận và dịch vụ bên ngoài phản hồi chậm.</li><li>Sửa một chuỗi công việc làm I/O thiếu lượt chạy và kiểm chứng lại bằng thứ tự callback.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=nodejs" class="chip chip-link">Node.js</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="chip chip-link">1.3 Event Loop, Promise và Async/Await</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-runtime"><td>runtime</td><td>/ˈrʌnˌtaɪm/</td><td>môi trường chạy</td><td>Node cung cấp API và tích hợp engine với hệ điều hành</td></tr><tr id="term-javascript-engine"><td>JavaScript engine</td><td>/ˈdʒɑvəˌskrɪpt ˈɛndʒən/</td><td>bộ thực thi JavaScript</td><td>V8 thực thi mã và quản lý bộ nhớ JavaScript</td></tr><tr id="term-bytecode"><td>bytecode</td><td>/ˈbaɪtˌkoʊd/</td><td>mã byte</td><td>Dạng lệnh Ignition có thể diễn giải</td></tr><tr id="term-event-loop"><td>event loop</td><td>/ɪˈvɛnt ˌlup/</td><td>vòng lặp sự kiện</td><td>Điều phối I/O và các callback theo lượt</td></tr><tr id="term-phase"><td>phase</td><td>/feɪz/</td><td>pha</td><td>Nhóm bước xử lý có vị trí xác định trong loop</td></tr><tr id="term-poll"><td>poll</td><td>/poʊl/</td><td>thăm dò I/O</td><td>Chờ hoặc lấy sự kiện I/O từ hệ điều hành</td></tr><tr id="term-thread-pool"><td>thread pool</td><td>/ˈθrɛd ˌpul/</td><td>nhóm luồng dùng chung</td><td>Thực thi một số công việc native ngoài luồng JavaScript</td></tr><tr id="term-microtask"><td>microtask</td><td>/ˈmaɪkroʊˌtæsk/</td><td>tác vụ vi mô</td><td>Hàng đợi V8 dùng cho Promise reaction và <code>queueMicrotask</code></td></tr><tr id="term-threshold"><td>threshold</td><td>/ˈθrɛʃˌhoʊld/</td><td>ngưỡng</td><td>Delay của timer là thời gian chờ tối thiểu trước khi đủ điều kiện</td></tr><tr id="term-starvation"><td>starvation</td><td>/stɑrˈveɪʃən/</td><td>thiếu lượt chạy</td><td>Một nhóm công việc liên tục giữ quyền xử lý khiến nhóm khác phải chờ</td></tr><tr id="term-saturation"><td>saturation</td><td>/ˌsætʃəˈreɪʃən/</td><td>bão hòa</td><td>Hết slot đang phục vụ, công việc mới phải xếp hàng</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-mot-luot-doc-file-di-qua-nhung-thanh-phan-nao">WHAT: Một lượt đọc file đi qua những thành phần nào</h3>
+<p>V8 phân tích và thực thi JavaScript. Ignition diễn giải bytecode, còn các tầng JIT có thể biên dịch mã đang chạy dựa trên thông tin thu được lúc thực thi. V8 cũng quản lý heap và garbage collection. Node cung cấp API như <code>fs.readFile</code> và các binding native để nối lời gọi JS với công việc bên dưới. Với file thông thường, libuv giao các thao tác filesystem bất đồng bộ cho pool rồi chuyển hoàn thành về loop đã gửi yêu cầu. Callback JavaScript chạy trên luồng của loop đó. <a href="https://v8.dev/blog/maglev" target="_blank" rel="noopener noreferrer">V8, Maglev</a>, <a href="https://docs.libuv.org/en/v1.x/design.html" target="_blank" rel="noopener noreferrer">libuv, Design overview</a></p>
+<h3 id="why-cung-la-cho-nhung-nghen-o-ba-cho-khac-nhau">WHY: Cùng là chờ nhưng nghẽn ở ba chỗ khác nhau</h3>
+<p>Một phép parse JSON lớn giữ luồng JS đang chạy. Trong lúc đó, callback của cả socket và file có thể đã sẵn mà chưa được gọi. Một lô <code>pbkdf2</code> bất đồng bộ có thể chiếm hết pool, kéo theo việc đọc file bị chờ dù loop vẫn trả lời nhanh cho socket đã kết nối. Nếu chỉ endpoint gọi một upstream bị chậm, kiểm tra riêng các mốc DNS, kết nối và nhận byte đầu. Ba kiểu chờ này cần biện pháp khác nhau.</p>
+<h3 id="how-phan-loai-theo-api-cu-the">HOW: Phân loại theo API cụ thể</h3>
+<p>Async filesystem dùng pool, với ngoại lệ như cơ chế theo dõi của <code>fs.watch</code> dựa trên cơ chế của hệ điều hành khi được hỗ trợ. Các API như <code>crypto.pbkdf2</code>, <code>crypto.scrypt</code>, <code>crypto.randomBytes</code> có callback, zlib bất đồng bộ và <code>dns.lookup</code> cũng dùng pool. <code>dns.lookup</code> gọi cơ chế phân giải của hệ điều hành qua <code>getaddrinfo</code>. <code>dns.resolve*</code> thực hiện truy vấn DNS qua mạng và có thể cho kết quả khác khi hệ điều hành có cấu hình như file hosts. Đọc và ghi socket TCP/UDP dùng thông báo I/O từ kernel, chẳng hạn epoll trên Linux hay IOCP trên Windows. Một lần mở kết nối bằng hostname vẫn có thể cần bước lookup dùng pool. <a href="https://nodejs.org/docs/latest-v22.x/api/cli.html#uv_threadpool_sizesize" target="_blank" rel="noopener noreferrer">Node.js, CLI</a>, <a href="https://nodejs.org/docs/latest-v22.x/api/dns.html#implementation-considerations" target="_blank" rel="noopener noreferrer">Node.js, DNS implementation considerations</a>, <a href="https://docs.libuv.org/en/v1.x/design.html" target="_blank" rel="noopener noreferrer">libuv, Design overview</a></p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<p>Dùng API bất đồng bộ trong đường xử lý request. Một script khởi tạo chạy trước khi nhận traffic có thể dùng thao tác đồng bộ nhỏ nếu thứ tự và lỗi dễ kiểm soát. Với tác vụ JS chạy lâu, chia lát và nhường loop qua <code>setImmediate</code> nếu việc chia lát khả thi. Khi cần chạy CPU song song, xem bài 4.2. Khi pool bận, thử giới hạn số job gửi vào trước khi đổi <code>UV_THREADPOOL_SIZE</code>. Mỗi mức cần được đo cùng CPU, bộ nhớ và thời gian chờ của các API dùng chung pool.</p>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li><code>async</code> đổi giao diện trả kết quả thành Promise. Code đồng bộ trong thân vẫn chạy tại nơi gọi.</li><li>Một process Node có thể có các luồng của V8 và libuv. Trong một môi trường JS thông thường, callback JS chạy lần lượt trên luồng của môi trường đó.</li><li>Timer chỉ đủ điều kiện sau ngưỡng delay. Callback dài, I/O và lịch của hệ điều hành đều ảnh hưởng lúc callback thực sự chạy.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Đọc bảng như một vòng quay trong trạng thái loop đang chạy, bắt đầu ở nơi thuận tiện để thấy vị trí của <code>check</code>. Từ libuv 1.45.0 (Node.js 20), trong mỗi vòng timers được xử lý sau poll. libuv vẫn có lượt chạy timer tương thích trước khi vào vòng lặp với chế độ <code>UV_RUN_DEFAULT</code>. <a href="https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick" target="_blank" rel="noopener noreferrer">Node.js, The Node.js Event Loop</a>, <a href="https://docs.libuv.org/en/v1.x/design.html" target="_blank" rel="noopener noreferrer">libuv, Design overview</a></p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Công việc</th><th>Dấu hiệu</th></tr></thead><tbody><tr><td>Pending callbacks</td><td>Một số callback I/O được hoãn sang vòng kế tiếp, ví dụ một số lỗi kết nối TCP tùy hệ điều hành</td><td>Không đồng nghĩa với toàn bộ I/O đang chờ</td></tr><tr><td>Idle, prepare</td><td>Handle nội bộ được xử lý trước khi poll</td><td>Ứng dụng thông thường không đặt lịch vào đây</td></tr><tr><td>Poll</td><td>Tính thời gian có thể chờ, lấy và xử lý sự kiện I/O</td><td>Nếu có immediate chờ, loop có thể tiến sang check mà không ngủ đợi I/O</td></tr><tr><td>Check</td><td>Chạy callback của <code>setImmediate</code></td><td>Immediate đặt từ bên trong immediate được xử lý ở lượt sau</td></tr><tr><td>Close callbacks</td><td>Chạy callback đóng cho một số handle</td><td>Sự kiện <code>close</code> ở API cấp JS không nhất thiết phát trực tiếp từ pha này</td></tr><tr><td>Timers</td><td>Chạy timer đã đạt ngưỡng thời gian</td><td><code>setTimeout(fn, 0)</code> được Node đưa về delay 1 ms</td></tr></tbody></table></div>
+<p>Node có hàng <code>process.nextTick</code> riêng. Ở checkpoint thông thường sau khi callback native gọi vào JS trả quyền điều khiển, Node tháo hàng next tick rồi chạy hàng microtask của V8. Các Promise reaction và <code>queueMicrotask</code> cùng dùng hàng V8. Nếu một microtask thêm next tick mới, tick đó chờ lần tháo hàng tiếp theo, sau nhóm microtask đang được xử lý. Top-level ESM đã chạy trong quá trình xử lý microtask, nên các microtask do thân module xếp vào có thể chạy trước next tick của chính thân module. Hai hàng này nằm ngoài các pha libuv. <a href="https://nodejs.org/docs/latest-v22.x/api/process.html#when-to-use-queuemicrotask-vs-processnexttick" target="_blank" rel="noopener noreferrer">Node.js, Process</a></p>
+<p>Pool mặc định có bốn luồng và dùng chung giữa các loop trong cùng process. Đặt <code>UV_THREADPOOL_SIZE</code> từ môi trường trước khi khởi động Node nếu cần thay đổi. Khoảng thời gian từ lúc gửi <code>readFile</code> tới callback gồm xếp hàng, các bước I/O của API và lúc loop có thể chạy callback. Một mốc đo từ JS bao cả ba phần, nên một phép đo chậm chưa xác định được thủ phạm. <a href="https://docs.libuv.org/en/v1.x/threadpool.html" target="_blank" rel="noopener noreferrer">libuv, Thread pool work scheduling</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Sơ đồ pha giúp trả lời câu hỏi đặt lịch. Sơ đồ dễ gây nhầm nếu vẽ next tick giữa hai pha cố định hoặc đặt mọi callback hoàn thành vào một hàng duy nhất. ECMAScript mô tả Promise jobs. Node và V8 quyết định lúc xử lý các hàng trên runtime này. V8 có các tầng biên dịch gồm Sparkplug, Maglev và TurboFan tùy phiên bản, cấu hình và mã đang chạy. Không thể suy ra tầng đang chạy chỉ từ cách viết hàm. <a href="https://v8.dev/blog/maglev" target="_blank" rel="noopener noreferrer">V8, Maglev</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-seq" data-diagram="seq"><figcaption class="diagram-title">Hai đường hoàn thành I/O trong Node.js</figcaption><div class="diagram-scroll"><svg role="img" aria-labelledby="diag-title-seq-9" viewBox="0 0 763 456" width="763" height="456" class="diagram-svg diagram-seq"><title id="diag-title-seq-9">Hai đường hoàn thành I/O trong Node.js</title><defs><marker id="seq-arrow-9" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="diag-arrowhead"/></marker></defs><line x1="82" y1="54" x2="82" y2="402" class="diag-lifeline"/><line x1="294" y1="54" x2="294" y2="402" class="diag-lifeline"/><line x1="511" y1="54" x2="511" y2="402" class="diag-lifeline"/><line x1="681" y1="54" x2="681" y2="402" class="diag-lifeline"/><g class="seq-actor"><rect x="28" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="40" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">JavaScript</tspan></text></g><g class="seq-actor"><rect x="230" y="16" width="128" height="38" rx="8" class="diag-node-box"/><text x="294" y="40" text-anchor="middle" class="diag-node-text"><tspan x="294" dy="0">Node và libuv</tspan></text></g><g class="seq-actor"><rect x="457" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="511" y="40" text-anchor="middle" class="diag-node-text"><tspan x="511" dy="0">Pool</tspan></text></g><g class="seq-actor"><rect x="627" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="681" y="40" text-anchor="middle" class="diag-node-text"><tspan x="681" dy="0">Kernel</tspan></text></g><g class="seq-msg"><line x1="82" y1="102" x2="290" y2="102" class="diag-arrow" marker-end="url(#seq-arrow-9)"/><rect x="109" y="76" width="158" height="20" rx="4" class="diag-label-bg"/><text x="188" y="89" text-anchor="middle" class="diag-edge-text"><tspan x="188" dy="0">Gửi yêu cầu đọc file</tspan></text></g><g class="seq-msg"><line x1="294" y1="150" x2="507" y2="150" class="diag-arrow" marker-end="url(#seq-arrow-9)"/><rect x="311" y="124" width="183" height="20" rx="4" class="diag-label-bg"/><text x="402.5" y="137" text-anchor="middle" class="diag-edge-text"><tspan x="402.5" dy="0">Xếp thao tác filesystem</tspan></text></g><g class="seq-msg"><line x1="681" y1="198" x2="298" y2="198" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-9)"/><rect x="364.5" y="172" width="246" height="20" rx="4" class="diag-label-bg"/><text x="487.5" y="185" text-anchor="middle" class="diag-edge-text"><tspan x="487.5" dy="0">Báo socket đã kết nối có dữ liệu</tspan></text></g><g class="seq-msg"><line x1="294" y1="246" x2="86" y2="246" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-9)"/><rect x="112.5" y="220" width="151" height="20" rx="4" class="diag-label-bg"/><text x="188" y="233" text-anchor="middle" class="diag-edge-text"><tspan x="188" dy="0">Gọi callback socket</tspan></text></g><g class="seq-msg"><line x1="511" y1="310" x2="298" y2="310" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-9)"/><rect x="315" y="268" width="175" height="36" rx="4" class="diag-label-bg"/><text x="402.5" y="281" text-anchor="middle" class="diag-edge-text"><tspan x="402.5" dy="0">Báo thao tác file hoàn</tspan><tspan x="402.5" dy="16">tất</tspan></text></g><g class="seq-msg"><line x1="294" y1="374" x2="86" y2="374" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-9)"/><rect x="99" y="332" width="178" height="36" rx="4" class="diag-label-bg"/><text x="188" y="345" text-anchor="middle" class="diag-edge-text"><tspan x="188" dy="0">Gọi callback file khi đã</tspan><tspan x="188" dy="16">sẵn sàng</tspan></text></g><g class="seq-actor"><rect x="28" y="402" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="426" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">JavaScript</tspan></text></g><g class="seq-actor"><rect x="230" y="402" width="128" height="38" rx="8" class="diag-node-box"/><text x="294" y="426" text-anchor="middle" class="diag-node-text"><tspan x="294" dy="0">Node và libuv</tspan></text></g><g class="seq-actor"><rect x="457" y="402" width="108" height="38" rx="8" class="diag-node-box"/><text x="511" y="426" text-anchor="middle" class="diag-node-text"><tspan x="511" dy="0">Pool</tspan></text></g><g class="seq-actor"><rect x="627" y="402" width="108" height="38" rx="8" class="diag-node-box"/><text x="681" y="426" text-anchor="middle" class="diag-node-text"><tspan x="681" dy="0">Kernel</tspan></text></g></svg></div></figure>
+<p>Đọc hai đường độc lập, vì thứ tự hoàn thành trong hình chỉ là một lần chạy khả dĩ. Khi loop đang chạy JS, cả hai đường đều phải chờ JS trả quyền điều khiển trước khi gọi callback. Trong simulator <strong>Thread Pool</strong>, gửi nhiều job hơn số slot, rồi xem job nào đang chạy và job nào còn chờ. Thử đặt nhiều task <code>crypto</code> (dài), thêm vài task <code>dns</code> (ngắn) rồi đổi số thread. Dùng kết quả để giải thích cảnh chờ chung. Simulator không mô phỏng thời gian của hệ điều hành hay thứ tự hoàn tất thực tế.</p>
+      <div class="sim-stack"><div class="sim" data-sim="thread-pool"></div></div>
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-ba-loi-goi-dat-lich-tai-top-level-esm">Ví dụ 1: Ba lời gọi đặt lịch tại top-level ESM</h3>
+<p>Chạy file <code>.mjs</code> để nhận biết ngữ cảnh mà câu hỏi phỏng vấn thường bỏ qua.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { nextTick } <span class="tk-kw">from</span> <span class="tk-str">&quot;node:process&quot;</span>;
+
+<span class="tk-type">Promise</span>.<span class="tk-fn">resolve</span>().<span class="tk-fn">then</span>(() =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;promise&quot;</span>));
+<span class="tk-fn">queueMicrotask</span>(() =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;microtask&quot;</span>));
+<span class="tk-fn">nextTick</span>(() =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;tick&quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;module&quot;</span>);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">module
+promise
+microtask
+tick</code></pre></div>
+<p>Thân module in trước. Nó đã chạy trong quá trình V8 xử lý microtask. Hai microtask được thêm theo thứ tự trong code và chạy trước khi Node tiếp tục xử lý next tick. Nếu đổi import sang <code>const { nextTick } = require(&quot;node:process&quot;)</code> và chạy trực tiếp file <code>.cjs</code>, thứ tự là <code>module</code>, <code>tick</code>, <code>promise</code>, <code>microtask</code>.</p>
+<p><strong>Lỗi thường gặp</strong> Thuộc một dòng «tick luôn trước Promise» rồi áp cho top-level ESM hoặc cho tick được thêm từ bên trong một microtask.</p>
+<p><strong>Ứng dụng production</strong> Khi đổi định dạng module của thư viện, kiểm các test khởi tạo đang dựa vào thứ tự callback. Dùng hợp đồng sẵn sàng tường minh nếu caller cần đợi bước khởi tạo.</p>
+<h3 id="vi-du-2-dat-timer-va-immediate-trong-callback-doc-file">Ví dụ 2: Đặt timer và immediate trong callback đọc file</h3>
+<p>Đưa phép thử vào một callback I/O để loại tình huống ngưỡng timer đã trôi qua trước khi bắt đầu loop.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { readFile } <span class="tk-kw">from</span> <span class="tk-str">&quot;node:fs&quot;</span>;
+
+<span class="tk-fn">readFile</span>(<span class="tk-kw">new</span> <span class="tk-fn">URL</span>(<span class="tk-kw">import</span>.meta.url), (error) =&gt; {
+  <span class="tk-kw">if</span> (error) <span class="tk-kw">throw</span> error;
+  <span class="tk-fn">setTimeout</span>(() =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;timer&quot;</span>), <span class="tk-num">0</span>);
+  <span class="tk-fn">setImmediate</span>(() =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;check&quot;</span>));
+  <span class="tk-fn">queueMicrotask</span>(() =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;microtask&quot;</span>));
+  process.<span class="tk-fn">nextTick</span>(() =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;tick&quot;</span>));
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;file&quot;</span>);
+});</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">file
+tick
+microtask
+check
+timer</code></pre></div>
+<p>Callback đọc file đặt lịch rồi in <code>file</code>. Khi callback trả về, Node chạy tick và microtask. Immediate được xử lý ở check sau I/O. Timer do chính callback vừa đặt chạy về sau. Đặt cặp timer và immediate ở top-level sẽ là phép thử khác, vì thời gian trước khi loop chạy có thể thay đổi.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng timer 0 để đồng bộ với một thao tác I/O đã khởi động. Hãy đợi tín hiệu hoàn thành của thao tác đó.</p>
+<p><strong>Ứng dụng production</strong> Khi cần nhường lượt giữa các lô xử lý ngắn, immediate tạo ranh giới loop có thể kiểm tra trong một fixture.</p>
+<h3 id="vi-du-3-timer-co-can-giu-process-song-khong">Ví dụ 3: Timer có cần giữ process sống không</h3>
+<p>Kiểm tra trạng thái reference trực tiếp để tránh phép thử dựa vào thời điểm process tự thoát.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> refresh = <span class="tk-fn">setTimeout</span>(() =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;refresh&quot;</span>), 60_000);
+console.<span class="tk-fn">log</span>(refresh.<span class="tk-fn">hasRef</span>());
+refresh.<span class="tk-fn">unref</span>();
+console.<span class="tk-fn">log</span>(refresh.<span class="tk-fn">hasRef</span>());
+refresh.<span class="tk-fn">ref</span>();
+console.<span class="tk-fn">log</span>(refresh.<span class="tk-fn">hasRef</span>());
+<span class="tk-fn">clearTimeout</span>(refresh);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true
+false
+true</code></pre></div>
+<p>Timer mặc định giữ loop sống. <code>unref</code> bỏ yêu cầu đó nhưng giữ lịch chạy nếu loop còn sống nhờ công việc khác. <code>ref</code> đặt lại yêu cầu. Cleanup cuối cùng hủy timer, nên fixture không đợi một phút.</p>
+<p><strong>Lỗi thường gặp</strong> Gọi <code>unref</code> để hủy timer. Dùng <code>clearTimeout</code> nếu muốn hủy.</p>
+<p><strong>Ứng dụng production</strong> Timer làm mới cache tùy chọn có thể tự nhường quyền quyết định lúc thoát cho công việc chính. Với lần flush bắt buộc, theo dõi hoàn thành trong đường shutdown.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cách xử lý</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Xếp microtask</td><td>Tiếp tục sớm trong checkpoint hiện tại</td><td>Chuỗi tự xếp có thể làm I/O thiếu lượt chạy</td><td>Chuẩn hóa callback ngắn thành bất đồng bộ</td></tr><tr><td>Chia lát qua <code>setImmediate</code></td><td>Cho loop cơ hội xử lý I/O giữa các lát</td><td>CPU vẫn chạy trên luồng JS, thêm chi phí đặt lịch</td><td>Lô nhỏ chia được theo cursor</td></tr><tr><td>Native API bất đồng bộ dùng pool</td><td>Đưa phần việc native ra khỏi luồng JS</td><td>Cạnh tranh slot với file, DNS và API native khác</td><td>Đọc file hoặc dẫn xuất khóa bằng API async</td></tr><tr><td>I/O socket bất đồng bộ</td><td>Theo dõi nhiều kết nối mà không cần một thread pool worker mỗi socket</td><td>Callback xử lý dữ liệu vẫn có thể giữ luồng JS</td><td>HTTP và TCP, quản lý giới hạn kết nối ở lớp ứng dụng</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Node.js có đơn luồng không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nodejs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>JavaScript của một môi trường Node thường chạy trên một luồng. Process vẫn có các luồng của V8 và libuv. Ví dụ đọc file async dùng pool, rồi callback về luồng JavaScript của bên đã gọi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Mỗi Worker do ứng dụng tạo có môi trường JS và loop riêng, nhưng pool native của libuv dùng chung trong process. <strong>Bẫy follow-up.</strong> Một luồng JS vẫn có race về thứ tự logic khi hai request xen nhau qua điểm <code>await</code>. Thực thi từng callback lần lượt không khóa trọn cả request.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">V8 và libuv khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nodejs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>V8 chạy JavaScript và quản lý heap. libuv điều phối event loop, I/O và thread pool. Node ghép chúng lại để các API như đọc file có thể báo kết quả về cho code JavaScript.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Khi <code>readFile</code> hoàn tất, callback chạy qua tầng tích hợp của Node vào V8. Nếu callback tự parse một payload rất lớn, phần parse tiếp tục giữ luồng JS. <strong>Bẫy follow-up.</strong> Có JIT giúp tối ưu một số mã chạy nóng, nhưng JIT không tự chuyển logic của endpoint sang worker.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Event loop của Node.js có những phase nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nodejs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi nhớ các pha qua tác dụng. Poll lấy I/O, check chạy immediate, timers chạy timer đủ ngưỡng. Còn pending callbacks, idle và prepare, cùng close callbacks xử lý các nhóm công việc riêng của loop.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Trong mỗi vòng của libuv từ 1.45.0, timers ở sau poll. Đường vào loop mặc định vẫn có bước timer tương thích trước vòng đầu. <strong>Bẫy follow-up.</strong> <code>process.nextTick</code> được xử lý ở checkpoint của Node, nên thêm một pha next tick vào sơ đồ sẽ dự đoán sai lúc nó chạy.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">process.nextTick khác Promise.then thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nodejs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p><code>nextTick</code> vào hàng của Node. <code>.then</code> trên Promise đã resolve xếp reaction vào hàng microtask của V8. Sau một callback I/O thông thường, tick chờ sẵn chạy trước. Ở top-level ESM tôi sẽ hỏi lại ngữ cảnh trước khi đoán.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Thân ESM đã được đánh giá trong quá trình xử lý microtask. Khi thân xếp thêm microtask, chúng có thể được tháo trước khi Node trở lại hàng next tick. <strong>Bẫy follow-up.</strong> Một microtask đang chạy thêm next tick không làm Node ngắt giữa chừng để chạy tick đó ngay.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">setImmediate khác setTimeout 0 thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nodejs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Immediate chạy ở check. Timer 0 có ngưỡng 1 ms trong Node. Nếu đặt cả hai trong callback đọc file, immediate chạy trước. Nếu đề chỉ nói đặt ở top-level, tôi sẽ hỏi thêm ngữ cảnh.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với callback I/O, luồng quay từ poll tới check để chạy immediate trước timer vừa đặt. Ở top-level, thời gian trước khi loop vào pha liên quan có thể khác giữa các lần chạy. <strong>Bẫy follow-up.</strong> Cả hai chịu ảnh hưởng của callback dài đang chạy, nên timer 1 ms không phải cam kết gọi ở mốc 1 ms.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">API nào dùng thread pool của Node.js?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nodejs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ kể theo API cụ thể. Đọc file async, <code>pbkdf2</code> async, zlib async và <code>dns.lookup</code> dùng pool. Với socket đã kết nối, loop nhận thông báo I/O từ kernel.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với kết nối theo hostname, cần tách bước phân giải tên theo cấu hình OS khỏi đọc hoặc ghi socket. <code>dns.resolve*</code> truy vấn máy chủ DNS qua mạng. <strong>Bẫy follow-up.</strong> Đổi <code>lookup</code> sang <code>resolve4</code> để tránh pool có thể bỏ qua mapping của file hosts và thay kết quả của ứng dụng.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Health check qua socket vẫn nhanh nhưng đọc file chậm, bạn sẽ đo gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nodejs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ đo độ trễ loop và thời gian hoàn thành đọc file khi bật, rồi khi tắt, tải crypto. Nếu loop vẫn khỏe mà file và lookup cùng chậm theo tải crypto, tôi ưu tiên kiểm tra hàng chờ pool.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Dùng một file cục bộ cố định, lấy probe loop trong cùng process và thay đổi một nguồn tải mỗi lần. Kiểm tra thêm disk vì thời gian hoàn thành <code>readFile</code> gồm cả thao tác thiết bị. <strong>Bẫy follow-up.</strong> Event loop utilization thấp không đo được có bao nhiêu job native đang đợi trong pool.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Vì sao await Promise.resolve() trong một vòng CPU dài vẫn làm socket chờ?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nodejs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Continuation của <code>await</code> vào hàng microtask. Nếu mỗi continuation lại tạo continuation kế tiếp, runtime có thể tiếp tục tháo hàng đó rất lâu. Tôi sẽ đo lại sau khi nhường lượt cho event loop bằng immediate giữa các lô.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Giới hạn kích cỡ lô để mỗi lát đồng bộ ngắn, sau đó mới dùng immediate để loop có cơ hội chạy I/O. Tổng lượng tính toán vẫn dùng CPU của process. <strong>Bẫy follow-up.</strong> Chuyển sang <code>queueMicrotask</code> giữ cùng vấn đề, vì vẫn nối công việc vào hàng microtask.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Tăng UV_THREADPOOL_SIZE có làm API luôn nhanh hơn không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nodejs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi chỉ thử tăng sau khi có dấu hiệu job đợi slot của pool. Nếu máy đã hết CPU hoặc disk đã bão hòa, thêm worker có thể làm các job tranh tài nguyên nhiều hơn. Tôi sẽ đo cả latency của việc chính lẫn việc dùng chung pool.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Đặt biến trước khi chạy từng process thử nghiệm, giữ tải và tài nguyên cố định, so nhiều mức đồng thời. Giới hạn job dài ngay trước lúc submit cũng giúp giữ chỗ cho tác vụ ngắn. <strong>Bẫy follow-up.</strong> Gán biến môi trường từ code sau khi pool đã được khởi tạo không đổi kích thước pool đang chạy.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Tại sao một Promise đang pending vẫn có thể để Node thoát?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nodejs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ tìm thứ thực sự giữ loop sống, ví dụ socket đã mở hoặc timer còn reference. Một Promise đang chờ tự nó không tạo ra công việc native để giữ process sống.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Timer được <code>unref</code> vẫn có thể gọi callback nếu công việc khác giữ loop sống. Nếu không còn công việc giữ loop sống, callback có thể chẳng chạy. <strong>Bẫy follow-up.</strong> Top-level <code>await</code> không bao giờ settle là trường hợp Node có thể thoát với mã 13. Hãy phân biệt nó với Promise pending thường bị bỏ quên. <a href="https://nodejs.org/docs/latest-v22.x/api/esm.html#top-level-await" target="_blank" rel="noopener noreferrer">Node.js, Top-level await</a></p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Lô xử lý giữ hết lượt của callback kiểm tra</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">performance</span>
+              
+              <span class="chip chip-sm">nodejs</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một tác vụ chia mảng thành ba lát xử lý. Cùng lượt có một callback kiểm tra đã được xếp ở pha check.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Callback kiểm tra chỉ thấy công việc khi đã chạy đủ ba lát. Nó cần có cơ hội chạy sau lát đầu.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Mỗi lát thêm next tick mới vào hàng Node đang tháo. Node xử lý hết chuỗi trước khi đến callback check.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy mỗi block trên Node.js. Số sau <code>probe</code> là số lát đã chạy ở lúc callback kiểm tra được gọi.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Ghi cursor và thứ tự lúc đặt lịch. So vị trí probe với các lần tăng cursor thay vì đo thời gian bằng đồng hồ.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js và dấu mốc theo thứ tự trong callback. Khi điều tra tải thật, xem thêm <code>monitorEventLoopDelay</code> từ <code>node:perf_hooks</code>.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đặt lát tiếp theo bằng <code>setImmediate</code>. Probe đã đăng ký trước nên chạy được trước lát thứ hai.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">let</span> processed = <span class="tk-num">0</span>;
+<span class="tk-kw">function</span> <span class="tk-fn">chunk</span>() {
+  processed++;
+  <span class="tk-kw">if</span> (processed &lt; <span class="tk-num">3</span>) process.<span class="tk-fn">nextTick</span>(chunk);
+}
+<span class="tk-fn">setImmediate</span>(() =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;probe&quot;</span>, processed));
+<span class="tk-fn">chunk</span>();</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">probe 3</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">let</span> processed = <span class="tk-num">0</span>;
+<span class="tk-kw">function</span> <span class="tk-fn">chunk</span>() {
+  processed++;
+  <span class="tk-kw">if</span> (processed &lt; <span class="tk-num">3</span>) <span class="tk-fn">setImmediate</span>(chunk);
+}
+<span class="tk-fn">setImmediate</span>(() =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;probe&quot;</span>, processed));
+<span class="tk-fn">chunk</span>();</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">probe 1</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Việc chia lượt giảm khoảng giữ loop liên tục nhưng tăng chi phí lập lịch. Mỗi lát vẫn cần có giới hạn dựa trên lượng CPU tiêu thụ.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm tra thứ tự nhường lượt bằng một immediate đã đăng ký trước. Theo dõi thêm độ trễ loop dưới tải cho lô kích thước thực tế.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem lát tiếp theo được đặt lịch ở đâu. Ở đây mỗi lát nối thêm một tick nên callback kiểm tra phải đợi hết lô. Đổi điểm đặt lịch sang immediate cho probe chạy sau lát đầu, rồi tôi đo lại với kích thước lô thật.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Khởi động client trước khi callback đọc cấu hình hoàn tất</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">nodejs</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Công cụ đọc cấu hình bằng API file async, sau đó dùng next tick để in trạng thái sẵn sàng.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Trạng thái ra <code>ready false</code> dù file tồn tại và đọc thành công.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Ở đây tick được xếp ngay trong lượt gọi khởi động. Nó chạy trước khi callback đọc file được gọi. Nó không liên kết với yêu cầu I/O.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Lưu từng block làm file riêng rồi chạy. <code>import.meta.url</code> trỏ tới chính file đang chạy nên có sẵn input.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đặt hai dấu mốc tại callback đọc file và lúc công bố sẵn sàng. Kiểm thứ tự và đường đi của lỗi đọc.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js, log theo giai đoạn và breakpoint ở cả hai callback.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Công bố sẵn sàng sau khi callback đọc thành công và đã cập nhật trạng thái.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { readFile } <span class="tk-kw">from</span> <span class="tk-str">&quot;node:fs&quot;</span>;
+
+<span class="tk-kw">let</span> loaded = <span class="tk-kw">false</span>;
+<span class="tk-kw">const</span> announce = () =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;ready&quot;</span>, loaded);
+<span class="tk-fn">readFile</span>(<span class="tk-kw">new</span> <span class="tk-fn">URL</span>(<span class="tk-kw">import</span>.meta.url), (error) =&gt; {
+  <span class="tk-kw">if</span> (error) <span class="tk-kw">throw</span> error;
+  loaded = <span class="tk-kw">true</span>;
+});
+process.<span class="tk-fn">nextTick</span>(announce);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">ready false</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { readFile } <span class="tk-kw">from</span> <span class="tk-str">&quot;node:fs&quot;</span>;
+
+<span class="tk-kw">let</span> loaded = <span class="tk-kw">false</span>;
+<span class="tk-kw">const</span> announce = () =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;ready&quot;</span>, loaded);
+<span class="tk-fn">readFile</span>(<span class="tk-kw">new</span> <span class="tk-fn">URL</span>(<span class="tk-kw">import</span>.meta.url), (error) =&gt; {
+  <span class="tk-kw">if</span> (error) <span class="tk-kw">throw</span> error;
+  loaded = <span class="tk-kw">true</span>;
+  <span class="tk-fn">announce</span>();
+});</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">ready true</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Khởi động phụ thuộc vào file nên việc công bố sẵn sàng phải đợi file. Nếu cấu hình tùy chọn, đưa fallback vào hợp đồng khởi động và kiểm riêng nhánh đó.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm rằng bản tin sẵn sàng chỉ xuất hiện sau bước tải. Thêm trường hợp file vắng mặt để xác nhận lỗi được báo qua đường khởi động.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ nối trạng thái ready với lúc I/O thực sự hoàn thành. Next tick chỉ dời lời gọi trong lượt hiện tại. Khi file chưa đọc xong, tick vẫn chạy. Đưa thông báo vào nhánh thành công sẽ phản ánh đúng trạng thái.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Đọc manifest phải chờ cả lô dẫn xuất khóa</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">performance</span>
+              
+              <span class="chip chip-sm">nodejs</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một tác vụ bảo trì cùng process với API nộp cả lô phép tính PBKDF2 vào pool. API thỉnh thoảng cần đọc manifest.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Với pool thử nghiệm một slot, manifest xếp sau ba công việc trước khi được phục vụ. Hệ thống cần để job đọc ngắn có cơ hội chen giữa các lượt gửi công việc bảo trì.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Thao tác gửi trong <code>map</code> bắt đầu tất cả job ngay. <code>Promise.all</code> chỉ chờ kết quả của các job đã gửi. Fixture một slot bên dưới mô hình hóa thứ tự phục vụ FIFO để thấy tác động của thời điểm submit.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block để so thứ tự lấy job. Trên Node thực tế, dùng process thử nghiệm với <code>UV_THREADPOOL_SIZE=1</code>, thay <code>submit</code> bằng wrapper của <code>pbkdf2</code> và <code>readFile</code>, đo từ lúc gọi đọc đến callback. Lặp lại nhiều lần trên file cục bộ và dùng manifest nhỏ cố định. Không lấy thứ tự tuyệt đối trong fixture làm cam kết của libuv.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Log số phép dẫn xuất đã gửi và thời gian manifest chờ. Chạy probe độ trễ loop song song để phân biệt hàng chờ native với JS chiếm luồng.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js, <code>performance.now()</code> cho lần đo và <code>node:perf_hooks</code> cho tình trạng loop.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Chờ từng job bảo trì xong trước khi nộp job kế tiếp trong fixture. Trong dịch vụ, chọn giới hạn phù hợp với tải và kích thước pool.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">let</span> tail = <span class="tk-type">Promise</span>.<span class="tk-fn">resolve</span>();
+<span class="tk-kw">function</span> <span class="tk-fn">submit</span>(label) {
+  tail = tail.<span class="tk-fn">then</span>(() =&gt; console.<span class="tk-fn">log</span>(label));
+  <span class="tk-kw">return</span> tail;
+}
+<span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">maintenance</span>() {
+  <span class="tk-kw">await</span> <span class="tk-type">Promise</span>.<span class="tk-fn">all</span>([<span class="tk-str">&quot;key1&quot;</span>, <span class="tk-str">&quot;key2&quot;</span>, <span class="tk-str">&quot;key3&quot;</span>].<span class="tk-fn">map</span>(submit));
+}
+<span class="tk-kw">const</span> batch = <span class="tk-fn">maintenance</span>();
+<span class="tk-kw">await</span> <span class="tk-fn">submit</span>(<span class="tk-str">&quot;manifest&quot;</span>);
+<span class="tk-kw">await</span> batch;</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">key1
+key2
+key3
+manifest</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">let</span> tail = <span class="tk-type">Promise</span>.<span class="tk-fn">resolve</span>();
+<span class="tk-kw">function</span> <span class="tk-fn">submit</span>(label) {
+  tail = tail.<span class="tk-fn">then</span>(() =&gt; console.<span class="tk-fn">log</span>(label));
+  <span class="tk-kw">return</span> tail;
+}
+<span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">maintenance</span>() {
+  <span class="tk-kw">for</span> (<span class="tk-kw">const</span> label <span class="tk-kw">of</span> [<span class="tk-str">&quot;key1&quot;</span>, <span class="tk-str">&quot;key2&quot;</span>, <span class="tk-str">&quot;key3&quot;</span>]) <span class="tk-kw">await</span> <span class="tk-fn">submit</span>(label);
+}
+<span class="tk-kw">const</span> batch = <span class="tk-fn">maintenance</span>();
+<span class="tk-kw">await</span> <span class="tk-fn">submit</span>(<span class="tk-str">&quot;manifest&quot;</span>);
+<span class="tk-kw">await</span> batch;</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">key1
+manifest
+key2
+key3</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Xử lý tuần tự có thể giảm throughput bảo trì khi máy và pool còn rảnh. Hạn mức trên từng lô cũng cần đi cùng hạn mức tổng nếu nhiều lô chạy đồng thời.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test giới hạn số job đang chờ hoặc đang chạy tại điểm submit. Trong phép đo tích hợp, chạy đồng thời thao tác file ngắn và lô dài để lộ cạnh tranh pool.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem job nào đã được nộp trước lúc manifest vào hàng. Nếu cả lô crypto vào cùng lúc thì đổi cách chờ ở cuối không cứu được manifest. Tôi giới hạn ngay lúc gửi và đo lại độ trễ đọc file trong cùng process.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: CLI kết thúc trước thông báo hoàn tất đã đặt lịch</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">nodejs</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: CLI lên lịch phát thông báo cuối cùng sau một khoảng nghỉ ngắn. Một lần chỉnh code áp dụng <code>unref</code> giống timer bảo trì tùy chọn.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Khi chạy độc lập, CLI có thể chỉ in <code>scheduled</code> rồi thoát. Khi chạy cạnh một công việc giữ loop sống, thông báo cuối có thể vẫn xuất hiện.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Timer đã bỏ reference nên process được phép thoát trước khi timer chạy. Đường xử lý thông báo là công việc bắt buộc của CLI.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy block trước sửa dưới dạng <code>.mjs</code> trong process độc lập. Đọc giá trị <code>hasRef</code> làm phép kiểm ổn định cho nguyên nhân, vì stdout và môi trường chạy có thể ảnh hưởng thời điểm thoát.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Kiểm tra <code>hasRef()</code> ngay sau khi lập lịch. Đối chiếu trường hợp chỉ còn timer này và trường hợp có handle khác giữ loop sống.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js, <code>Timeout.hasRef()</code> và log theo bước shutdown.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Giữ reference mặc định của timer bắt buộc để loop chờ tới callback.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> done = <span class="tk-fn">setTimeout</span>(() =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;complete&quot;</span>), <span class="tk-num">50</span>);
+done.<span class="tk-fn">unref</span>();
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;scheduled&quot;</span>, done.<span class="tk-fn">hasRef</span>());</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> done = <span class="tk-fn">setTimeout</span>(() =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;complete&quot;</span>), <span class="tk-num">50</span>);
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;scheduled&quot;</span>, done.<span class="tk-fn">hasRef</span>());</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">scheduled true
+complete</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Timer có reference kéo dài tuổi thọ process. Nếu delay chỉ để minh họa và công việc đã có đủ dữ liệu, gọi bước hoàn tất ngay sẽ đơn giản hơn.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Chạy bài kiểm tra shutdown trong process riêng và kiểm cả output cuối. Phân biệt phần bảo trì tùy chọn với phần CLI cam kết hoàn tất.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm tra <code>hasRef</code> trên timer và chạy thử CLI riêng. Timer này là bước cuối mà CLI cam kết thực hiện nên tôi giữ reference, rồi kiểm output đến dòng complete.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Node.js</td><td>Technical Skills + Experience</td><td>DNA Explorer</td><td>Đóng gói ứng dụng Node.js và PostgreSQL bằng Docker Compose.</td><td>Có minh chứng dự án</td><td>Dùng việc đóng gói làm bối cảnh. Kiến thức bổ trợ phỏng vấn về lịch chạy callback và cách kiểm tra bão hòa pool.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">What does V8 do inside Node.js?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>V8 làm gì trong Node.js?</p></div><div class="en-field"><strong>Answer:</strong> <p>V8 runs JavaScript code. It also manages the JavaScript heap and collects memory that the program can no longer reach.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>V8 chạy mã JavaScript. Nó cũng quản lý heap JavaScript và thu hồi bộ nhớ mà chương trình không còn truy cập tới.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>heap /hip/ vùng heap; reach /ritʃ/ truy cập tới</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>That the program can no longer reach</code> mô tả phần bộ nhớ đang nói tới.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">Where does an asynchronous file read do its native work?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Phần công việc native của một lần đọc file async chạy ở đâu?</p></div><div class="en-field"><strong>Answer:</strong> <p>The file operations can run in the libuv thread pool. The JavaScript callback runs on the thread that owns the event loop for the request.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Các thao tác file có thể chạy trong thread pool của libuv. Callback JavaScript chạy trên luồng sở hữu event loop của bên gửi yêu cầu.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>owns /oʊnz/ sở hữu; thread /θrɛd/ luồng</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Can + động từ nguyên mẫu</code> diễn tả khả năng.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">Which phase runs an immediate callback?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Pha nào chạy callback immediate?</p></div><div class="en-field"><strong>Answer:</strong> <p>The check phase runs it. When I schedule it in a file-read callback, it runs before a zero-delay timer scheduled in that same callback.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Pha check chạy callback đó. Khi đặt lịch trong callback đọc file, immediate chạy trước timer delay 0 được đặt trong cùng callback.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>check /tʃɛk/ pha check; schedule /ˈskɛdʒul/ đặt lịch</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Before + cụm danh từ</code> đánh dấu thứ tự hai sự kiện.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">Why can a long next-tick chain delay I/O?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao chuỗi next tick dài có thể làm I/O chậm?</p></div><div class="en-field"><strong>Answer:</strong> <p>Each callback adds another callback to the same queue. Node keeps draining that queue, so ready I/O has to wait for its turn.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Mỗi callback thêm một callback khác vào cùng hàng đợi. Node tiếp tục tháo hàng đó nên I/O đã sẵn sàng vẫn phải chờ lượt.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>drain /dreɪn/ xử lý đến khi hết; turn /tɝn/ lượt</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Has to + động từ</code> diễn tả điều phải xảy ra.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">Can opening a TCP connection involve the thread pool?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Mở một kết nối TCP có thể liên quan tới thread pool không?</p></div><div class="en-field"><strong>Answer:</strong> <p>It can involve the pool during hostname lookup. Once the socket is connected, the event loop handles notifications from the operating system.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Kết nối có thể cần pool trong bước phân giải hostname. Khi socket đã kết nối, event loop xử lý thông báo từ hệ điều hành.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>hostname /ˈhoʊstˌneɪm/ tên máy; notification /ˌnoʊtəfəˈkeɪʃən/ thông báo</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Once + mệnh đề</code> đánh dấu mốc chuyển sang bước tiếp theo.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">How would you check if a background job slows file reads?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn kiểm tra thế nào nếu nghi job nền làm chậm việc đọc file?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would run the same file read with and without the background job. I would also measure event loop delay to see if JavaScript is busy.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ chạy cùng phép đọc file khi có và khi không có job nền. Tôi cũng đo độ trễ event loop để xem JavaScript có đang bận hay không.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>background /ˈbækˌɡraʊnd/ chạy nền; measure /ˈmɛʒɚ/ đo</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>To see if</code> nêu điều cần kiểm tra bằng phép đo.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>V8 chạy JS và quản lý heap. Node cung cấp API cùng native binding. libuv quản lý loop, I/O và pool.</li><li>Pool mặc định bốn luồng, dùng chung trong process. Socket I/O dựa vào kernel. Bước phân giải hostname có thể đi qua pool.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Sau poll có check, close và timers trong mỗi vòng từ libuv 1.45.0. Nhớ ngoại lệ timer ở đường vào loop mặc định.</li><li>Tick và microtask nằm ngoài pha libuv. So ngữ cảnh callback I/O với top-level ESM trước khi dự đoán.</li><li>Đặt immediate từ một callback I/O giúp phân biệt nó với timer từ cùng callback.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Dùng <code>await Promise.resolve()</code> hoặc next tick để nhường lượt cho socket.</li><li>Dựa vào timer để biết lúc thao tác file xong. Dựa vào <code>unref</code> để hủy lịch.</li><li>Cho rằng tất cả DNS, crypto hoặc mọi I/O đều cùng dùng một đường thực thi.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Đo cả delay loop lẫn thời gian hoàn thành I/O. Thử từng nguồn tải riêng để tìm quan hệ với phần công việc bị chậm.</li><li>Giới hạn lô crypto trước submit. Chia công việc JS thành lát đủ ngắn hoặc đưa phần CPU ra Worker khi cần chạy song song.</li><li>Giữ reference cho timer bắt buộc và hủy timer ở đường cleanup khi phù hợp.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>V8 isolate, Ignition, libuv, poll, check, timer threshold, next tick queue, <code>UV_THREADPOOL_SIZE</code>.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Với một request HTTP theo hostname, hãy tách DNS, socket và parse phản hồi. Mỗi đoạn chờ tài nguyên nào?</li><li>Nếu tick đặt lịch một Promise reaction và reaction lại đặt tick, lúc nào loop có cơ hội quay về poll?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 4.1:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="4.1" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 4: Backend Engineering</span>
+              <span data-part-progress-text="4">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="4" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">3.4 — Angular: DI, RxJS và Change Detection</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/04-backend/02-stream-worker.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">4.2 — Stream, Backpressure và Worker Threads</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+  <script defer src="../../assets/js/simulators.js"></script>
+  <script defer src="../../assets/js/simulators/thread-pool.js"></script>
+</body>
+</html>

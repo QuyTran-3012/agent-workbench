@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>6.6 Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="6.6" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson is-current" data-lesson-link="6.6" aria-current="page"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 6: Architecture &amp; Design System</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 6.6</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 6.6</span>
+        <span class="badge badge-p2">P2</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">45 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="6.6" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</h1>
+      <div class="lesson-summary"><p>Khi nút nhìn đúng nhưng bàn phím không kích hoạt được, hoặc utility hiện trong DOM mà giao diện vẫn theo MUI, bạn sẽ lần lỗi từ đâu? Bài này tách cơ chế HTML và accessibility khỏi cơ chế mà CSS chọn declaration thắng. MUI và Tailwind CSS có minh chứng ở Smart Hub. HTML và CSS/SCSS nằm trong Technical Skills của CV.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Chọn được phần tử semantic và cách gán accessible name cho các control thông dụng.</li><li>Kiểm được điều hướng bàn phím, focus khi mở và đóng modal, và một số tiêu chí WCAG 2.2 AA thường gặp.</li><li>Dự đoán được declaration thắng khi khác layer, khác specificity, cùng thứ tự hoặc có <code>!important</code>.</li><li>Biên dịch một SCSS module bằng <code>@use</code> và chỉ ra giá trị nào còn thay được lúc chạy.</li><li>Chẩn đoán được utility Tailwind bị thiếu, gắn nhầm slot hoặc bị rule MUI thắng trong cascade.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=html" class="chip chip-link">HTML</a><a href="../../cv-skill-mapping.html?skill=css-scss" class="chip chip-link">CSS/SCSS</a><a href="../../cv-skill-mapping.html?skill=mui" class="chip chip-link">MUI</a><a href="../../cv-skill-mapping.html?skill=tailwind" class="chip chip-link">Tailwind CSS</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><span class="muted">Không có bài tiên quyết</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-semantics"><td>semantics</td><td>/sɪˈmæntɪks/</td><td>ngữ nghĩa</td><td>Vai trò và ý nghĩa mà phần tử biểu đạt cho browser và công cụ hỗ trợ</td></tr><tr id="term-landmark"><td>landmark</td><td>/ˈlændˌmɑrk/</td><td>vùng mốc</td><td>Vùng nội dung như navigation hoặc main mà người dùng công cụ hỗ trợ có thể đi tới</td></tr><tr id="term-accessible-name"><td>accessible name</td><td>/əkˈsɛsəbəl neɪm/</td><td>tên truy cập</td><td>Tên của control được tính từ nguồn như nhãn, nội dung hoặc ARIA</td></tr><tr id="term-focus"><td>focus</td><td>/ˈfoʊkəs/</td><td>tiêu điểm</td><td>Vị trí nhận thao tác bàn phím hiện tại trong giao diện</td></tr><tr id="term-inert"><td>inert</td><td>/ɪˈnɝt/</td><td>bị khóa tương tác</td><td>Trạng thái subtree bỏ khỏi tương tác và điều hướng focus thông thường</td></tr><tr id="term-contrast-ratio"><td>contrast ratio</td><td>/ˈkɑntræst ˈreɪʃioʊ/</td><td>tỷ lệ tương phản</td><td>Tỷ lệ tính từ độ chói tương đối của hai màu</td></tr><tr id="term-cascade"><td>cascade</td><td>/kæˈskeɪd/</td><td>cơ chế xếp ưu tiên CSS</td><td>Xếp các declaration cạnh tranh cho cùng một property</td></tr><tr id="term-specificity"><td>specificity</td><td>/ˌspɛsəˈfɪsəti/</td><td>độ đặc hiệu</td><td>Trọng số selector dùng khi các tầng ưu tiên cao hơn đã hòa</td></tr><tr id="term-cascade-layer"><td>cascade layer</td><td>/kæˈskeɪd ˈleɪɚ/</td><td>lớp ưu tiên CSS</td><td>Nhóm declaration có thứ tự ưu tiên trong cùng origin và context</td></tr><tr id="term-utility-class"><td>utility class</td><td>/juˈtɪləti klæs/</td><td>lớp tiện ích CSS</td><td>Class phổ biến cho một thuộc tính hoặc một nhóm hành vi nhỏ</td></tr><tr id="term-slot"><td>slot</td><td>/slɑt/</td><td>phần tử con tùy biến</td><td>Vị trí như root hay input mà MUI cho cấu hình qua API của component</td></tr><tr id="term-computed-value"><td>computed value</td><td>/kəmˈpjutəd ˈvælju/</td><td>giá trị đã tính</td><td>Giá trị sau các bước tính toán, dùng cho kế thừa và xử lý tiếp</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-ngu-nghia-va-css-tra-loi-hai-cau-hoi-khac-nhau">WHAT: Ngữ nghĩa và CSS trả lời hai câu hỏi khác nhau</h3>
+<p>HTML dựng cấu trúc và hợp đồng tương tác. Dùng <code>main</code> cho nội dung chính, <code>nav</code> cho cụm điều hướng chính, heading theo cấu trúc nội dung, <code>a</code> có <code>href</code> để điều hướng và <code>button</code> để thực hiện hành động. Với form, nối <code>label[for]</code> tới <code>input[id]</code> để nhãn nhìn thấy cũng cấp tên cho trường. Browser ánh xạ phần tử sang thông tin như role, accessible name và state cho công cụ hỗ trợ. CSS quyết định trình bày. SCSS là cú pháp Sass biên dịch thành CSS trước khi browser đọc. <a href="https://html.spec.whatwg.org/multipage/semantics.html" target="_blank" rel="noopener noreferrer">WHATWG, HTML elements</a>, <a href="https://www.w3.org/TR/html-aam/" target="_blank" rel="noopener noreferrer">W3C, HTML Accessibility API Mappings</a>, <a href="https://www.w3.org/TR/accname-1.2/" target="_blank" rel="noopener noreferrer">W3C, Accessible Name and Description Computation</a></p>
+<h3 id="why-mot-giao-dien-co-the-nhin-dung-ma-van-khong-dung-duoc">WHY: Một giao diện có thể nhìn đúng mà vẫn không dùng được</h3>
+<p><code>role=&quot;button&quot;</code> cung cấp ngữ nghĩa cho công cụ hỗ trợ. <code>tabindex=&quot;0&quot;</code> đưa một phần tử phù hợp vào thứ tự Tab. Hai thuộc tính đó chưa tạo hành vi kích hoạt mặc định bằng Enter hoặc Space. Một <code>&lt;button type=&quot;button&quot;&gt;</code> cho sẵn cả ngữ nghĩa và cơ chế kích hoạt qua bàn phím. Dùng phần tử native khi có sẵn hành vi phù hợp. Với widget tùy biến, tự hoàn thiện keyboard contract, trạng thái và focus rồi kiểm bằng browser và công cụ hỗ trợ. <a href="https://www.w3.org/WAI/ARIA/apg/practices/read-me-first/" target="_blank" rel="noopener noreferrer">WAI, APG Read Me First</a>, <a href="https://html.spec.whatwg.org/multipage/form-elements.html#the-button-element" target="_blank" rel="noopener noreferrer">WHATWG, Button</a></p>
+<h3 id="how-do-hanh-vi-va-tim-declaration-chi-phoi">HOW: Đo hành vi và tìm declaration chi phối</h3>
+<ul><li>Xem Accessibility tree và thử bàn phím thật. Kiểm thứ tự Tab, Enter hoặc Space, focus hiển thị và vùng focus có bị overlay che hoàn toàn hay không. Với modal, đưa focus vào modal, chặn tương tác với nền, có cách đóng bằng bàn phím và chọn đích focus khi đóng.</li><li>WCAG 2.2 mức AA đòi hỏi đạt cả tiêu chí A và AA trên toàn trang và mọi bước của một quy trình trong phạm vi áp dụng. Khi dùng bàn phím, kiểm 2.1.1 Keyboard (A), 2.4.3 Focus Order (A), 2.4.7 Focus Visible (AA) và 2.4.11 Focus Not Obscured Minimum (AA). Với pointer, 2.5.8 Target Size Minimum (AA) đặt ngưỡng 24 × 24 CSS px, có ngoại lệ như khoảng cách đủ hoặc liên kết inline trong đoạn văn. Theo 1.4.3 Contrast Minimum (AA), chữ thường cần ít nhất 4.5:1 và chữ lớn cần ít nhất 3:1, có ngoại lệ như logo và chữ trong control không hoạt động. Theo 1.4.11 Non-text Contrast (AA), dấu hiệu thị giác cần để nhận biết control hoặc state thường cần đạt 3:1 với màu liền kề. <a href="https://www.w3.org/TR/WCAG22/" target="_blank" rel="noopener noreferrer">W3C, WCAG 2.2</a></li><li>Với xung đột style, chọn đúng DOM node và đúng trạng thái, như <code>:hover</code> hay <code>.Mui-disabled</code>. Xem rule có được sinh và match không. Tại cùng một origin và importance, thứ tự layer được xét trước specificity. Khi dùng MUI 7 với Tailwind 4, bật layer cho MUI và khai <code>mui</code> trước <code>utilities</code> để utility thường có thể ghi đè declaration thường trên cùng slot. <a href="https://www.w3.org/TR/css-cascade-5/#cascade-sort" target="_blank" rel="noopener noreferrer">W3C, CSS Cascade Level 5</a>, <a href="https://mui.com/material-ui/integrations/tailwindcss/tailwindcss-v4/" target="_blank" rel="noopener noreferrer">Material UI, Tailwind CSS v4 integration</a></li></ul>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<p>Dùng phần tử HTML native và CSS cho form đơn giản hoặc element có hành vi có sẵn. MUI cung cấp component, theme và slot API nếu app cần nhất quán ở nhiều nơi. Tailwind hữu ích cho layout và utility nhìn thấy ngay ở call site. Khi một style thuộc chính sách chung của mọi MUI component, đặt nó ở theme hoặc public variant. Dùng Sass <code>@use</code> cho mixin và phép tính lúc build, CSS custom properties cho giá trị đổi theo theme lúc chạy, xem bài 6.5.</p>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li><code>aria-describedby</code> bổ sung phần mô tả, thường là hướng dẫn hoặc lỗi. Accessible name giúp nhận biết control và có thể lấy từ nhãn HTML. Nếu đặt tên qua ARIA cho một control có nhãn chữ nhìn thấy, giữ nguyên phần chữ đó trong tên truy cập để người dùng lệnh giọng nói có thể gọi theo nhãn. <a href="https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html" target="_blank" rel="noopener noreferrer">W3C, Understanding Label in Name</a></li><li>Thứ tự chuỗi class trong <code>className</code> không xác định rule CSS nào thắng. Kiểm CSS do tool sinh, layer, độ đặc hiệu, và thứ tự stylesheet.</li><li>Công cụ tự động phát hiện được một số lỗi như thiếu tên và một số vấn đề tương phản. Cần chạy luồng bằng bàn phím và công cụ hỗ trợ để kiểm focus, lời báo lỗi hữu ích và ngữ nghĩa đúng với tác vụ.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Giả sử <code>&lt;button class=&quot;MuiButton-root rounded-none&quot;&gt;Lưu&lt;/button&gt;</code> nhận <code>border-radius</code> từ thư viện và một utility. Browser xếp ưu tiên theo từng property trên từng phần tử. Với CSS của cùng document, có thể lần theo các bước sau.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>So điều gì</th><th>Ý nghĩa khi debug</th></tr></thead><tbody><tr><td>1. Relevance</td><td>Selector match, điều kiện như <code>@media</code> và trạng thái hiện tại</td><td>Utility không match hoặc chưa được sinh thì không tham gia tranh chấp</td></tr><tr><td>2. Origin và importance</td><td>Transition đang chạy đứng trên các nhóm declaration. Tiếp theo là nhóm important theo thứ tự UA, user, author. Animation nằm trên nhóm normal, trong đó author cao hơn user rồi UA</td><td><code>!important</code> thuộc một lớp ưu tiên riêng và transition đang chạy có thể tạm chi phối giá trị</td></tr><tr><td>3. Context, style gắn trực tiếp, layer</td><td>Nếu có encapsulation như shadow tree, context được xét. Trong cùng origin và context, style gắn trực tiếp vào phần tử có ưu tiên hơn rule selector cùng importance. Rule author normal ngoài layer cao hơn rule normal trong layer. Giữa các layer normal, layer xuất hiện sau thắng</td><td>Layer MUI chưa bật có thể để rule ở ngoài layer. Thay đổi specificity của utility vẫn thua ở bước này</td></tr><tr><td>4. Specificity</td><td>So ba cột ID, class/attribute/pseudo-class, type/pseudo-element theo thứ tự từ trái. <code>:where()</code> góp 0, còn <code>:is()</code> và <code>:not()</code> lấy trọng số theo đối số có specificity cao nhất</td><td><code>.MuiButton-root.Mui-disabled</code> có hai thành phần ở cột class. Kết quả chỉ có ý nghĩa khi các ưu tiên trước đã hòa</td></tr><tr><td>5. Proximity và thứ tự</td><td>Với <code>@scope</code> được hỗ trợ, scope gần hơn thắng khi độ đặc hiệu hòa. Sau đó đến declaration xuất hiện sau</td><td>Vị trí thẻ style hoặc thứ tự rule trong file có ý nghĩa ở bước cuối. Vị trí token trong <code>class</code> không dùng để so</td></tr></tbody></table></div>
+<p>Với <code>!important</code> giữa các rule stylesheet cùng origin và context, thứ tự layer đảo chiều. Layer khai trước thắng layer khai sau và rule important trong layer thắng rule important ngoài layer. CSS <code>style</code> gắn trên element cũng cần kiểm nếu MUI hoặc app dùng inline style. Với accessibility, <code>document.activeElement</code> giúp tìm focus DOM của trang hiện tại, còn Accessibility tree cho biết vai trò và tên mà browser ánh xạ. Đây là hai phép đo khác nhau. <a href="https://www.w3.org/TR/css-cascade-5/#cascade-sort" target="_blank" rel="noopener noreferrer">W3C, CSS Cascade Level 5</a>, <a href="https://drafts.csswg.org/css-cascade-6/#cascade-sort" target="_blank" rel="noopener noreferrer">CSSWG, CSS Cascade Level 6 và scoping proximity</a>, <a href="https://www.w3.org/TR/selectors-4/#specificity-rules" target="_blank" rel="noopener noreferrer">W3C, Selectors Level 4</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Trong câu hỏi CSS thông thường, giới hạn giả định vào author rules, cùng node, cùng property, không animation hay shadow tree, rồi đọc layer → specificity → thứ tự stylesheet. Dùng đặc tả khi có inline style, <code>!important</code> hoặc <code>@scope</code>. MUI với Emotion sinh rule và có thể đưa chúng vào <code>@layer mui</code>. Tailwind 4 sinh utility từ tên class hoàn chỉnh tìm thấy trong source. Hai tool tạo stylesheet, còn browser áp dụng cascade. Với DOM và CSSOM đi vào layout, paint và composite, xem bài 7.1. <a href="https://mui.com/material-ui/customization/css-layers/" target="_blank" rel="noopener noreferrer">Material UI, CSS Layers</a>, <a href="https://tailwindcss.com/docs/detecting-classes-in-source-files" target="_blank" rel="noopener noreferrer">Tailwind CSS, Detecting classes in source files</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="5"><div class="diagram-head"><figcaption class="diagram-title">Lần lỗi tương tác và style tại phần tử thật</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 5</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Tìm node thực tế</span></button><p class="flow-step-desc">Inspect control và slot MUI chứa text hoặc property cần sửa.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Kiểm ngữ nghĩa</span></button><p class="flow-step-desc">Đối chiếu role, tên, trạng thái và chức năng native.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Thử bằng bàn phím</span></button><p class="flow-step-desc">Theo Tab, kích hoạt control rồi xem focus khi mở hoặc đóng lớp nổi.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Đọc Styles</span></button><p class="flow-step-desc">Kiểm rule CSS có xuất hiện, match và thắng ở đúng trạng thái không.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Kiểm lại luồng</span></button><p class="flow-step-desc">Chạy đường thao tác trên dữ liệu và viewport từng tái hiện lỗi.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Tìm node thực tế</div><p class="flow-active-desc" data-flow-active-desc>Inspect control và slot MUI chứa text hoặc property cần sửa.</p></div></figure>
+<p>Đi theo sơ đồ từ thao tác người dùng. Nếu control kích hoạt được nhưng không có chỉ báo focus, giữ semantic hiện có và kiểm style của <code>:focus-visible</code>. Nếu utility không có trong Styles, xem CSS đầu ra và nguồn Tailwind quét trước. Nếu rule có mà bị gạch, tìm declaration thắng và lý do ưu tiên trước khi tăng specificity.</p>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-form-co-ten-huong-dan-va-nut-voi-chuc-nang-ro-rang">Ví dụ 1: Form có tên, hướng dẫn và nút với chức năng rõ ràng</h3>
+<p>Lưu HTML rồi mở trong trình duyệt. Bấm nhãn, đi qua form bằng Tab và thử Lưu khi chưa điền email. Ví dụ dùng validation native và in dữ liệu ra Console nếu form hợp lệ.</p>
+<div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;html</span> <span class="tk-prop">lang</span>=<span class="tk-str">&quot;vi&quot;</span>&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;title</span>&gt;Thông tin liên hệ<span class="tk-tag">&lt;/title</span>&gt;
+<span class="tk-tag">&lt;main</span>&gt;
+  <span class="tk-tag">&lt;h1</span>&gt;Thông tin liên hệ<span class="tk-tag">&lt;/h1</span>&gt;
+  <span class="tk-tag">&lt;form</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;contact-form&quot;</span>&gt;
+    <span class="tk-tag">&lt;label</span> <span class="tk-prop">for</span>=<span class="tk-str">&quot;contact-email&quot;</span>&gt;Email liên hệ<span class="tk-tag">&lt;/label</span>&gt;
+    <span class="tk-tag">&lt;input</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;email&quot;</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;contact-email&quot;</span> <span class="tk-prop">name</span>=<span class="tk-str">&quot;email&quot;</span> required
+      <span class="tk-prop">aria-describedby</span>=<span class="tk-str">&quot;contact-hint&quot;</span>&gt;
+    <span class="tk-tag">&lt;p</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;contact-hint&quot;</span>&gt;Dùng email nhận thông báo xác nhận.<span class="tk-tag">&lt;/p</span>&gt;
+    <span class="tk-tag">&lt;button</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;submit&quot;</span>&gt;Lưu<span class="tk-tag">&lt;/button</span>&gt;
+  <span class="tk-tag">&lt;/form</span>&gt;
+<span class="tk-tag">&lt;/main</span>&gt;
+<span class="tk-tag">&lt;script</span>&gt;
+  document.querySelector(<span class="tk-str">&#39;#contact-form&#39;</span>).addEventListener(<span class="tk-str">&#39;submit&#39;</span>, (event) =&gt; {
+    event.preventDefault();
+    console.log(new FormData(event.currentTarget).get(<span class="tk-str">&#39;email&#39;</span>));
+  });
+<span class="tk-tag">&lt;/script</span>&gt;
+<span class="tk-tag">&lt;/html</span>&gt;</code></pre></div>
+<p>Click nhãn đưa focus vào trường. Accessibility tree cho tên «Email liên hệ» và phần mô tả lấy từ <code>contact-hint</code>. Khi giá trị thiếu hoặc sai kiểu email, kiểm tra ràng buộc native chặn đường submit. Khi hợp lệ, Console in giá trị đã nhập. Với dự án thật, backend vẫn cần tự validate dữ liệu.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng placeholder làm nhãn duy nhất hoặc dùng <code>button</code> bỏ <code>type</code> trong form cho một thao tác phụ. Nút phụ nên ghi <code>type=&quot;button&quot;</code> nếu nhiệm vụ của nó không phải submit.</p>
+<p><strong>Ứng dụng production</strong> Giữ nhãn nhìn thấy sau khi người dùng nhập. Khi báo lỗi từ backend, liên kết thông báo với trường, đặt <code>aria-invalid</code> ở control phù hợp và kiểm đường đi tới lỗi bằng bàn phím.</p>
+<h3 id="vi-du-2-tinh-do-tuong-phan-cua-hai-mau-chu-ung-vien">Ví dụ 2: Tính độ tương phản của hai màu chữ ứng viên</h3>
+<p>Ví dụ dùng công thức WCAG 2.2 cho các kênh sRGB đã chuẩn hóa và chỉ xét các màu đặc, không alpha. Tỉ lệ được làm tròn để in, còn phép so ngưỡng dùng giá trị đầy đủ.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">luminance</span>(hex) {
+  <span class="tk-kw">const</span> [r, g, b] = hex.<span class="tk-fn">match</span>(/.{<span class="tk-num">2</span>}/g).<span class="tk-fn">map</span>((channel) =&gt; {
+    <span class="tk-kw">const</span> srgb = <span class="tk-type">Number</span>.<span class="tk-fn">parseInt</span>(channel, <span class="tk-num">16</span>) / <span class="tk-num">255</span>;
+    <span class="tk-kw">return</span> srgb &lt;= <span class="tk-num">0.04045</span> ? srgb / <span class="tk-num">12.92</span> : ((srgb + <span class="tk-num">0.055</span>) / <span class="tk-num">1.055</span>) ** <span class="tk-num">2.4</span>;
+  });
+  <span class="tk-kw">return</span> <span class="tk-num">0.2126</span> * r + <span class="tk-num">0.7152</span> * g + <span class="tk-num">0.0722</span> * b;
+}
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> color <span class="tk-kw">of</span> [<span class="tk-str">&quot;777777&quot;</span>, <span class="tk-str">&quot;666666&quot;</span>]) {
+  <span class="tk-kw">const</span> [dark, light] = [<span class="tk-fn">luminance</span>(color), <span class="tk-fn">luminance</span>(<span class="tk-str">&quot;ffffff&quot;</span>)].<span class="tk-fn">sort</span>((a, b) =&gt; a - b);
+  <span class="tk-kw">const</span> ratio = (light + <span class="tk-num">0.05</span>) / (dark + <span class="tk-num">0.05</span>);
+  console.<span class="tk-fn">log</span>(<span class="tk-str">`#${color}`</span>, ratio.<span class="tk-fn">toFixed</span>(<span class="tk-num">2</span>), ratio &gt;= <span class="tk-num">4.5</span> ? <span class="tk-str">&quot;pass&quot;</span> : <span class="tk-str">&quot;fail&quot;</span>);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">#777777 4.48 fail
+#666666 5.74 pass</code></pre></div>
+<p>Tuyến tính hóa từng kênh sRGB rồi tính độ chói tương đối bằng tổng có trọng số. Cộng <code>0.05</code> vào độ chói của mỗi màu, rồi chia kết quả của màu sáng cho màu tối. <code>#777</code> trên trắng sát ngưỡng chữ thường và vẫn trượt vì giá trị thật nhỏ hơn <code>4.5</code>. <a href="https://www.w3.org/TR/WCAG22/#dfn-contrast-ratio" target="_blank" rel="noopener noreferrer">W3C, WCAG 2.2, Contrast Ratio</a></p>
+<p><strong>Lỗi thường gặp</strong> Làm tròn đến một chữ số rồi so với <code>4.5</code>. Với alpha, gradient hoặc ảnh nền, cần xem cặp màu thực tế sau khi phối màu và các vị trí liên quan.</p>
+<p><strong>Ứng dụng production</strong> Đo các cặp chữ và nền theo theme, rồi thử focus và các state trong trình duyệt. Tương phản đạt ngưỡng của một cặp màu chỉ kiểm được một phần của tiêu chí.</p>
+<h3 id="vi-du-3-layer-thay-doi-nguoi-thang-truoc-khi-so-id">Ví dụ 3: Layer thay đổi người thắng trước khi so ID</h3>
+<p>Mỗi nút nhận một rule theo ID từ layer <code>library</code> và một rule theo class từ layer <code>utilities</code>. Lưu thành file HTML để thấy cách normal và important xếp thứ tự.</p>
+<div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;html</span> <span class="tk-prop">lang</span>=<span class="tk-str">&quot;vi&quot;</span>&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;<span class="tk-tag">&lt;title</span>&gt;Thứ tự layer<span class="tk-tag">&lt;/title</span>&gt;
+<span class="tk-tag">&lt;style</span>&gt;
+  @layer library, utilities;
+  @layer library {
+    #normal { border-radius: 12px; }
+    #important { border-radius: 12px !important; }
+  }
+  @layer utilities {
+    .square { border-radius: 0; }
+    .square.urgent { border-radius: 0 !important; }
+  }
+<span class="tk-tag">&lt;/style</span>&gt;
+<span class="tk-tag">&lt;button</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;button&quot;</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;normal&quot;</span> <span class="tk-prop">class</span>=<span class="tk-str">&quot;square&quot;</span>&gt;Normal<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;button</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;button&quot;</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;important&quot;</span> <span class="tk-prop">class</span>=<span class="tk-str">&quot;square urgent&quot;</span>&gt;Important<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;/html</span>&gt;</code></pre></div>
+<p>Computed <code>border-radius</code> là <code>0px</code> cho nút <code>normal</code> và <code>12px</code> cho nút <code>important</code>. Utility normal thắng do layer trễ hơn. Với important, layer library sớm hơn thắng trước bước so specificity.</p>
+<p><strong>Lỗi thường gặp</strong> Cộng specificity của ID và class thành một điểm số rồi so trước layer. Thử đảo thứ tự hai tên layer và so kết quả.</p>
+<p><strong>Ứng dụng production</strong> Khai thứ tự layer toàn app tại điểm vào CSS. Khi review một rule ngoài layer, xác định rõ nó có được phép đứng trên các utility normal hay không.</p>
+<h3 id="vi-du-4-scss-dung-namespace-luc-build-va-css-variable-luc-chay">Ví dụ 4: SCSS dùng namespace lúc build và CSS variable lúc chạy</h3>
+<p>Hai block lần lượt là <code>_spacing.scss</code> và <code>button.scss</code> trong cùng thư mục. Chạy <code>sass button.scss button.css</code> với Dart Sass.</p>
+<div class="code"><div class="code-head"><span class="code-lang">scss</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-scss">$<span class="tk-prop">unit</span>: <span class="tk-num">4px</span>;
+
+<span class="tk-kw">@mixin</span> inset($blocks) {
+  <span class="tk-prop">padding-inline</span>: $unit * $blocks;
+}</code></pre></div>
+<div class="code"><div class="code-head"><span class="code-lang">scss</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-scss"><span class="tk-kw">@use</span> <span class="tk-str">&quot;spacing&quot;</span>;
+
+.save-button {
+  <span class="tk-kw">@include</span> spacing.inset(<span class="tk-num">3</span>);
+  <span class="tk-prop">color</span>: var(--action-fg, <span class="tk-num">#fff</span>);
+
+  &amp;:focus-visible {
+    <span class="tk-prop">outline</span>: <span class="tk-num">2px</span> solid currentColor;
+    <span class="tk-prop">outline-offset</span>: <span class="tk-num">2px</span>;
+  }
+}</code></pre></div>
+<p>File sinh có <code>padding-inline: 12px</code> và selector <code>.save-button:focus-visible</code>. <code>var(--action-fg, #fff)</code> còn nguyên để browser quyết định theo theme. <code>@use</code> lấy biến và mixin qua namespace. Trong một lần biên dịch, Sass nạp mỗi module theo canonical URL một lần. Kiểm outline của ví dụ trên nền thật vì <code>currentColor</code> có thể phù hợp với nền nút nhưng trùng nền xung quanh. <a href="https://sass-lang.com/documentation/at-rules/use/" target="_blank" rel="noopener noreferrer">Sass, @use</a></p>
+<p><strong>Lỗi thường gặp</strong> Dùng biến <code>$unit</code> rồi kỳ vọng thay nó bằng một thao tác đổi theme trên DOM. Biến Sass đã biến thành giá trị CSS ở lúc build.</p>
+<p><strong>Ứng dụng production</strong> Giữ SCSS cho hàm và mixin hữu ích. Dùng nesting nông để specificity của CSS biên dịch dễ dự đoán, và mở CSS đầu ra khi sửa xung đột với class từ thư viện.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cách triển khai</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>HTML native với CSS</td><td>Sẵn ngữ nghĩa và hành vi cơ bản, ít mã phụ cho control chuẩn</td><td>Widget phức tạp có thể cần thêm logic và kiểm trên nhiều browser</td><td>Form, link, button, nội dung có cấu trúc</td></tr><tr><td>CSS/SCSS module</td><td>Viết được selector và thuộc tính chuẩn, Sass hỗ trợ mixin lúc build</td><td>Nesting và nhiều selector toàn cục làm khó đoán người thắng</td><td>Style cục bộ có cấu trúc hoặc xử lý Sass tái sử dụng</td></tr><tr><td>MUI theme, <code>sx</code> và slot</td><td>Có component, state class và điểm tùy biến theo API</td><td>Cần hiểu slot, Emotion, theme và stylesheet khi phối hợp hệ style khác</td><td>Thiết lập variant dùng chung hoặc tùy biến UI vốn dùng MUI</td></tr><tr><td>Tailwind utility</td><td>Style layout và state thể hiện ngay tại call site</td><td>Build cần nhìn thấy class hoàn chỉnh, override vẫn phụ thuộc cascade</td><td>Layout, responsive state và thay đổi cục bộ</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Semantic HTML là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">html</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Semantic HTML là chọn thẻ theo chức năng nội dung. Ví dụ tôi dùng link khi đi tới một URL và nút khi chạy hành động. Browser từ đó có thể cung cấp role và hành vi mặc định phù hợp cho bàn phím và công cụ hỗ trợ.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Dùng <code>main</code>, <code>nav</code> và heading để biểu đạt cấu trúc tài liệu, dùng <code>label</code> để đặt tên trường. <strong>Bẫy follow-up.</strong> Một thẻ <code>a</code> thiếu <code>href</code> không cung cấp hợp đồng điều hướng như link thông thường. Gắn <code>onClick</code> rồi style giống link vẫn cần xem nó thực hiện điều hướng hay hành động.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">ARIA là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">html</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>ARIA là cách bổ sung role, trạng thái và tên cho công cụ hỗ trợ. Tôi sẽ chọn phần tử native có sẵn hành vi cần dùng, rồi thêm ARIA ở phần còn thiếu. Ví dụ, tôi có thể đặt tên dialog theo tiêu đề bên trong nó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Dùng <code>aria-labelledby</code> trên dialog để lấy tên từ heading, hoặc cập nhật <code>aria-expanded</code> trên nút mở một vùng disclosure tùy biến. Gán role lên <code>div</code> không thêm hành vi kích hoạt. <strong>Bẫy follow-up.</strong> Đặt <code>aria-hidden=&quot;true&quot;</code> lên vùng cha có control còn focus được có thể khiến bàn phím tới một control mà công cụ hỗ trợ không trình bày.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">WCAG 2.2 AA là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">html</span><span class="chip chip-sm">css-scss</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Đó là mức conformance theo tiêu chí A và AA của WCAG 2.2. Khi kiểm form, tôi sẽ thử bàn phím, thứ tự focus, nhãn, lỗi và độ tương phản. Tôi kiểm cả luồng hoàn chỉnh vì lỗi có thể chỉ xảy ra ở dialog hoặc ở bước sau khi submit.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>2.4.11 AA yêu cầu phần tử đang có keyboard focus không bị nội dung do tác giả tạo che hoàn toàn. 2.4.7 AA yêu cầu có chế độ hiển thị chỉ báo focus. <strong>Bẫy follow-up.</strong> Thấy một góc component có thể đủ cho phép thử «không bị che hoàn toàn», nhưng vẫn phải đánh giá chỉ báo focus và các tiêu chí liên quan.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">CSS specificity là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">css-scss</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Specificity là trọng số của selector. Tôi so số ID trước, rồi class và các thành phần cùng nhóm, cuối cùng là tên thẻ và pseudo-element. Chỉ đến bước này khi các ưu tiên như origin, importance và layer đã hòa.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>.table .cell</code> có <code>(0,2,0)</code>, <code>#report .cell</code> có <code>(1,1,0)</code>, còn <code>:where(#report) .cell</code> có <code>(0,1,0)</code>. <strong>Bẫy follow-up.</strong> Trong hai layer author normal khác nhau, selector chỉ có một class ở layer trễ có thể thắng selector có ID ở layer sớm.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">CSS và SCSS khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">css-scss</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>CSS là ngôn ngữ trình duyệt áp dụng. SCSS là cú pháp Sass có biến, mixin và module để tạo CSS. Nếu cần đổi một giá trị theo theme khi app đang chạy, tôi sẽ giữ giá trị đó dưới dạng CSS custom property.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>@use</code> cho phép gọi member qua namespace và hạn chế tên toàn cục. Nesting Sass sẽ tạo selector CSS mà browser so như mọi selector khác. <strong>Bẫy follow-up.</strong> CSS cũng có nesting native. Khi nói về specificity, phải xem cú pháp và selector đầu ra cụ thể của trường hợp đang dùng. <a href="https://sass-lang.com/documentation/at-rules/use/" target="_blank" rel="noopener noreferrer">Sass, @use</a>, <a href="https://drafts.csswg.org/css-nesting-1/" target="_blank" rel="noopener noreferrer">CSSWG, CSS Nesting</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Khi đóng modal sau khi xóa một hàng, nên trả focus về đâu?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">html</span><span class="chip chip-sm">mui</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu nút mở modal vẫn tồn tại và dùng được, tôi sẽ trả focus về nó. Nếu đã xóa hàng chứa nút đó, tôi chọn chỗ tiếp tục hợp lý như nút của hàng kế tiếp hoặc tiêu đề danh sách. Tôi kiểm lại bằng cách đóng modal chỉ với bàn phím.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>showModal()</code> đưa dialog vào top layer và làm nội dung nền inert trong document. Cần chọn initial focus hợp lý, có cách đóng và xử lý đích thay thế khi opener biến mất. <strong>Bẫy follow-up.</strong> Với một dialog dài có nội dung cần đọc trước, initial focus có thể là tiêu đề tĩnh <code>tabindex=&quot;-1&quot;</code> bên trong dialog. Với xác nhận khó hoàn tác, nút Hủy thường là lựa chọn phù hợp. <a href="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/" target="_blank" rel="noopener noreferrer">WAI, Dialog Modal Pattern</a>, <a href="https://html.spec.whatwg.org/multipage/interactive-elements.html#the-dialog-element" target="_blank" rel="noopener noreferrer">WHATWG, Dialog</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Vì sao thêm class `rounded-none` sau class MUI mà góc nút vẫn bo?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Smart Hub</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">mui</span><span class="chip chip-sm">tailwind</span><span class="chip chip-sm">css-scss</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Ở Smart Hub tôi đã dùng agent để triển khai UI với MUI và Tailwind rồi review kết quả. Nếu gặp hiện tượng này, tôi sẽ mở Styles của nút để xem utility có được sinh, đã gắn đúng node chưa, và rule MUI đang ở layer nào.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với Tailwind 4, <code>rounded-none</code> ở layer utilities. Nếu Emotion sinh rule MUI ở ngoài layer thì rule author normal đó thắng utility normal. Khi bật <code>enableCssLayer</code>, kiểm <code>mui</code> đã đứng trước <code>utilities</code>. <strong>Bẫy follow-up.</strong> Đổi thứ tự class trong prop không đổi thứ tự layer. Nếu muốn style slot bên trong như <code>htmlInput</code> trên <code>TextField</code>, phải kiểm class ở slot đó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Làm gì khi MUI bị ghi đè khác nhau giữa HTML SSR và sau hydration?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">mui</span><span class="chip chip-sm">tailwind</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ kiểm HTML lúc server trả và DOM sau hydration. Tôi muốn thấy MUI vào cùng layer và thứ tự layer được khai sớm ở cả hai lượt. Với Next.js App Router, tôi dùng provider dành cho phiên bản Next đang chạy để gom style server.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Ở cấu hình MUI 7 và Tailwind 4, dùng <code>AppRouterCacheProvider</code> có <code>options={{ enableCssLayer: true }}</code> và khai order trong CSS toàn cục. Với SPA thuần có thể dùng <code>StyledEngineProvider enableCssLayer</code> và thiết lập order theo hướng dẫn. <code>injectFirst</code> hữu ích cho bài toán thứ tự chèn rule trong cấu hình unlayered như một số tích hợp với Tailwind 3. <strong>Bẫy follow-up.</strong> Chèn sớm một rule normal ngoài layer vẫn không đưa rule đó xuống dưới utility normal trong layer. <a href="https://mui.com/material-ui/integrations/tailwindcss/tailwindcss-v4/" target="_blank" rel="noopener noreferrer">Material UI, Tailwind CSS v4 integration</a>, <a href="https://mui.com/material-ui/integrations/interoperability/" target="_blank" rel="noopener noreferrer">Material UI, Style library interoperability</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Vì sao `bg-${tone}-600` không có CSS sau build Tailwind?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">tailwind</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tailwind quét source để tìm tên class đầy đủ. Chuỗi ghép chỉ thành <code>bg-red-600</code> lúc React render, nên DOM có class nhưng stylesheet có thể thiếu rule. Tôi sẽ map từng giá trị <code>tone</code> sang chuỗi class đầy đủ.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với Tailwind 4, nếu class nằm trong package mà scanner mặc định bỏ qua, đăng ký đường dẫn với <code>@source</code>. Nếu màu thực sự là dữ liệu runtime, có thể truyền một custom property rồi dùng utility tĩnh tham chiếu nó. <strong>Bẫy follow-up.</strong> Có tên trong DOM và có rule match là hai phép kiểm riêng. Tìm tên đầy đủ trong CSS sinh trước khi chỉnh layer.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Sửa thế nào khi nút đang có focus bị sticky footer che mất?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">html</span><span class="chip chip-sm">css-scss</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ xem phần tử có focus đang nằm ở đâu trong vùng cuộn. Nếu footer che hết nút, outline lớn hơn chưa đưa nút vào vùng nhìn thấy. Tôi sẽ chỉnh vùng cuộn hoặc cách bố trí footer rồi thử Tab tiến và Tab lùi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>scroll-padding</code> trên đúng scroll container hoặc <code>scroll-margin</code> trên target có thể dành vùng tránh footer cho phép cuộn liên quan. Tái hiện ở viewport nhỏ và khi zoom. <strong>Bẫy follow-up.</strong> Hidden focus do overlay và focus ring bị CSS xóa là hai nguyên nhân riêng. Đo hình học vùng bị che và xem rule <code>:focus-visible</code> để phân biệt. <a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html" target="_blank" rel="noopener noreferrer">WAI, Understanding Focus Not Obscured Minimum</a></p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Nút dạng div nhận focus nhưng bàn phím không kích hoạt</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">html</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Control nhân đôi dòng dùng <code>div</code> có role button, focus được và có handler click.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Click bằng chuột cập nhật dòng trạng thái. Tab tới control rồi nhấn Enter hoặc Space vẫn thấy <code>0 bản sao</code> sau khi tải lại trang.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Role và tabindex cung cấp ngữ nghĩa và thứ tự focus. <code>div</code> không có thuật toán kích hoạt native của nút. Handler chỉ nghe sự kiện <code>click</code>.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Mở từng block HTML riêng. Nhấn Tab tới «Nhân đôi» rồi Enter và Space. Bản trước giữ số <code>0</code>, bản sau tăng thêm một lần cho mỗi lần bấm. Tải lại và kiểm click chuột để so cùng hành vi.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Quan sát focus và breakpoint trong handler click. Nếu muốn thấy đường input, theo dõi <code>keydown</code> và <code>click</code> của control trong DevTools.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Bàn phím, Accessibility tree và Event Listener Breakpoints trong DevTools.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dùng <code>&lt;button type=&quot;button&quot;&gt;</code> và giữ handler click. Browser cung cấp activation bằng bàn phím cho button.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;html</span> <span class="tk-prop">lang</span>=<span class="tk-str">&quot;vi&quot;</span>&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;<span class="tk-tag">&lt;title</span>&gt;Nhân đôi dòng<span class="tk-tag">&lt;/title</span>&gt;
+<span class="tk-tag">&lt;div</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;duplicate&quot;</span> <span class="tk-prop">role</span>=<span class="tk-str">&quot;button&quot;</span> <span class="tk-prop">tabindex</span>=<span class="tk-str">&quot;0&quot;</span>&gt;Nhân đôi<span class="tk-tag">&lt;/div</span>&gt;
+<span class="tk-tag">&lt;p</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;count&quot;</span> <span class="tk-prop">role</span>=<span class="tk-str">&quot;status&quot;</span>&gt;0 bản sao<span class="tk-tag">&lt;/p</span>&gt;
+<span class="tk-tag">&lt;script</span>&gt;
+  let <span class="tk-prop">copies</span> = 0;
+  document.querySelector(<span class="tk-str">&#39;#duplicate&#39;</span>).addEventListener(<span class="tk-str">&#39;click&#39;</span>, () =&gt; {
+    document.querySelector(<span class="tk-str">&#39;#count&#39;</span>).<span class="tk-prop">textContent</span> = `${++copies} bản sao`;
+  });
+<span class="tk-tag">&lt;/script</span>&gt;
+<span class="tk-tag">&lt;/html</span>&gt;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;html</span> <span class="tk-prop">lang</span>=<span class="tk-str">&quot;vi&quot;</span>&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;<span class="tk-tag">&lt;title</span>&gt;Nhân đôi dòng<span class="tk-tag">&lt;/title</span>&gt;
+<span class="tk-tag">&lt;button</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;duplicate&quot;</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;button&quot;</span>&gt;Nhân đôi<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;p</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;count&quot;</span> <span class="tk-prop">role</span>=<span class="tk-str">&quot;status&quot;</span>&gt;0 bản sao<span class="tk-tag">&lt;/p</span>&gt;
+<span class="tk-tag">&lt;script</span>&gt;
+  let <span class="tk-prop">copies</span> = 0;
+  document.querySelector(<span class="tk-str">&#39;#duplicate&#39;</span>).addEventListener(<span class="tk-str">&#39;click&#39;</span>, () =&gt; {
+    document.querySelector(<span class="tk-str">&#39;#count&#39;</span>).<span class="tk-prop">textContent</span> = `${++copies} bản sao`;
+  });
+<span class="tk-tag">&lt;/script</span>&gt;
+<span class="tk-tag">&lt;/html</span>&gt;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Button có style mặc định của browser. Có thể chỉnh style cho sản phẩm, đồng thời giữ focus indicator và vùng bấm cần thiết. Handler click vẫn gọi ở cùng đường với chuột.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Thử chuột, Enter và Space trên mọi control hành động được công bố. Kiểm mỗi thao tác kích hoạt đúng một lần.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ thử Tab rồi Space và xem handler click có chạy không. Ở đây control có role button nhưng vẫn là <code>div</code>, nên browser không kích hoạt nó như nút thật. Tôi đổi sang button và giữ nguyên handler click.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Xóa hàng qua modal làm focus rơi khỏi vị trí làm việc</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">state</span>
+              
+              <span class="chip chip-sm">html</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Hàng A có nút mở dialog xác nhận xóa. Sau khi xác nhận, hàng A và nút mở cùng biến mất. Hàng B là hàng kế tiếp còn lại.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Focus đi vào dialog khi mở. Sau khi xóa, người dùng mất vị trí đang làm việc vì target đã xóa và focus không được đưa tới hàng B.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Nút mở đã bị gỡ trước lúc <code>dialog.close()</code> nên cơ chế hồi focus không có đích hợp lệ. Ứng dụng chưa chọn một target theo kết quả thao tác.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Mở từng file HTML. Tab vào «Xóa A», nhấn Enter, rồi Tab từ «Hủy» tới «Xác nhận» và nhấn Enter. Xem <code>document.activeElement</code> trong Console và kiểm hàng B. Bản trước không đưa focus tới hàng B, bản sửa in <code>next</code>. Tải lại trang rồi thử Esc thay vì xác nhận để thấy đường hủy vẫn trở về nút mở còn tồn tại.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đặt breakpoint trước khi xóa, sau <code>close</code> rồi kiểm <code>opener.isConnected</code> và <code>document.activeElement</code>. Đảm bảo chỉ xóa hàng, dialog vẫn còn trong document để hoàn tất close.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Trình duyệt, Console, DevTools và bàn phím.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Sau khi đóng modal trên đường xóa thành công, focus nút hàng B. Với danh sách thật, chọn hàng kế tiếp hoặc tiêu đề có <code>tabindex=&quot;-1&quot;</code> nếu không còn control thích hợp.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;html</span> <span class="tk-prop">lang</span>=<span class="tk-str">&quot;vi&quot;</span>&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;<span class="tk-tag">&lt;title</span>&gt;Xóa hàng<span class="tk-tag">&lt;/title</span>&gt;
+<span class="tk-tag">&lt;ul</span>&gt;
+  <span class="tk-tag">&lt;li</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;row-a&quot;</span>&gt;<span class="tk-tag">&lt;button</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;button&quot;</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;open&quot;</span>&gt;Xóa A<span class="tk-tag">&lt;/button</span>&gt;<span class="tk-tag">&lt;/li</span>&gt;
+  <span class="tk-tag">&lt;li</span>&gt;<span class="tk-tag">&lt;button</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;button&quot;</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;next&quot;</span>&gt;Mở B<span class="tk-tag">&lt;/button</span>&gt;<span class="tk-tag">&lt;/li</span>&gt;
+<span class="tk-tag">&lt;/ul</span>&gt;
+<span class="tk-tag">&lt;dialog</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;dialog&quot;</span> <span class="tk-prop">aria-labelledby</span>=<span class="tk-str">&quot;heading&quot;</span>&gt;
+  <span class="tk-tag">&lt;h2</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;heading&quot;</span>&gt;Xóa hàng A?<span class="tk-tag">&lt;/h2</span>&gt;
+  <span class="tk-tag">&lt;form</span> <span class="tk-prop">method</span>=<span class="tk-str">&quot;dialog&quot;</span>&gt;<span class="tk-tag">&lt;button</span> autofocus <span class="tk-prop">value</span>=<span class="tk-str">&quot;cancel&quot;</span>&gt;Hủy<span class="tk-tag">&lt;/button</span>&gt;<span class="tk-tag">&lt;/form</span>&gt;
+  <span class="tk-tag">&lt;button</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;button&quot;</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;confirm&quot;</span>&gt;Xác nhận<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;/dialog</span>&gt;
+<span class="tk-tag">&lt;script</span>&gt;
+  const <span class="tk-prop">opener</span> = document.querySelector(<span class="tk-str">&#39;#open&#39;</span>);
+  const <span class="tk-prop">dialog</span> = document.querySelector(<span class="tk-str">&#39;#dialog&#39;</span>);
+  opener.addEventListener(<span class="tk-str">&#39;click&#39;</span>, () =&gt; dialog.showModal());
+  document.querySelector(<span class="tk-str">&#39;#confirm&#39;</span>).addEventListener(<span class="tk-str">&#39;click&#39;</span>, () =&gt; {
+    document.querySelector(<span class="tk-str">&#39;#row-a&#39;</span>).remove();
+    dialog.close();
+    console.log(document.activeElement.id || document.activeElement.tagName);
+  });
+<span class="tk-tag">&lt;/script</span>&gt;
+<span class="tk-tag">&lt;/html</span>&gt;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;html</span> <span class="tk-prop">lang</span>=<span class="tk-str">&quot;vi&quot;</span>&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;<span class="tk-tag">&lt;title</span>&gt;Xóa hàng<span class="tk-tag">&lt;/title</span>&gt;
+<span class="tk-tag">&lt;ul</span>&gt;
+  <span class="tk-tag">&lt;li</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;row-a&quot;</span>&gt;<span class="tk-tag">&lt;button</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;button&quot;</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;open&quot;</span>&gt;Xóa A<span class="tk-tag">&lt;/button</span>&gt;<span class="tk-tag">&lt;/li</span>&gt;
+  <span class="tk-tag">&lt;li</span>&gt;<span class="tk-tag">&lt;button</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;button&quot;</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;next&quot;</span>&gt;Mở B<span class="tk-tag">&lt;/button</span>&gt;<span class="tk-tag">&lt;/li</span>&gt;
+<span class="tk-tag">&lt;/ul</span>&gt;
+<span class="tk-tag">&lt;dialog</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;dialog&quot;</span> <span class="tk-prop">aria-labelledby</span>=<span class="tk-str">&quot;heading&quot;</span>&gt;
+  <span class="tk-tag">&lt;h2</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;heading&quot;</span>&gt;Xóa hàng A?<span class="tk-tag">&lt;/h2</span>&gt;
+  <span class="tk-tag">&lt;form</span> <span class="tk-prop">method</span>=<span class="tk-str">&quot;dialog&quot;</span>&gt;<span class="tk-tag">&lt;button</span> autofocus <span class="tk-prop">value</span>=<span class="tk-str">&quot;cancel&quot;</span>&gt;Hủy<span class="tk-tag">&lt;/button</span>&gt;<span class="tk-tag">&lt;/form</span>&gt;
+  <span class="tk-tag">&lt;button</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;button&quot;</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;confirm&quot;</span>&gt;Xác nhận<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;/dialog</span>&gt;
+<span class="tk-tag">&lt;script</span>&gt;
+  const <span class="tk-prop">opener</span> = document.querySelector(<span class="tk-str">&#39;#open&#39;</span>);
+  const <span class="tk-prop">dialog</span> = document.querySelector(<span class="tk-str">&#39;#dialog&#39;</span>);
+  opener.addEventListener(<span class="tk-str">&#39;click&#39;</span>, () =&gt; dialog.showModal());
+  document.querySelector(<span class="tk-str">&#39;#confirm&#39;</span>).addEventListener(<span class="tk-str">&#39;click&#39;</span>, () =&gt; {
+    document.querySelector(<span class="tk-str">&#39;#row-a&#39;</span>).remove();
+    dialog.close();
+    document.querySelector(<span class="tk-str">&#39;#next&#39;</span>).focus();
+    console.log(document.activeElement.id || document.activeElement.tagName);
+  });
+<span class="tk-tag">&lt;/script</span>&gt;
+<span class="tk-tag">&lt;/html</span>&gt;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Chọn hàng B làm đích hợp với xóa một hàng giữa danh sách. Với hàng cuối hoặc danh sách lọc bất đồng bộ, cần chọn đích vẫn còn sau khi DOM cập nhật. Trong React, đặt focus sau commit của DOM có target mới.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test hủy và xác nhận bằng bàn phím. Assert đích focus sau khi xóa hàng giữa và hàng cuối.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem nút mở modal còn trong DOM lúc đóng hay không. Ở đây nút đó đi theo hàng đã xóa. Tôi để focus sang hàng tiếp theo khi xóa thành công và kiểm đường Hủy vẫn trở về nút cũ.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Tailwind có rule nhưng border radius MUI vẫn thắng</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">rendering</span>
+              
+              <span class="chip chip-sm">mui</span><span class="chip chip-sm">tailwind</span><span class="chip chip-sm">css-scss</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một app React chạy Vite với MUI 7, Emotion và Tailwind 4 muốn một nút vuông bằng <code>rounded-none</code>.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Nút có class <code>rounded-none</code> và DevTools thấy declaration của nó, nhưng computed <code>border-radius</code> vẫn theo theme MUI mặc định.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>MUI sinh CSS normal ngoài layer vì provider chưa bật CSS layer. Utility normal nằm trong <code>utilities</code>. Rule ngoài layer thắng trước lúc so specificity.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Trong Vite React đã cài <code>@mui/material</code> 7, <code>@emotion/react</code>, <code>@emotion/styled</code>, <code>tailwindcss</code> 4 và bật plugin <code>@tailwindcss/vite</code>, đặt CSS dưới đây vào <code>src/index.css</code>. Dùng từng block TSX làm <code>src/main.tsx</code> với <code>&lt;div id=&quot;root&quot;&gt;&lt;/div&gt;</code> trong <code>index.html</code> của Vite. Khởi động dev server, inspect nút và so computed radius. Bản trước ra <code>4px</code> với theme mặc định. Bản sửa ra <code>0px</code> khi không có rule khác ghi đè.</p>
+<div class="code"><div class="code-head"><span class="code-lang">css</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-css"><span class="tk-kw">@layer</span> theme, base, mui, components, utilities;
+<span class="tk-kw">@import</span> <span class="tk-str">&quot;tailwindcss&quot;</span>;</code></pre></div></div>
+<div class="case-field"><h4>Debugging</h4><p>Chọn đúng root button. Mở Styles xem <code>rounded-none</code> bị gạch ở layer nào. Kiểm rule Emotion thắng nằm ngoài layer ở bản trước và trong <code>mui</code> ở bản sau.</p></div>
+<div class="case-field"><h4>Tools</h4><p>DevTools Styles và Computed, CSS đầu ra của Tailwind, provider MUI của Vite.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Bật <code>enableCssLayer</code> trên provider MUI và giữ <code>mui</code> trước <code>utilities</code>. <code>GlobalStyles</code> khai order bên trong provider theo cấu hình SPA của MUI.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-kw">import</span> { createRoot } <span class="tk-kw">from</span> <span class="tk-str">&quot;react-dom/client&quot;</span>;
+<span class="tk-kw">import</span> <span class="tk-type">Button</span> <span class="tk-kw">from</span> <span class="tk-str">&quot;@mui/material/Button&quot;</span>;
+<span class="tk-kw">import</span> <span class="tk-type">GlobalStyles</span> <span class="tk-kw">from</span> <span class="tk-str">&quot;@mui/material/GlobalStyles&quot;</span>;
+<span class="tk-kw">import</span> { <span class="tk-type">StyledEngineProvider</span> } <span class="tk-kw">from</span> <span class="tk-str">&quot;@mui/material/styles&quot;</span>;
+<span class="tk-kw">import</span> <span class="tk-str">&quot;./index.css&quot;</span>;
+
+<span class="tk-fn">createRoot</span>(document.<span class="tk-fn">getElementById</span>(<span class="tk-str">&quot;root&quot;</span>)!).<span class="tk-fn">render</span>(
+  &lt;<span class="tk-type">StyledEngineProvider</span>&gt;
+    &lt;<span class="tk-type">GlobalStyles</span> styles=<span class="tk-str">&quot;@layer theme, base, mui, components, utilities;&quot;</span> /&gt;
+    &lt;<span class="tk-type">Button</span> variant=<span class="tk-str">&quot;contained&quot;</span> className=<span class="tk-str">&quot;rounded-none&quot;</span>&gt;Lưu&lt;/<span class="tk-type">Button</span>&gt;
+  &lt;/<span class="tk-type">StyledEngineProvider</span>&gt;,
+);</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-kw">import</span> { createRoot } <span class="tk-kw">from</span> <span class="tk-str">&quot;react-dom/client&quot;</span>;
+<span class="tk-kw">import</span> <span class="tk-type">Button</span> <span class="tk-kw">from</span> <span class="tk-str">&quot;@mui/material/Button&quot;</span>;
+<span class="tk-kw">import</span> <span class="tk-type">GlobalStyles</span> <span class="tk-kw">from</span> <span class="tk-str">&quot;@mui/material/GlobalStyles&quot;</span>;
+<span class="tk-kw">import</span> { <span class="tk-type">StyledEngineProvider</span> } <span class="tk-kw">from</span> <span class="tk-str">&quot;@mui/material/styles&quot;</span>;
+<span class="tk-kw">import</span> <span class="tk-str">&quot;./index.css&quot;</span>;
+
+<span class="tk-fn">createRoot</span>(document.<span class="tk-fn">getElementById</span>(<span class="tk-str">&quot;root&quot;</span>)!).<span class="tk-fn">render</span>(
+  &lt;<span class="tk-type">StyledEngineProvider</span> enableCssLayer&gt;
+    &lt;<span class="tk-type">GlobalStyles</span> styles=<span class="tk-str">&quot;@layer theme, base, mui, components, utilities;&quot;</span> /&gt;
+    &lt;<span class="tk-type">Button</span> variant=<span class="tk-str">&quot;contained&quot;</span> className=<span class="tk-str">&quot;rounded-none&quot;</span>&gt;Lưu&lt;/<span class="tk-type">Button</span>&gt;
+  &lt;/<span class="tk-type">StyledEngineProvider</span>&gt;,
+);</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Layer order thành chính sách áp dụng chung. Review các nút đã có utility và state như hover hoặc disabled, vì sau thay đổi sẽ có thêm rule normal ở <code>utilities</code> có thể ghi đè MUI khi chúng cùng match và tác động lên một property.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Giữ thứ tự layer ở entry CSS hoặc provider theo framework. Kiểm computed style của một utility chủ ý override MUI trên app đã build. Nếu cần đổi phần con, dùng <code>slotProps</code> tương ứng của component.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi thấy utility đã có rule nên sẽ đọc declaration đang thắng. Ở đây MUI sinh rule ngoài layer nên ghi đè utility normal. Khi đưa MUI vào <code>mui</code> và để <code>utilities</code> đứng sau, tôi kiểm lại đúng node và property đó.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Badge mất màu sau build vì class được ghép lúc render</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">deployment</span>
+              
+              <span class="chip chip-sm">tailwind</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một badge dùng hai tone cho trạng thái phản hồi. Tên class nền được ghép bằng template string.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>DOM của badge đỏ có <code>bg-red-600</code>, nhưng CSS build không có selector tương ứng. Nền hiển thị trong suốt.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Source Tailwind quét chỉ có fragment <code>bg-</code> và <code>-600</code>. Class đầy đủ xuất hiện sau lúc build. Trong fixture không có nguồn khác cung cấp tên class đó.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Trong app Vite React với Tailwind 4 đã setup, <code>src/index.css</code> dùng <code>@import &quot;tailwindcss&quot;;</code>. Import và render <code>&lt;Badge tone=&quot;red&quot; /&gt;</code> từ file <code>src/Badge.tsx</code> theo từng bản. Giữ duy nhất bản đang thử trong source và bỏ các tham chiếu khác tới <code>bg-red-600</code> hoặc <code>bg-blue-600</code>. Chạy <code>npm run build</code> rồi <code>npm run preview</code> theo script mặc định của Vite. Trước sửa DOM có tên đầy đủ mà thiếu rule. Sau sửa có rule và nền đỏ.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Dò <code>bg-red-600</code> trong CSS build. Nếu thiếu, xem scanner có đọc đúng file và tên class có xuất hiện đầy đủ trong text hay không.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Tailwind 4, Vite production preview và DevTools Styles.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Map mỗi <code>tone</code> hỗ trợ tới một utility đầy đủ để scanner nhận ra.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-kw">type</span> <span class="tk-type">Tone</span> = <span class="tk-str">&quot;red&quot;</span> | <span class="tk-str">&quot;blue&quot;</span>;
+
+<span class="tk-kw">export</span> <span class="tk-kw">function</span> <span class="tk-fn">Badge</span>({ tone }: { tone: <span class="tk-type">Tone</span> }) {
+  <span class="tk-kw">return</span> &lt;span className={<span class="tk-str">`bg-${tone}-600 px-2 text-white`</span>}&gt;<span class="tk-type">Ph</span>ản hồi&lt;/span&gt;;
+}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-kw">type</span> <span class="tk-type">Tone</span> = <span class="tk-str">&quot;red&quot;</span> | <span class="tk-str">&quot;blue&quot;</span>;
+<span class="tk-kw">const</span> backgroundByTone: <span class="tk-type">Record</span>&lt;<span class="tk-type">Tone</span>, <span class="tk-type">string</span>&gt; = {
+  red: <span class="tk-str">&quot;bg-red-600&quot;</span>,
+  blue: <span class="tk-str">&quot;bg-blue-600&quot;</span>,
+};
+
+<span class="tk-kw">export</span> <span class="tk-kw">function</span> <span class="tk-fn">Badge</span>({ tone }: { tone: <span class="tk-type">Tone</span> }) {
+  <span class="tk-kw">return</span> &lt;span className={<span class="tk-str">`${backgroundByTone[tone]} px-2 text-white`</span>}&gt;<span class="tk-type">Ph</span>ản hồi&lt;/span&gt;;
+}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Map tĩnh hợp với tập tone hữu hạn và TypeScript có thể kiểm đủ key. Với màu tùy chọn theo dữ liệu, truyền một giá trị màu đã validate qua custom property và tham chiếu nó từ một class tĩnh.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test ít nhất một tone trong bản production giống bản phát hành. Nếu shared package chứa utility, khai nguồn Tailwind 4 cần scan và kiểm rule thực sự có trong CSS build.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu DOM có class mà Styles không hiện rule, tôi sẽ tìm class đó trong CSS build. Ở đây tên class chỉ được ghép lúc chạy. Tôi dùng map chứa class đầy đủ rồi thử lại trên bản production.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>HTML</td><td>Technical Skills</td><td>-</td><td>CV liệt kê HTML ở Technical Skills.</td><td>Chỉ có trong Technical Skills</td><td>Kiến thức bổ trợ phỏng vấn về semantic HTML, nhãn và quản lý focus.</td></tr><tr><td>CSS/SCSS</td><td>Technical Skills</td><td>-</td><td>CV liệt kê CSS/SCSS ở Technical Skills.</td><td>Chỉ có trong Technical Skills</td><td>Kiến thức bổ trợ phỏng vấn về cascade, specificity, layer và Sass <code>@use</code>.</td></tr><tr><td>MUI</td><td>Experience</td><td>Smart Hub</td><td>Dùng AI coding agents để triển khai UI với MUI và Tailwind CSS, rồi review kết quả.</td><td>Có minh chứng dự án</td><td>Kể phạm vi review có trong CV. Trình bày cấu hình MUI 7 và chẩn đoán slot như tình huống giả định.</td></tr><tr><td>Tailwind CSS</td><td>Experience</td><td>Smart Hub</td><td>Dùng AI coding agents để triển khai UI với MUI và Tailwind CSS, rồi review kết quả.</td><td>Có minh chứng dự án</td><td>Gắn câu chuyện với phần UI đã làm, giải thích thứ tự layer và scanner bằng ví dụ minh họa.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">When would you use a button instead of a link?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào bạn dùng nút thay cho link?</p></div><div class="en-field"><strong>Answer:</strong> <p>I use a button for an action such as saving a form. I use a link when the user needs to go to another page or location.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi dùng nút cho một hành động như lưu form. Tôi dùng link khi người dùng cần đi sang trang hoặc vị trí khác.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>location /loʊˈkeɪʃən/ vị trí, action /ˈækʃən/ hành động</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Such as + V-ing</code> đưa ví dụ về một hành động.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">How do you give a form field an accessible name?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn cấp tên truy cập cho một trường form bằng cách nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I use a visible label and connect it to the input. I check that the browser gives the field the same name that the user sees.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi dùng nhãn nhìn thấy được và nối nhãn tới input. Tôi kiểm browser cấp cho trường đúng tên mà người dùng thấy.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>visible /ˈvɪzəbəl/ nhìn thấy được, field /fild/ trường</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>The same ... that ...</code> diễn tả hai nguồn có cùng một giá trị.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">What should happen to focus when a modal closes?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Focus nên đi đâu khi đóng modal?</p></div><div class="en-field"><strong>Answer:</strong> <p>Focus usually goes back to the control that opened the modal. If that control is gone, I move focus to the next useful control.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Focus thường trở về control đã mở modal. Nếu control đó đã biến mất, tôi chuyển focus tới control tiếp theo phù hợp với thao tác.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>modal /ˈmoʊdəl/ hộp thoại modal, control /kənˈtroʊl/ phần tử điều khiển</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Usually</code> diễn tả một hành vi thông thường có ngoại lệ.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">Can a class rule win against an ID rule in CSS?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Rule dùng class có thể thắng rule dùng ID trong CSS không?</p></div><div class="en-field"><strong>Answer:</strong> <p>Yes, if the class rule is in a higher priority layer. The browser checks the layers before it compares selector specificity.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Có, nếu rule dùng class nằm trong layer ưu tiên cao hơn. Browser xét layer trước khi so độ đặc hiệu selector.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>layer /ˈleɪɚ/ lớp, compare /kəmˈpɛr/ so sánh</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Before + mệnh đề</code> diễn tả thứ tự xử lý.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">How would you debug a Tailwind class that has no effect?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ debug một class Tailwind chưa thấy hiệu lực thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would check the element and look for the rule in the built CSS. If the rule is there, I would see which declaration wins and why.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ kiểm phần tử và tìm rule trong CSS đã build. Nếu rule có mặt, tôi sẽ xem declaration nào thắng và lý do.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>effect /ɪˈfɛkt/ hiệu lực, declaration /ˌdɛkləˈreɪʃən/ khai báo</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Which declaration wins</code> là câu hỏi gián tiếp nên giữ thứ tự chủ ngữ rồi động từ.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">What can you check with a keyboard accessibility test?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn kiểm được gì bằng một lượt thử accessibility với bàn phím?</p></div><div class="en-field"><strong>Answer:</strong> <p>I can check the focus order and see where focus is. I also try the main actions, including opening and closing a dialog.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi có thể kiểm thứ tự focus và thấy focus đang ở đâu. Tôi cũng thử các thao tác chính, gồm mở và đóng dialog.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>order /ˈɔrdɚ/ thứ tự, dialog /ˈdaɪəˌlɔɡ/ hộp thoại</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Including + V-ing</code> bổ sung các ví dụ sau <code>the main actions</code>.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Ưu tiên phần tử native đúng chức năng. ARIA mô tả ngữ nghĩa và state. Browser hoặc ứng dụng cung cấp hành vi tương tác.</li><li>WCAG 2.2 AA gồm cả A và AA. Ghi rõ tiêu chí đang kiểm khi bàn về bàn phím, focus, tương phản và kích thước vùng bấm.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Kiểm role, accessible name, description, trạng thái và <code>document.activeElement</code>. Đóng modal phải có đích focus phù hợp với kết quả thao tác.</li><li>Trong author rules thường cùng context, rule ngoài layer ưu tiên hơn rule trong layer. Sau khi đã xét layer mới so specificity. Với important, thứ tự các layer đảo chiều.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Gắn role button vào <code>div</code> và bỏ sót activation bằng bàn phím. Dùng <code>aria-describedby</code> rồi kỳ vọng nó đặt tên cho control.</li><li>Đổi thứ tự token trong <code>className</code>, thêm selector nặng hoặc thêm <code>!important</code> trước khi tìm rule thắng. Ghép tên utility lúc chạy rồi kỳ vọng CSS đã build có rule.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Kiểm luồng bằng bàn phím ở viewport có overlay và zoom. Dùng công cụ tự động bổ sung cho kiểm thủ công và kiểm với công nghệ hỗ trợ.</li><li>Với MUI 7 và Tailwind 4, bật CSS layer và khai <code>mui</code> trước <code>utilities</code>. Dùng theme cho chính sách dùng chung, <code>className</code> ở root và slot API khi đích là phần tử bên trong.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Native semantics, accessible name, focus restoration, WCAG 2.2 AA, <code>:focus-visible</code>, cascade layer, specificity, <code>@use</code>, <code>enableCssLayer</code>.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu sau khi đóng modal nút mở còn trong DOM nhưng đã disabled, bạn chọn đích focus thay thế nào trong flow đó?</li><li>Nếu utility thắng ở trạng thái mặc định nhưng thua khi hover, selector, layer và property nào thật sự đổi khi con trỏ vào nút?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 6.6:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="6.6" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 6: Architecture &amp; Design System</span>
+              <span data-part-progress-text="6">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="6" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">6.5 — Design System, Design Tokens và Storybook</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/07-performance/01-browser-rendering.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">7.1 — Browser Rendering Pipeline</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

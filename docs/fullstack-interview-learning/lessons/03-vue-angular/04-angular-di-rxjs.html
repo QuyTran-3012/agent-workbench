@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3.4 Angular: DI, RxJS và Change Detection — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="3.4" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson is-current" data-lesson-link="3.4" aria-current="page"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (11)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 3: Vue &amp; Angular</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 3.4</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 3.4</span>
+        <span class="badge badge-p1">P1</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">50 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="3.4" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Angular: DI, RxJS và Change Detection</h1>
+      <div class="lesson-summary"><p>Vì sao hai component inject cùng một service lại thấy hai giá trị khác nhau? Vì sao stream có dữ liệu nhưng giao diện chưa đổi? Hai câu hỏi buộc bạn chỉ ra injector đã cấp instance, subscription còn sống và điều kiện để Angular kiểm view. Dữ kiện Angular trong CV là các luồng thanh toán, nạp tiền ở Kardsys và các màn hình quản lý nuôi trồng thủy sản tại kỳ thực tập Tepbac.com.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Vẽ được ranh giới component, route, service và provider cho một feature Angular.</li><li>Dự đoán được injector nào trả instance và phát hiện được provider vô tình che khuất provider cha.</li><li>Phân biệt được Observable, subscription, producer và thời điểm kết thúc hoặc teardown.</li><li>Chọn được <code>switchMap</code>, <code>mergeMap</code>, <code>concatMap</code> hoặc <code>exhaustMap</code> theo yêu cầu đồng thời.</li><li>Giải thích được Angular lên lịch kiểm view bằng Zone.js hoặc thông báo zoneless và lúc <code>OnPush</code> được kiểm.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=angular" class="chip chip-link">Angular</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="chip chip-link">1.6 TypeScript: Type System, Generic, Narrowing</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-dependency-injection"><td>dependency injection</td><td>/dɪˈpɛndənsi ɪnˈdʒɛkʃən/</td><td>tiêm phụ thuộc</td><td>Framework phân giải token và cấp dependency</td></tr><tr id="term-injector"><td>injector</td><td>/ɪnˈdʒɛktɚ/</td><td>bộ cấp phụ thuộc</td><td>Giữ provider và instance theo scope</td></tr><tr id="term-provider"><td>provider</td><td>/prəˈvaɪdɚ/</td><td>cấu hình cấp phụ thuộc</td><td>Ánh xạ token sang lớp, giá trị, factory hoặc alias</td></tr><tr id="term-observable"><td>observable</td><td>/əbˈzɝvəbəl/</td><td>nguồn thông báo có thể đăng ký</td><td>Gửi giá trị, lỗi hoặc tín hiệu hoàn tất cho subscriber</td></tr><tr id="term-subscription"><td>subscription</td><td>/səbˈskrɪpʃən/</td><td>lượt đăng ký</td><td>Quản lý một lượt quan sát và thao tác hủy nó</td></tr><tr id="term-teardown"><td>teardown</td><td>/ˈtɛrˌdaʊn/</td><td>thao tác thu hồi</td><td>Giải phóng tài nguyên của execution khi subscription kết thúc</td></tr><tr id="term-concurrency"><td>concurrency</td><td>/kənˈkɝənsi/</td><td>xử lý đồng thời</td><td>Số inner subscription được phép cùng chạy</td></tr><tr id="term-flattening"><td>flattening</td><td>/ˈflætənɪŋ/</td><td>làm phẳng stream</td><td>Chuyển stream sinh inner streams thành một stream kết quả</td></tr><tr id="term-change-detection"><td>change detection</td><td>/tʃeɪndʒ dɪˈtɛkʃən/</td><td>phát hiện thay đổi</td><td>Kiểm binding của view để cập nhật giao diện</td></tr><tr id="term-signal"><td>signal</td><td>/ˈsɪɡnəl/</td><td>tín hiệu</td><td>Giá trị reactive đọc được đồng bộ và ghi nhận nơi sử dụng</td></tr><tr id="term-idempotency"><td>idempotency</td><td>/ˌaɪdəmˈpoʊtənsi/</td><td>tính lũy đẳng</td><td>Thử lại cùng ý định mà không tạo thêm hiệu ứng nghiệp vụ</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-ranh-gioi-cua-mot-feature-angular">WHAT: Ranh giới của một feature Angular</h3>
+<p>Component gồm class, template và metadata. Template binding đưa state vào view và chuyển sự kiện về class. Service phù hợp để đóng gói gọi API hoặc nghiệp vụ dùng chung. Router chọn view và có thể tải component bằng <code>loadComponent</code>, hoặc đặt provider cho một nhánh route. Trong app standalone, component khai báo trực tiếp template dependencies trong <code>imports</code>. Codebase dùng NgModule có thể khai báo component non-standalone trong module và cung cấp dependency theo cấu hình module. Trước khi sửa, xác định app bootstrap theo cách nào và provider thực sự nằm ở đâu. <a href="https://angular.dev/guide/components" target="_blank" rel="noopener noreferrer">Angular, Components</a>, <a href="https://angular.dev/api/router/Route" target="_blank" rel="noopener noreferrer">Angular, Route</a></p>
+<h3 id="why-cung-mot-token-co-the-ra-cac-instance-khac-nhau">WHY: Cùng một token có thể ra các instance khác nhau</h3>
+<p>DI cho caller lấy dependency theo token. <code>@Injectable({ providedIn: &#39;root&#39; })</code> cấp service theo root injector của app. Nếu component khai báo <code>providers: [CartDraft]</code>, injector của mỗi instance component có thể cấp <code>CartDraft</code> riêng cho subtree tương ứng và che provider có cùng token ở xa hơn. <code>InjectionToken&lt;T&gt;</code> dùng cho cấu hình hoặc hợp đồng kiểu interface, vì interface TypeScript bị xóa khi emit JavaScript. <code>useValue</code> cấp giá trị, <code>useClass</code> tạo qua một class, <code>useFactory</code> tính dependency, <code>useExisting</code> làm alias tới một token khác. <a href="https://angular.dev/guide/di/dependency-injection-providers" target="_blank" rel="noopener noreferrer">Angular, Dependency Providers</a>, <a href="https://angular.dev/guide/di/hierarchical-dependency-injection" target="_blank" rel="noopener noreferrer">Angular, Hierarchical Injectors</a></p>
+<h3 id="how-theo-dong-du-lieu-tu-event-den-binding">HOW: Theo dòng dữ liệu từ event đến binding</h3>
+<p>RxJS dùng Observable để mô tả các thông báo <code>next</code>, <code>error</code>, <code>complete</code>. Một cold source như Observable từ <code>HttpClient</code> bắt đầu request khi subscribe. Nhiều lượt subscribe thường tạo nhiều request. Một <code>Subject</code> có thể phát cùng input tới các observer đã đăng ký. Observable có thể phát đồng bộ, như <code>of(1, 2)</code>, hoặc bất đồng bộ tùy producer. <code>error</code> và <code>complete</code> đều kết thúc một subscription. Unsubscribe dừng lượt đăng ký và chạy teardown mà source đã thiết lập. <a href="https://rxjs.dev/guide/observable" target="_blank" rel="noopener noreferrer">RxJS, Observable</a>, <a href="https://angular.dev/guide/http/making-requests#http-observables" target="_blank" rel="noopener noreferrer">Angular, Making Requests</a></p>
+<p>Angular change detection kiểm các binding để đồng bộ view. Trong chế độ dùng Zone.js, Zone.js patch các API async như timer hoặc event listener. Khi các microtask trong zone đã xử lý hết ở thời điểm kiểm tra, tín hiệu <code>NgZone.onMicrotaskEmpty</code> cho Angular cơ hội chạy một lượt đồng bộ. Với zoneless, Angular lên lịch từ các thông báo như event của template, <code>markForCheck</code> (cả khi gọi qua <code>AsyncPipe</code>) hoặc cập nhật signal đang được template đọc. Zoneless là mặc định từ Angular 21. Từ Angular 22, <code>OnPush</code> là chiến lược kiểm view mặc định. Hỏi app lên lịch khi nào, rồi hỏi view nào được kiểm trong lượt đó. <a href="https://github.com/angular/angular/blob/20.2.0/packages/core/src/change_detection/scheduling/ng_zone_scheduling.ts" target="_blank" rel="noopener noreferrer">Angular 20.2, NgZone change detection scheduler</a>, <a href="https://angular.dev/guide/zoneless" target="_blank" rel="noopener noreferrer">Angular, Zoneless</a>, <a href="https://angular.dev/best-practices/skipping-subtrees" target="_blank" rel="noopener noreferrer">Angular, Skipping Component Subtrees</a></p>
+<p>Nếu cần ôn reactivity hoặc store của Vue trước khi so hai framework, xem bài 3.1 về Proxy, <code>computed</code> và lịch chạy watcher, bài 3.2 về destructure props từ Vue 3.5 và bài 3.3 về Vuex 4 và Pinia.</p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Cấp service ở root cho state cần dùng chung trong app. Cấp theo component khi mỗi instance cần draft riêng. Cấp theo route khi dependency chỉ thuộc nhánh route đó. Tránh giữ dữ liệu người dùng quá phạm vi cần thiết.</li><li>Dùng RxJS cho chuỗi sự kiện, async và chính sách đồng thời. Dùng signal cho giá trị hiện tại như bộ lọc đã chọn, với <code>computed</code> cho dữ liệu dẫn xuất đồng bộ. Có thể đọc một Observable trong view qua <code>AsyncPipe</code> hoặc chuyển bằng <code>toSignal</code> một lần rồi dùng lại signal đó. <a href="https://angular.dev/ecosystem/rxjs-interop" target="_blank" rel="noopener noreferrer">Angular, RxJS Interop</a></li><li>Dùng <code>switchMap</code> khi chỉ kết quả mới nhất còn giá trị. Với thao tác ghi, chọn dựa vào việc giữ thứ tự, giữ mọi thao tác hay bỏ lần bấm trong lúc bận. Hủy subscription ở trình duyệt vẫn có thể xảy ra sau khi server đã xử lý ghi.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Một lượt change detection đi qua cây không đồng nghĩa mọi component đều render lại. Nhánh <code>OnPush</code> sạch có thể được bỏ qua. Kết quả còn tùy nguồn đánh dấu view, vị trí event và input mà binding cập nhật.</li><li>Signal mặc định so giá trị bằng <code>Object.is</code>. Sửa object bên trong rồi ghi lại cùng reference không tạo thông báo thay đổi theo phép so đó. Dùng phép cập nhật trả object mới khi cần thông báo theo cách mặc định.</li><li>Với <code>inject()</code>, constructor và field initializer của class do Angular tạo có injection context. Gọi trần trong <code>ngOnInit</code> thường nằm ngoài context. Truyền dependency đã inject nếu callback cần dùng nó. <a href="https://angular.dev/guide/signals" target="_blank" rel="noopener noreferrer">Angular, Signals</a>, <a href="https://angular.dev/guide/di/dependency-injection-context" target="_blank" rel="noopener noreferrer">Angular, Injection Context</a></li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Xét một màn hình tra người nhận. Component inject service, chuyển chuỗi tìm thành request và render kết quả mới nhất.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Ai làm gì</th><th>Kết quả quan sát được</th></tr></thead><tbody><tr><td>1. Tạo view</td><td>Angular tra token từ các <code>ElementInjector</code> liên quan, rồi tới cây <code>EnvironmentInjector</code> nếu cần</td><td>Provider gần hơn có thể cấp instance khác</td></tr><tr><td>2. Đăng ký stream</td><td><code>AsyncPipe</code> subscribe khi nhận Observable để hiển thị</td><td>Cold source có thể bắt đầu công việc cho mỗi subscription</td></tr><tr><td>3. Nhập từ khóa</td><td>Handler đẩy term vào stream. <code>switchMap</code> hủy inner cũ rồi subscribe inner mới</td><td>Kết quả inner cũ đến sau sẽ không đi tới view qua pipeline đó</td></tr><tr><td>4. Nhận kết quả</td><td>AsyncPipe giữ giá trị mới và đánh dấu view qua <code>markForCheck</code></td><td>Angular có thông báo cần kiểm view đang đọc giá trị</td></tr><tr><td>5. Tháo view</td><td>AsyncPipe unsubscribe. Unsubscribe truyền xuống các inner đang chạy</td><td>Tài nguyên được thu hồi theo teardown của source</td></tr></tbody></table></div>
+<p>Tra token mặc định bắt đầu theo nơi yêu cầu. Provider trong <code>ElementInjector</code> phục vụ component và các consumer nhìn thấy provider đó. <code>viewProviders</code> giới hạn cho view của component, có thể làm projected content thấy provider khác với view con. Provider của route tạo ranh giới <code>EnvironmentInjector</code>. Một service được tạo ở root vẫn lấy dependency theo context tạo của nó, kể cả khi component gọi service từ route có override. <a href="https://angular.dev/guide/di/hierarchical-dependency-injection" target="_blank" rel="noopener noreferrer">Angular, Hierarchical Injectors</a>, <a href="https://angular.dev/api/common/AsyncPipe" target="_blank" rel="noopener noreferrer">Angular, AsyncPipe</a></p>
+<p>Về <code>OnPush</code>, Angular có thể kiểm component khi binding của cha cấp input mới, khi xử lý event trong nhánh, khi view được đánh dấu bằng <code>markForCheck</code> hoặc khi signal đã đọc trong template đổi. Với object input, sửa lồng rồi giữ nguyên danh tính có thể khiến một con <code>OnPush</code> giữ kết quả cũ. Event ở chính con có thể vô tình che lỗi bằng cách làm con được kiểm. <code>detectChanges()</code> yêu cầu kiểm cục bộ ngay. <code>markForCheck()</code> báo view cần được xét ở lượt đồng bộ giao diện thích hợp. Trong ví dụ signal ở dưới, Angular ghi nhận view đang đọc signal dẫn xuất. Nếu phép tính trong <code>computed</code> rẽ nhánh, những signal được đọc thực sự trong lượt tính gần nhất mới là dependencies của nó. <a href="https://angular.dev/best-practices/skipping-subtrees" target="_blank" rel="noopener noreferrer">Angular, Skipping Component Subtrees</a>, <a href="https://angular.dev/api/core/ChangeDetectorRef" target="_blank" rel="noopener noreferrer">Angular, ChangeDetectorRef</a>, <a href="https://angular.dev/guide/signals" target="_blank" rel="noopener noreferrer">Angular, Signals</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Có thể vẽ hai cây khi debug, một cây để tìm provider và một cây để theo việc kiểm view. Angular còn có các quy tắc về logical view, projection và cờ phân giải như <code>self</code> hay <code>skipSelf</code>. Trong RxJS, các operator quản lý subscription của inner source. Unsubscribe với <code>HttpClient</code> có thể abort request đang diễn ra. Với Promise đã bắt đầu, unsubscribe chỉ ngừng chuyển kết quả qua subscription nếu không có cơ chế hủy riêng. Quy tắc cập nhật nghiệp vụ ở server phải được đảm bảo ở server. <a href="https://angular.dev/guide/di/hierarchical-dependency-injection" target="_blank" rel="noopener noreferrer">Angular, Hierarchical Injectors</a>, <a href="https://angular.dev/guide/http/making-requests#http-observables" target="_blank" rel="noopener noreferrer">Angular, Making Requests</a>, <a href="https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/switchMap.ts" target="_blank" rel="noopener noreferrer">RxJS 7.8.2, switchMap</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-seq" data-diagram="seq"><figcaption class="diagram-title">Luồng tra người nhận khi từ khóa thay nhanh</figcaption><div class="diagram-scroll"><svg role="img" aria-labelledby="diag-title-seq-8" viewBox="0 0 701 408" width="701" height="408" class="diagram-svg diagram-seq"><title id="diag-title-seq-8">Luồng tra người nhận khi từ khóa thay nhanh</title><defs><marker id="seq-arrow-8" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="diag-arrowhead"/></marker></defs><line x1="82" y1="54" x2="82" y2="354" class="diag-lifeline"/><line x1="252" y1="54" x2="252" y2="354" class="diag-lifeline"/><line x1="449" y1="54" x2="449" y2="354" class="diag-lifeline"/><line x1="619" y1="54" x2="619" y2="354" class="diag-lifeline"/><g class="seq-actor"><rect x="28" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="40" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Input</tspan></text></g><g class="seq-actor"><rect x="198" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="252" y="40" text-anchor="middle" class="diag-node-text"><tspan x="252" dy="0">Stream</tspan></text></g><g class="seq-actor"><rect x="395" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="449" y="40" text-anchor="middle" class="diag-node-text"><tspan x="449" dy="0">HTTP</tspan></text></g><g class="seq-actor"><rect x="565" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="619" y="40" text-anchor="middle" class="diag-node-text"><tspan x="619" dy="0">View</tspan></text></g><g class="seq-msg"><line x1="82" y1="102" x2="248" y2="102" class="diag-arrow" marker-end="url(#seq-arrow-8)"/><rect x="100" y="76" width="134" height="20" rx="4" class="diag-label-bg"/><text x="167" y="89" text-anchor="middle" class="diag-edge-text"><tspan x="167" dy="0">nhập an rồi anna</tspan></text></g><g class="seq-msg"><line x1="252" y1="150" x2="445" y2="150" class="diag-arrow" marker-end="url(#seq-arrow-8)"/><rect x="269" y="124" width="163" height="20" rx="4" class="diag-label-bg"/><text x="350.5" y="137" text-anchor="middle" class="diag-edge-text"><tspan x="350.5" dy="0">subscribe request an</tspan></text></g><g class="seq-msg"><line x1="252" y1="214" x2="445" y2="214" class="diag-arrow" marker-end="url(#seq-arrow-8)"/><rect x="278" y="172" width="145" height="36" rx="4" class="diag-label-bg"/><text x="350.5" y="185" text-anchor="middle" class="diag-edge-text"><tspan x="350.5" dy="0">unsubscribe an rồi</tspan><tspan x="350.5" dy="16">subscribe anna</tspan></text></g><g class="seq-msg"><line x1="449" y1="262" x2="256" y2="262" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-8)"/><rect x="274.5" y="236" width="152" height="20" rx="4" class="diag-label-bg"/><text x="350.5" y="249" text-anchor="middle" class="diag-edge-text"><tspan x="350.5" dy="0">trả danh sách anna</tspan></text></g><g class="seq-msg"><line x1="252" y1="326" x2="615" y2="326" class="diag-arrow" marker-end="url(#seq-arrow-8)"/><rect x="294" y="284" width="283" height="36" rx="4" class="diag-label-bg"/><text x="435.5" y="297" text-anchor="middle" class="diag-edge-text"><tspan x="435.5" dy="0">AsyncPipe nhận danh sách và đánh dấu</tspan><tspan x="435.5" dy="16">view</tspan></text></g><g class="seq-actor"><rect x="28" y="354" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="378" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Input</tspan></text></g><g class="seq-actor"><rect x="198" y="354" width="108" height="38" rx="8" class="diag-node-box"/><text x="252" y="378" text-anchor="middle" class="diag-node-text"><tspan x="252" dy="0">Stream</tspan></text></g><g class="seq-actor"><rect x="395" y="354" width="108" height="38" rx="8" class="diag-node-box"/><text x="449" y="378" text-anchor="middle" class="diag-node-text"><tspan x="449" dy="0">HTTP</tspan></text></g><g class="seq-actor"><rect x="565" y="354" width="108" height="38" rx="8" class="diag-node-box"/><text x="619" y="378" text-anchor="middle" class="diag-node-text"><tspan x="619" dy="0">View</tspan></text></g></svg></div></figure>
+<p>Đọc từ trên xuống. Hãy tìm riêng mốc term đi vào pipeline, mốc request bắt đầu và mốc binding được kiểm. Nếu Network thấy request mới nhưng view cũ, kiểm thứ tự phản hồi, operator và nguồn mà template đang đọc. Nếu hai vùng đọc lệch nhau ngay khi khởi tạo, so danh tính service trước khi nhìn change detection.</p>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-component-hien-thi-signal-dan-xuat">Ví dụ 1: Component hiển thị signal dẫn xuất</h3>
+<p>Dùng làm <code>main.ts</code> trong app Angular standalone có thẻ <code>app-root</code>. Ví dụ đặt <code>OnPush</code> tường minh để dùng được cả với các phiên bản chưa lấy chiến lược đó làm mặc định. API <code>provideZonelessChangeDetection()</code> ổn định từ Angular 20.2. <a href="https://angular.dev/api/core/provideZonelessChangeDetection" target="_blank" rel="noopener noreferrer">Angular, provideZonelessChangeDetection</a></p>
+<div class="code"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">import</span> {
+  <span class="tk-type">ChangeDetectionStrategy</span>, <span class="tk-type">Component</span>, computed,
+  provideZonelessChangeDetection, signal,
+} <span class="tk-kw">from</span> <span class="tk-str">&quot;@angular/core&quot;</span>;
+<span class="tk-kw">import</span> { bootstrapApplication } <span class="tk-kw">from</span> <span class="tk-str">&quot;@angular/platform-browser&quot;</span>;
+
+<span class="tk-prop">@Component</span>({
+  selector: <span class="tk-str">&quot;app-root&quot;</span>,
+  standalone: <span class="tk-kw">true</span>,
+  changeDetection: <span class="tk-type">ChangeDetectionStrategy</span>.<span class="tk-type">OnPush</span>,
+  template: <span class="tk-str">&#39;&lt;button (click)=&quot;increment()&quot;&gt;Thêm&lt;/button&gt;&lt;p&gt;{{ label() }}&lt;/p&gt;&#39;</span>,
+})
+<span class="tk-kw">class</span> <span class="tk-type">App</span> {
+  <span class="tk-kw">readonly</span> quantity = <span class="tk-fn">signal</span>(<span class="tk-num">0</span>);
+  <span class="tk-kw">readonly</span> label = <span class="tk-fn">computed</span>(() =&gt; <span class="tk-str">&quot;Số lượng: &quot;</span> + <span class="tk-kw">this</span>.<span class="tk-fn">quantity</span>());
+
+  <span class="tk-fn">increment</span>() {
+    <span class="tk-kw">this</span>.quantity.<span class="tk-fn">update</span>(n =&gt; n + <span class="tk-num">1</span>);
+  }
+}
+
+<span class="tk-fn">bootstrapApplication</span>(<span class="tk-type">App</span>, { providers: [<span class="tk-fn">provideZonelessChangeDetection</span>()] });</code></pre></div>
+<p>Màn hình hiện <code>Số lượng: 0</code>, rồi <code>Số lượng: 1</code> sau một lần bấm. Template đọc <code>label()</code>, còn computed đọc <code>quantity()</code>. Phép update làm giá trị dẫn xuất mất hiệu lực. Khi Angular kiểm view, template lấy giá trị mới. Event template cũng là một thông báo trong chế độ zoneless.</p>
+<p><strong>Lỗi thường gặp</strong> Bind <code>label</code> thay vì gọi <code>label()</code>, hoặc đọc signal một lần thành field thường và mong field tự đổi.</p>
+<p><strong>Ứng dụng production</strong> Giữ số lượng và nhãn dẫn xuất trong cùng view. Với dữ liệu từ stream, chuyển qua một điểm đọc rõ như AsyncPipe hoặc một <code>toSignal</code> được dùng lại.</p>
+<h3 id="vi-du-2-cung-cold-observable-hai-lan-thuc-thi">Ví dụ 2: Cùng cold Observable, hai lần thực thi</h3>
+<p>Chạy ESM với RxJS 7. Đếm số lần producer chạy bằng <code>defer</code>.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { defer, <span class="tk-kw">of</span> } <span class="tk-kw">from</span> <span class="tk-str">&quot;rxjs&quot;</span>;
+
+<span class="tk-kw">let</span> calls = <span class="tk-num">0</span>;
+<span class="tk-kw">const</span> result$ = <span class="tk-fn">defer</span>(() =&gt; <span class="tk-kw">of</span>(++calls));
+
+result$.<span class="tk-fn">subscribe</span>(value =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;first&quot;</span>, value));
+result$.<span class="tk-fn">subscribe</span>(value =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;second&quot;</span>, value));</code></pre></div>
+<p>Output lần lượt là <code>first 1</code> và <code>second 2</code>. Mỗi <code>subscribe</code> vào <code>defer</code> mới gọi factory, và <code>of</code> phát đồng bộ rồi complete. Việc đặt hậu tố <code>$</code> chỉ là quy ước đặt tên.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng nhiều biểu thức AsyncPipe riêng cho cùng nguồn cold rồi bất ngờ thấy nhiều request. Có thể bind kết quả một lần rồi tái sử dụng trong template.</p>
+<p><strong>Ứng dụng production</strong> Khi chia sẻ nguồn thật, cần chọn khi nào giữ giá trị, khi nào ngắt source và khi nào tải lại. Đừng dùng một cache không có giới hạn vòng đời cho dữ liệu theo người dùng.</p>
+<h3 id="vi-du-3-huy-luot-nghe-phai-go-tai-nguyen-cua-producer">Ví dụ 3: Hủy lượt nghe phải gỡ tài nguyên của producer</h3>
+<p>Đoạn JS thuần cô lập phần setup và teardown của một producer dùng DOM event. Hàm trả về có vai trò như thao tác unsubscribe. RxJS còn có hợp đồng cho nhiều observer, <code>error</code> và <code>complete</code>.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">listen</span>(target, emit) {
+  <span class="tk-kw">const</span> controller = <span class="tk-kw">new</span> <span class="tk-fn">AbortController</span>();
+  <span class="tk-kw">const</span> onStatus = () =&gt; <span class="tk-fn">emit</span>(<span class="tk-str">&quot;status changed&quot;</span>);
+  target.<span class="tk-fn">addEventListener</span>(<span class="tk-str">&quot;status&quot;</span>, onStatus, { signal: controller.signal });
+  <span class="tk-kw">return</span> () =&gt; controller.<span class="tk-fn">abort</span>();
+}
+
+<span class="tk-kw">const</span> bus = <span class="tk-kw">new</span> <span class="tk-fn">EventTarget</span>();
+<span class="tk-kw">const</span> unsubscribe = <span class="tk-fn">listen</span>(bus, value =&gt; console.<span class="tk-fn">log</span>(value));
+bus.<span class="tk-fn">dispatchEvent</span>(<span class="tk-kw">new</span> <span class="tk-fn">Event</span>(<span class="tk-str">&quot;status&quot;</span>));
+<span class="tk-fn">unsubscribe</span>();
+bus.<span class="tk-fn">dispatchEvent</span>(<span class="tk-kw">new</span> <span class="tk-fn">Event</span>(<span class="tk-str">&quot;status&quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;closed&quot;</span>);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">status changed
+closed</code></pre></div>
+<p><code>listen</code> tạo controller riêng cho một lượt nghe. Dispatch đầu gọi listener đồng bộ. <code>abort()</code> làm <code>EventTarget</code> gỡ listener của lượt đó, nên lần dispatch sau không còn chuyển giá trị. Nếu bọc API này bằng <code>new Observable(...)</code>, hàm producer có thể trả chính hàm cleanup để RxJS gọi khi thu hồi subscription. <a href="https://rxjs.dev/guide/observable#disposing-observable-executions" target="_blank" rel="noopener noreferrer">RxJS, Observable disposal</a></p>
+<p><strong>Lỗi thường gặp</strong> Bọc API đăng ký callback trong Observable nhưng bỏ qua bước gỡ listener của API gốc. Subscriber đóng rồi, nguồn vẫn giữ listener và có thể tiếp tục làm việc.</p>
+<p><strong>Ứng dụng production</strong> Với adapter cho thư viện biểu đồ hoặc SDK, kiểm số listener trước khi mount, sau khi mount và sau khi rời view.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Operator</th><th>Nếu outer phát B lúc inner A đang chạy</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td><code>switchMap</code></td><td>Unsubscribe A, subscribe B</td><td>Kết quả cũ không thể về sau B qua subscription cũ</td><td>Bỏ kết quả A. Hủy phía client không hoàn tác server</td><td>Tìm kiếm khi term mới thay thế term cũ</td></tr><tr><td><code>mergeMap</code></td><td>Chạy B song song nếu chưa chạm giới hạn concurrency, nếu chạm thì xếp chờ</td><td>Giữ công việc độc lập và tận dụng đồng thời</td><td>Kết quả có thể đảo thứ tự. Concurrency cap vẫn có thể để hàng đợi tăng</td><td>Tải độc lập nhiều mục với giới hạn phù hợp</td></tr><tr><td><code>concatMap</code></td><td>Xếp B chờ A complete</td><td>Giữ thứ tự thực thi inner theo input</td><td>Inner không kết thúc sẽ chặn hàng đợi</td><td>Ghi tuần tự các thao tác cần đúng thứ tự</td></tr><tr><td><code>exhaustMap</code></td><td>Bỏ B khi A còn chạy</td><td>Giữ lượt đầu và chặn các lần bấm dư trong cùng stream</td><td>Làm mất input mới, kể cả input khác có ý nghĩa</td><td>Chặn submit lặp khi đang xử lý</td></tr></tbody></table></div>
+<p>Với lỗi inner chưa được xử lý, pipeline có thể kết thúc trước khi chuyển tới input kế tiếp. Chọn vị trí <code>catchError</code> theo ý định tiếp tục hay kết thúc outer. <a href="https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/mergeMap.ts" target="_blank" rel="noopener noreferrer">RxJS 7.8.2, mergeMap</a>, <a href="https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/concatMap.ts" target="_blank" rel="noopener noreferrer">RxJS 7.8.2, concatMap</a>, <a href="https://github.com/ReactiveX/rxjs/blob/7.8.2/src/internal/operators/exhaustMap.ts" target="_blank" rel="noopener noreferrer">RxJS 7.8.2, exhaustMap</a></p>
+<div class="table-wrap"><table><thead><tr><th>Nguồn đọc trong view</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Observable với AsyncPipe</td><td>Xử lý đăng ký, đổi nguồn và thu hồi lúc view bị hủy</td><td>Cần quản lý số lần subscribe và trạng thái trước emission đầu</td><td>Dữ liệu API hoặc chuỗi sự kiện async</td></tr><tr><td>Signal với computed</td><td>Đọc đồng bộ, template theo dõi nơi dùng, cache giá trị dẫn xuất</td><td>Cần mô hình hóa riêng loading, lỗi và chính sách xử lý các tác vụ chồng nhau</td><td>UI state và giá trị dẫn xuất đồng bộ</td></tr><tr><td>Subscribe trực tiếp</td><td>Điều khiển rõ callback và side effect từ class</td><td>Phải quản vòng đời và thông báo thay đổi view khi tự ghi field</td><td>Side effect không biểu diễn bằng một binding trực tiếp</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (11)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Dependency Injection trong Angular là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">angular</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Angular nhận token, tìm provider phù hợp rồi cấp dependency cho component hoặc service. Tôi có thể thay cách tạo hoặc thay implementation trong cấu hình mà không phải sửa chỗ sử dụng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Một class có thể làm token. Với interface bị xóa ở runtime, khai báo <code>InjectionToken</code> và provider tạo giá trị tương ứng. <strong>Bẫy follow-up.</strong> <code>useExisting</code> trả cùng instance với token đích. Hai provider dùng <code>useClass</code> riêng có thể tạo hai instance dù cùng class.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Observable khác Promise thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">angular</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Promise settle một lần. Observable có thể phát nhiều giá trị hoặc kết thúc mà chưa phát giá trị nào. Với nguồn cold, subscribe mới khởi động công việc. Hủy subscription sẽ chạy phần thu hồi mà nguồn hỗ trợ.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Promise executor chạy khi tạo Promise. Một Observable có thể bọc công việc đã bắt đầu hoặc nối tới nguồn hot, nên cần xem nguồn cụ thể để nói về thời điểm bắt đầu và chia sẻ. <strong>Bẫy follow-up.</strong> <code>from(promise)</code> không biến Promise đang chạy thành công việc có thể tự hủy.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Change detection trong Angular là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">angular</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Đó là lượt Angular kiểm binding của view và cập nhật chỗ cần đổi. Khi debug, tôi tách câu hỏi Angular có nhận tín hiệu cần kiểm hay chưa và view đích có được xét trong lượt đó hay chưa.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Ứng dụng dùng Zone.js và ứng dụng zoneless có thể lên lịch theo cơ chế khác nhau. <code>OnPush</code> quyết định điều kiện kiểm view trong cây. <strong>Bẫy follow-up.</strong> Log thấy class field đổi chỉ chứng minh dữ liệu trong class đã đổi, chưa chứng minh template đã được đánh giá lại.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">OnPush hoạt động thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">angular</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Angular có thể bỏ qua nhánh OnPush còn sạch. Tôi kỳ vọng view được kiểm khi nó nhận input mới qua binding, có event liên quan, được đánh dấu kiểm hoặc có signal đang được template đọc vừa đổi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Angular 22 dùng OnPush mặc định. Với phiên bản cũ, nên kiểm metadata thay vì giả định. <strong>Bẫy follow-up.</strong> Cùng object input bị sửa lồng chưa tạo input mới. Nếu event xảy ra trong chính component đó, event vẫn có thể khiến nó được kiểm và che lỗi.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Zone.js có vai trò gì trong Angular?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">angular</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Với app dùng Zone.js, nó theo dõi các tác vụ async đã patch, còn Angular dùng tín hiệu của NgZone để biết lúc có thể kiểm giao diện. Với app zoneless, Angular dựa vào các thông báo của core như signal, event template và markForCheck.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu thư viện bên thứ ba tạo nhiều timer mà UI không cần cập nhật, trong app dùng zone có thể khởi tạo nó bằng <code>runOutsideAngular</code> rồi đưa thông báo cần render về đúng chỗ. <strong>Bẫy follow-up.</strong> Chuyển mặc định sang zoneless từ Angular 21 không đồng nghĩa mọi app đã nâng cấp đều bỏ cấu hình dùng zone. <a href="https://angular.dev/best-practices/zone-pollution" target="_blank" rel="noopener noreferrer">Angular, Zone Pollution</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Lazy-load một route có tự tạo bản riêng của service root không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">angular</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu route chỉ lazy-load component, Angular vẫn có thể lấy cùng service từ root. Nếu tôi cần state riêng cho một nhánh, tôi khai provider cho nhánh đó rồi kiểm nơi những consumer thực sự inject service.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>loadComponent</code> hoãn tải component. <code>Route.providers</code> tạo một <code>EnvironmentInjector</code> cho route và các route con. Hai cấu hình giải quyết hai việc khác nhau. <strong>Bẫy follow-up.</strong> Provider cấp route chưa chắc tạo instance mới mỗi lần điều hướng quay lại. Với draft cần theo đúng vòng đời view, kiểm scope của component và chiến lược reuse route. <a href="https://angular.dev/api/router/Route" target="_blank" rel="noopener noreferrer">Angular, Route</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">switchMap và mergeMap khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">angular</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>SwitchMap giữ inner mới nhất bằng cách unsubscribe inner trước. MergeMap giữ nhiều inner cùng chạy, nên kết quả có thể về khác thứ tự input. Tôi chọn theo việc kết quả cũ còn có ý nghĩa hay không.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Typeahead thường dùng switchMap vì term mới thay thế term cũ. Với nhiều yêu cầu độc lập, mergeMap có thể giới hạn concurrency. <strong>Bẫy follow-up.</strong> MergeMap vẫn có thể xếp chờ khi đạt giới hạn. Nó không tự biến dữ liệu từ API thành kết quả theo thứ tự nhập.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Khi nào chọn concatMap hoặc exhaustMap cho nút gửi?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">angular</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu mọi ý định cần được xử lý theo thứ tự, tôi xếp hàng bằng concatMap. Nếu chỉ muốn thực hiện cú bấm đầu và bỏ bấm lặp trong lúc bận, tôi dùng exhaustMap. Tôi cần xác nhận cú bấm thứ hai có phải thao tác mới hợp lệ hay không.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>ConcatMap chờ inner trước complete. ExhaustMap bỏ input mới lúc đang có inner. Với thao tác thanh toán, kiểm soát này chỉ có phạm vi stream của client. <strong>Bẫy follow-up.</strong> Reload, nhiều tab hoặc retry sau timeout vẫn cần kiểm soát ở API, chẳng hạn idempotency key theo cùng ý định.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Khi rời route, bạn dọn subscription như thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">angular</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu chỉ dùng giá trị để render, tôi dùng AsyncPipe để view sở hữu subscription. Nếu cần subscribe trong class, tôi dùng takeUntilDestroyed với đúng vòng đời hoặc lưu subscription để hủy ở nơi chịu trách nhiệm.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>takeUntilDestroyed()</code> lấy <code>DestroyRef</code> từ injection context. Khi gọi ngoài context, truyền <code>DestroyRef</code> đã inject. Đặt operator dọn sau phép flatten nếu mục tiêu là unsubscribe cả inner còn chạy. <strong>Bẫy follow-up.</strong> <code>takeUntilDestroyed</code> gắn với service root có tuổi thọ khác với component route. <a href="https://angular.dev/api/core/rxjs-interop/takeUntilDestroyed" target="_blank" rel="noopener noreferrer">Angular, takeUntilDestroyed</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Signals có thay thế RxJS không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">angular</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi dùng signal cho giá trị hiện tại mà view cần đọc, như lựa chọn hoặc bộ đếm. Tôi vẫn dùng RxJS khi cần điều phối request, hủy lượt cũ hoặc xếp hàng nhiều thao tác. Kết quả stream có thể đưa sang signal nếu view cần đọc kiểu đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Signal đọc đồng bộ và computed cache giá trị dẫn xuất. Observable mô tả các thông báo theo thời gian. <code>toSignal</code> subscribe ngay khi được tạo và thường thu hồi theo context sở hữu. <strong>Bẫy follow-up.</strong> Tạo <code>toSignal</code> nhiều lần cho một nguồn cold có thể tạo nhiều subscription và nhiều request.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q11" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q11</span>
+            <span class="qa-title">Vì sao dùng hai AsyncPipe có thể thấy hai request giống nhau?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">angular</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu mỗi pipe subscribe riêng vào HTTP Observable cold, mỗi lượt subscribe có thể tạo một request. Tôi sẽ xác nhận trong Network rồi thử bind theo một kết quả chung trong template hoặc chia sẻ nguồn với vòng đời rõ ràng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Một biến Observable dùng chung vẫn có thể có nhiều subscription. Ngược lại, nguồn đã multicast có thể chia sẻ một execution. <strong>Bẫy follow-up.</strong> Chia sẻ cache toàn app để bớt request có thể làm dữ liệu cũ hoặc đặt sai phạm vi người dùng nếu key và invalidation thiết kế thiếu.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Ô xem trước đọc bản nháp riêng dù nằm trong cùng màn hình</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">state</span>
+              
+              <span class="chip chip-sm">angular</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một trang nhập nhãn có ô chỉnh sửa và ô xem trước. Hai vùng cần dùng chung một bản nháp trong phạm vi trang.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Bấm <strong>Đổi nhãn</strong> cập nhật vùng chỉnh sửa từ <code>Nháp</code> thành <code>Đã sửa</code>, còn preview vẫn hiện <code>Nháp</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Trang có provider <code>LabelDraft</code>. Preview khai báo thêm provider cùng token trên element của chính nó. Hai component đọc được signal, nhưng mỗi signal thuộc một instance khác.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Thay <code>main.ts</code> của một app Angular standalone có thẻ <code>app-root</code> bằng từng bản dưới đây. Tải lại trước mỗi lượt rồi bấm <strong>Đổi nhãn</strong> một lần.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Dừng trong field initializer <code>inject(LabelDraft)</code> của preview và chỗ ghi <code>draft.label.set(...)</code> của trang. So hai instance bằng <code>===</code>, rồi dò <code>providers</code> dọc cây component.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Angular DevTools để xác định cây component và debugger của browser để so instance.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Bỏ provider trùng ở preview. Cả hai lần inject sẽ dùng provider trên trang. Mỗi instance trang vẫn có draft riêng.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">import</span> { <span class="tk-type">Component</span>, <span class="tk-type">Injectable</span>, inject, signal } <span class="tk-kw">from</span> <span class="tk-str">&quot;@angular/core&quot;</span>;
+<span class="tk-kw">import</span> { bootstrapApplication } <span class="tk-kw">from</span> <span class="tk-str">&quot;@angular/platform-browser&quot;</span>;
+
+<span class="tk-prop">@Injectable</span>()
+<span class="tk-kw">class</span> <span class="tk-type">LabelDraft</span> {
+  <span class="tk-kw">readonly</span> label = <span class="tk-fn">signal</span>(<span class="tk-str">&quot;Nháp&quot;</span>);
+}
+
+<span class="tk-prop">@Component</span>({
+  selector: <span class="tk-str">&quot;label-preview&quot;</span>,
+  standalone: <span class="tk-kw">true</span>,
+  providers: [<span class="tk-type">LabelDraft</span>],
+  template: <span class="tk-str">&#39;&lt;p&gt;Preview: {{ draft.label() }}&lt;/p&gt;&#39;</span>,
+})
+<span class="tk-kw">class</span> <span class="tk-type">LabelPreview</span> {
+  <span class="tk-kw">readonly</span> draft = <span class="tk-fn">inject</span>(<span class="tk-type">LabelDraft</span>);
+}
+
+<span class="tk-prop">@Component</span>({
+  selector: <span class="tk-str">&quot;app-root&quot;</span>,
+  standalone: <span class="tk-kw">true</span>,
+  imports: [<span class="tk-type">LabelPreview</span>],
+  providers: [<span class="tk-type">LabelDraft</span>],
+  template: <span class="tk-str">`
+    &lt;button (click)=&quot;draft.label.set(&#39;Đã sửa&#39;)&quot;&gt;Đổi nhãn&lt;/button&gt;
+    &lt;p&gt;Editor: {{ draft.label() }}&lt;/p&gt;
+    &lt;label-preview /&gt;
+  `</span>,
+})
+<span class="tk-kw">class</span> <span class="tk-type">App</span> {
+  <span class="tk-kw">readonly</span> draft = <span class="tk-fn">inject</span>(<span class="tk-type">LabelDraft</span>);
+}
+
+<span class="tk-fn">bootstrapApplication</span>(<span class="tk-type">App</span>);</code></pre></div>
+<p>Kết quả sau khi bấm là <code>Editor: Đã sửa</code> và <code>Preview: Nháp</code>.</p></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">import</span> { <span class="tk-type">Component</span>, <span class="tk-type">Injectable</span>, inject, signal } <span class="tk-kw">from</span> <span class="tk-str">&quot;@angular/core&quot;</span>;
+<span class="tk-kw">import</span> { bootstrapApplication } <span class="tk-kw">from</span> <span class="tk-str">&quot;@angular/platform-browser&quot;</span>;
+
+<span class="tk-prop">@Injectable</span>()
+<span class="tk-kw">class</span> <span class="tk-type">LabelDraft</span> {
+  <span class="tk-kw">readonly</span> label = <span class="tk-fn">signal</span>(<span class="tk-str">&quot;Nháp&quot;</span>);
+}
+
+<span class="tk-prop">@Component</span>({
+  selector: <span class="tk-str">&quot;label-preview&quot;</span>,
+  standalone: <span class="tk-kw">true</span>,
+  template: <span class="tk-str">&#39;&lt;p&gt;Preview: {{ draft.label() }}&lt;/p&gt;&#39;</span>,
+})
+<span class="tk-kw">class</span> <span class="tk-type">LabelPreview</span> {
+  <span class="tk-kw">readonly</span> draft = <span class="tk-fn">inject</span>(<span class="tk-type">LabelDraft</span>);
+}
+
+<span class="tk-prop">@Component</span>({
+  selector: <span class="tk-str">&quot;app-root&quot;</span>,
+  standalone: <span class="tk-kw">true</span>,
+  imports: [<span class="tk-type">LabelPreview</span>],
+  providers: [<span class="tk-type">LabelDraft</span>],
+  template: <span class="tk-str">`
+    &lt;button (click)=&quot;draft.label.set(&#39;Đã sửa&#39;)&quot;&gt;Đổi nhãn&lt;/button&gt;
+    &lt;p&gt;Editor: {{ draft.label() }}&lt;/p&gt;
+    &lt;label-preview /&gt;
+  `</span>,
+})
+<span class="tk-kw">class</span> <span class="tk-type">App</span> {
+  <span class="tk-kw">readonly</span> draft = <span class="tk-fn">inject</span>(<span class="tk-type">LabelDraft</span>);
+}
+
+<span class="tk-fn">bootstrapApplication</span>(<span class="tk-type">App</span>);</code></pre></div>
+<p>Kết quả sau khi bấm là <code>Editor: Đã sửa</code> và <code>Preview: Đã sửa</code>.</p></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Preview phụ thuộc vào provider ở ancestor. Nếu preview cần dùng ở nơi khác, truyền nhãn bằng input sẽ giúp chỗ sử dụng cung cấp dữ liệu tường minh.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm thử sửa nhãn qua editor và đọc ngay trong preview. Nếu một page có thể xuất hiện hai lần, kiểm thêm rằng mỗi page giữ draft riêng.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu editor đổi mà preview đứng yên, tôi sẽ so hai instance trước. Ở đây preview tự cấp một draft thứ hai. Tôi bỏ provider ở preview để nó đọc chung draft của trang, rồi kiểm cả hai vùng sau một lần sửa.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Thẻ OnPush giữ tên cũ sau khi cha sửa thuộc tính lồng</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">rendering</span>
+              
+              <span class="chip chip-sm">angular</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Component cha cho đổi tên trên hồ sơ. Thẻ tóm tắt dùng <code>OnPush</code> và nhận cả object hồ sơ qua input.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Tên ở cha hiện <code>Bình</code>, còn thẻ con giữ <code>An</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Event đánh dấu view cha. Cha đã sửa <code>profile.name</code>, nhưng binding <code>[profile]</code> vẫn thấy cùng object. View con sạch nên có thể được bỏ qua trong lượt kiểm này.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Dùng từng bản làm <code>main.ts</code> trong cùng app Angular standalone có thẻ <code>app-root</code>. Tải lại, bấm nút ở cha một lần và đọc hai dòng.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Lưu reference trước khi đổi rồi so với reference sau khi đổi. Đặt breakpoint trong <code>ngOnChanges</code> nếu thêm hook để chẩn đoán, hoặc xem thẻ có được kiểm trong lượt bấm ở cha không.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Debugger của browser và Angular DevTools Profiler.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Tạo object mới khi đổi tên để <code>[profile]</code> ghi input mới ở thẻ.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">import</span> { <span class="tk-type">ChangeDetectionStrategy</span>, <span class="tk-type">Component</span>, <span class="tk-type">Input</span> } <span class="tk-kw">from</span> <span class="tk-str">&quot;@angular/core&quot;</span>;
+<span class="tk-kw">import</span> { bootstrapApplication } <span class="tk-kw">from</span> <span class="tk-str">&quot;@angular/platform-browser&quot;</span>;
+
+<span class="tk-prop">@Component</span>({
+  selector: <span class="tk-str">&quot;profile-card&quot;</span>,
+  standalone: <span class="tk-kw">true</span>,
+  changeDetection: <span class="tk-type">ChangeDetectionStrategy</span>.<span class="tk-type">OnPush</span>,
+  template: <span class="tk-str">&#39;&lt;p&gt;Thẻ: {{ profile.name }}&lt;/p&gt;&#39;</span>,
+})
+<span class="tk-kw">class</span> <span class="tk-type">ProfileCard</span> {
+  <span class="tk-prop">@Input</span>({ required: <span class="tk-kw">true</span> }) profile!: { name: <span class="tk-type">string</span> };
+}
+
+<span class="tk-prop">@Component</span>({
+  selector: <span class="tk-str">&quot;app-root&quot;</span>,
+  standalone: <span class="tk-kw">true</span>,
+  imports: [<span class="tk-type">ProfileCard</span>],
+  template: <span class="tk-str">`
+    &lt;button (click)=&quot;rename()&quot;&gt;Đổi tên&lt;/button&gt;
+    &lt;p&gt;Cha: {{ profile.name }}&lt;/p&gt;
+    &lt;profile-card [profile]=&quot;profile&quot; /&gt;
+  `</span>,
+})
+<span class="tk-kw">class</span> <span class="tk-type">App</span> {
+  profile = { name: <span class="tk-str">&quot;An&quot;</span> };
+
+  <span class="tk-fn">rename</span>() {
+    <span class="tk-kw">this</span>.profile.name = <span class="tk-str">&quot;Bình&quot;</span>;
+  }
+}
+
+<span class="tk-fn">bootstrapApplication</span>(<span class="tk-type">App</span>);</code></pre></div>
+<p>Sau khi bấm, thấy <code>Cha: Bình</code> và <code>Thẻ: An</code>.</p></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">import</span> { <span class="tk-type">ChangeDetectionStrategy</span>, <span class="tk-type">Component</span>, <span class="tk-type">Input</span> } <span class="tk-kw">from</span> <span class="tk-str">&quot;@angular/core&quot;</span>;
+<span class="tk-kw">import</span> { bootstrapApplication } <span class="tk-kw">from</span> <span class="tk-str">&quot;@angular/platform-browser&quot;</span>;
+
+<span class="tk-prop">@Component</span>({
+  selector: <span class="tk-str">&quot;profile-card&quot;</span>,
+  standalone: <span class="tk-kw">true</span>,
+  changeDetection: <span class="tk-type">ChangeDetectionStrategy</span>.<span class="tk-type">OnPush</span>,
+  template: <span class="tk-str">&#39;&lt;p&gt;Thẻ: {{ profile.name }}&lt;/p&gt;&#39;</span>,
+})
+<span class="tk-kw">class</span> <span class="tk-type">ProfileCard</span> {
+  <span class="tk-prop">@Input</span>({ required: <span class="tk-kw">true</span> }) profile!: { name: <span class="tk-type">string</span> };
+}
+
+<span class="tk-prop">@Component</span>({
+  selector: <span class="tk-str">&quot;app-root&quot;</span>,
+  standalone: <span class="tk-kw">true</span>,
+  imports: [<span class="tk-type">ProfileCard</span>],
+  template: <span class="tk-str">`
+    &lt;button (click)=&quot;rename()&quot;&gt;Đổi tên&lt;/button&gt;
+    &lt;p&gt;Cha: {{ profile.name }}&lt;/p&gt;
+    &lt;profile-card [profile]=&quot;profile&quot; /&gt;
+  `</span>,
+})
+<span class="tk-kw">class</span> <span class="tk-type">App</span> {
+  profile = { name: <span class="tk-str">&quot;An&quot;</span> };
+
+  <span class="tk-fn">rename</span>() {
+    <span class="tk-kw">this</span>.profile = { ...<span class="tk-kw">this</span>.profile, name: <span class="tk-str">&quot;Bình&quot;</span> };
+  }
+}
+
+<span class="tk-fn">bootstrapApplication</span>(<span class="tk-type">App</span>);</code></pre></div>
+<p>Sau khi bấm, thấy <code>Cha: Bình</code> và <code>Thẻ: Bình</code>.</p></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Spread tạo bản sao nông. Với object lồng sâu, chỉ sao các lớp bị đổi. Nếu thẻ chỉ dùng tên, input kiểu chuỗi giảm phạm vi dữ liệu mà thẻ phải theo dõi.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test bằng sự kiện từ cha. Một click trực tiếp trong thẻ có thể làm Angular kiểm thẻ và khiến phép thử bỏ sót lỗi.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ bấm nút ở cha rồi so reference mà binding gửi vào thẻ. Nếu object vẫn là bản cũ, thẻ OnPush có thể được bỏ qua. Tôi tạo object mới tại chỗ cập nhật và kiểm rằng thẻ đổi ngay sau lần bấm đó.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Kết quả tra mã đến muộn ghi đè lựa chọn mới</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">race-condition</span>
+              
+              <span class="chip chip-sm">angular</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Ô tra mã chỉ hiển thị kết quả của từ khóa mới nhất. Hai lần tra có thể trả về ngược thứ tự gửi.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>View vừa nhận <code>B2</code> rồi quay về <code>A7</code>, dù ô tìm vẫn là <code>B</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>mergeMap</code> giữ cả hai inner subscription. Kết quả A phát sau B và trở thành giá trị cuối view nhận được.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block ESM với RxJS 7. Hai <code>Subject</code> đóng vai trò nguồn phản hồi để điều khiển thứ tự hoàn toàn bằng tay. Phát B trước, rồi phát A.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Ghi term khi bắt đầu request và khi kết quả đi vào view. Đối chiếu hai mốc để phân biệt lỗi lựa chọn operator với lỗi dữ liệu trả về từ server.</p></div>
+<div class="case-field"><h4>Tools</h4><p>RxJS 7 và Network của browser khi kiểm trên UI thật. Dùng <code>Subject</code> hoặc <code>TestScheduler</code> khi cần ép thứ tự phản hồi trong test.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đổi sang <code>switchMap</code>. Khi term B xuất hiện, pipeline hủy đăng ký inner của A trước khi đăng ký B.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> * <span class="tk-kw">as</span> rx <span class="tk-kw">from</span> <span class="tk-str">&quot;rxjs&quot;</span>;
+
+<span class="tk-kw">const</span> terms$ = <span class="tk-kw">new</span> rx.<span class="tk-fn">Subject</span>();
+<span class="tk-kw">const</span> responses = <span class="tk-kw">new</span> <span class="tk-type">Map</span>([
+  [<span class="tk-str">&quot;A&quot;</span>, <span class="tk-kw">new</span> rx.<span class="tk-fn">Subject</span>()],
+  [<span class="tk-str">&quot;B&quot;</span>, <span class="tk-kw">new</span> rx.<span class="tk-fn">Subject</span>()],
+]);
+<span class="tk-kw">const</span> view = terms$.<span class="tk-fn">pipe</span>(rx.<span class="tk-fn">mergeMap</span>(term =&gt; responses.<span class="tk-kw">get</span>(term)))
+  .<span class="tk-fn">subscribe</span>(value =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;view&quot;</span>, value));
+
+terms$.<span class="tk-fn">next</span>(<span class="tk-str">&quot;A&quot;</span>);
+terms$.<span class="tk-fn">next</span>(<span class="tk-str">&quot;B&quot;</span>);
+responses.<span class="tk-kw">get</span>(<span class="tk-str">&quot;B&quot;</span>).<span class="tk-fn">next</span>(<span class="tk-str">&quot;B2&quot;</span>);
+responses.<span class="tk-kw">get</span>(<span class="tk-str">&quot;A&quot;</span>).<span class="tk-fn">next</span>(<span class="tk-str">&quot;A7&quot;</span>);
+view.<span class="tk-fn">unsubscribe</span>();</code></pre></div>
+<p>Output lần lượt là <code>view B2</code> và <code>view A7</code>.</p></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> * <span class="tk-kw">as</span> rx <span class="tk-kw">from</span> <span class="tk-str">&quot;rxjs&quot;</span>;
+
+<span class="tk-kw">const</span> terms$ = <span class="tk-kw">new</span> rx.<span class="tk-fn">Subject</span>();
+<span class="tk-kw">const</span> responses = <span class="tk-kw">new</span> <span class="tk-type">Map</span>([
+  [<span class="tk-str">&quot;A&quot;</span>, <span class="tk-kw">new</span> rx.<span class="tk-fn">Subject</span>()],
+  [<span class="tk-str">&quot;B&quot;</span>, <span class="tk-kw">new</span> rx.<span class="tk-fn">Subject</span>()],
+]);
+<span class="tk-kw">const</span> view = terms$.<span class="tk-fn">pipe</span>(rx.<span class="tk-fn">switchMap</span>(term =&gt; responses.<span class="tk-kw">get</span>(term)))
+  .<span class="tk-fn">subscribe</span>(value =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;view&quot;</span>, value));
+
+terms$.<span class="tk-fn">next</span>(<span class="tk-str">&quot;A&quot;</span>);
+terms$.<span class="tk-fn">next</span>(<span class="tk-str">&quot;B&quot;</span>);
+responses.<span class="tk-kw">get</span>(<span class="tk-str">&quot;B&quot;</span>).<span class="tk-fn">next</span>(<span class="tk-str">&quot;B2&quot;</span>);
+responses.<span class="tk-kw">get</span>(<span class="tk-str">&quot;A&quot;</span>).<span class="tk-fn">next</span>(<span class="tk-str">&quot;A7&quot;</span>);
+view.<span class="tk-fn">unsubscribe</span>();</code></pre></div>
+<p>Output chỉ có <code>view B2</code>.</p></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Kết quả cũ bị loại theo thiết kế. Cơ chế này hợp với tra cứu thay thế. Với các đồng bộ độc lập cần nhận đủ kết quả, giữ <code>mergeMap</code> và gắn kết quả với đúng khóa.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Fake thứ tự phản hồi mới về trước cũ và kiểm cả giá trị cuối cùng lẫn các lần cập nhật trung gian.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ ép phản hồi của từ khóa cũ về sau để xem nó còn cập nhật view không. Nếu màn hình tra cứu chỉ giữ kết quả mới nhất, tôi dùng switchMap để hủy lượt nghe cũ ngay khi có từ khóa mới.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Một lần tải lỗi làm nút thử lại im lặng</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">angular</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một nút tải danh sách phát vào stream mỗi lần bấm. UI cần hiển thị lỗi của một lượt tải và vẫn cho bấm lại.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Lượt đầu hiện <code>offline</code>. Lượt hai im lặng dù fixture đã cho request thành công.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>catchError</code> đặt sau <code>switchMap</code> thay toàn bộ pipeline bị lỗi bằng <code>of(&quot;offline&quot;)</code>. Observable thay thế phát một giá trị rồi complete, nên subscription đã rời nguồn click.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block ESM với RxJS 7. Fixture chủ động cho lượt đầu lỗi và lượt sau thành công. Phát hai click trên cùng Subject.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Ghi số lần gọi <code>load</code> và thời điểm callback <code>complete</code> ở subscriber. Nếu subscriber nhận <code>complete</code> trước click thứ hai, kiểm vị trí <code>catchError</code> so với <code>switchMap</code>.</p></div>
+<div class="case-field"><h4>Tools</h4><p>RxJS 7, debugger trong <code>load</code> và observer có callback <code>complete</code>.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Bắt lỗi trong inner để chỉ thay request lỗi. Nguồn click vẫn được quan sát và có thể khởi động lượt kế tiếp.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { <span class="tk-type">Subject</span>, catchError, <span class="tk-kw">of</span>, switchMap, throwError } <span class="tk-kw">from</span> <span class="tk-str">&quot;rxjs&quot;</span>;
+
+<span class="tk-kw">const</span> clicks$ = <span class="tk-kw">new</span> <span class="tk-fn">Subject</span>();
+<span class="tk-kw">let</span> count = <span class="tk-num">0</span>;
+<span class="tk-kw">const</span> load = () =&gt; ++count === <span class="tk-num">1</span>
+  ? <span class="tk-fn">throwError</span>(() =&gt; <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;offline&quot;</span>))
+  : <span class="tk-kw">of</span>(<span class="tk-str">&quot;loaded&quot;</span>);
+<span class="tk-kw">const</span> fallback = () =&gt; <span class="tk-kw">of</span>(<span class="tk-str">&quot;offline&quot;</span>);
+
+clicks$.<span class="tk-fn">pipe</span>(<span class="tk-fn">switchMap</span>(load), <span class="tk-fn">catchError</span>(fallback)).<span class="tk-fn">subscribe</span>({
+  next: value =&gt; console.<span class="tk-fn">log</span>(value),
+  complete: () =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;closed&quot;</span>),
+});
+clicks$.<span class="tk-fn">next</span>();
+clicks$.<span class="tk-fn">next</span>();
+clicks$.<span class="tk-fn">complete</span>();</code></pre></div>
+<p>Output lần lượt là <code>offline</code> và <code>closed</code>.</p></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { <span class="tk-type">Subject</span>, catchError, <span class="tk-kw">of</span>, switchMap, throwError } <span class="tk-kw">from</span> <span class="tk-str">&quot;rxjs&quot;</span>;
+
+<span class="tk-kw">const</span> clicks$ = <span class="tk-kw">new</span> <span class="tk-fn">Subject</span>();
+<span class="tk-kw">let</span> count = <span class="tk-num">0</span>;
+<span class="tk-kw">const</span> load = () =&gt; ++count === <span class="tk-num">1</span>
+  ? <span class="tk-fn">throwError</span>(() =&gt; <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;offline&quot;</span>))
+  : <span class="tk-kw">of</span>(<span class="tk-str">&quot;loaded&quot;</span>);
+<span class="tk-kw">const</span> fallback = () =&gt; <span class="tk-kw">of</span>(<span class="tk-str">&quot;offline&quot;</span>);
+
+clicks$.<span class="tk-fn">pipe</span>(<span class="tk-fn">switchMap</span>(() =&gt; <span class="tk-fn">load</span>().<span class="tk-fn">pipe</span>(<span class="tk-fn">catchError</span>(fallback)))).<span class="tk-fn">subscribe</span>({
+  next: value =&gt; console.<span class="tk-fn">log</span>(value),
+  complete: () =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;closed&quot;</span>),
+});
+clicks$.<span class="tk-fn">next</span>();
+clicks$.<span class="tk-fn">next</span>();
+clicks$.<span class="tk-fn">complete</span>();</code></pre></div>
+<p>Output lần lượt là <code>offline</code>, <code>loaded</code> và <code>closed</code>.</p></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Bắt trong inner giữ UI tương tác được. Trong app thật, nên phân biệt giá trị thành công với lỗi theo kiểu dữ liệu, và chỉ chuyển những lỗi có thể xử lý tại màn hình thành trạng thái hiển thị.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Viết test lỗi rồi thành công trên cùng subscription. Kiểm cả việc lần bấm thứ hai thực sự gọi API.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm xem subscription của màn hình đã kết thúc ngay sau lỗi chưa. Ở đây catchError đang thay cả pipeline. Đưa nó vào từng request giúp UI nhận lỗi của lượt đó và vẫn nghe lần bấm tiếp theo.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Angular</td><td>Technical Skills + Experience</td><td>Kardsys, Tepbac.com (thực tập)</td><td>Xây luồng thanh toán nội địa, quốc tế và nạp tiền ở Kardsys. Xây màn hình Angular cho sản phẩm quản lý nuôi trồng thủy sản ở Tepbac.com.</td><td>Có minh chứng dự án</td><td>Dùng hai bối cảnh này để mô tả màn hình và luồng đã làm. Kiến thức bổ trợ phỏng vấn gồm phạm vi injector, lựa chọn RxJS operator, <code>OnPush</code>, signals và zoneless.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">Where does Angular look for a provider?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Angular tìm provider ở đâu?</p></div><div class="en-field"><strong>Answer:</strong> <p>Angular starts near the component that asks for the token. If it finds a matching local provider, it uses that provider.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Angular bắt đầu tìm gần component yêu cầu token. Nếu thấy provider cục bộ khớp token, nó dùng provider đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>matching /ˈmætʃɪŋ/ khớp; local /ˈloʊkəl/ cục bộ</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>That asks for the token</code> bổ nghĩa cho <code>the component</code>.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">When does an HTTP Observable send the request?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào HTTP Observable gửi request?</p></div><div class="en-field"><strong>Answer:</strong> <p>It sends the request when I subscribe. If I subscribe twice to the same cold source, I can get two requests.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó gửi request khi tôi subscribe. Nếu subscribe hai lần vào cùng nguồn cold, tôi có thể tạo hai request.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>subscribe /səbˈskraɪb/ đăng ký; twice /twaɪs/ hai lần</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>When I subscribe</code> cho biết thời điểm hành động xảy ra.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">What makes an OnPush child update after its parent changes an object?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Điều gì khiến con OnPush cập nhật sau khi cha sửa object?</p></div><div class="en-field"><strong>Answer:</strong> <p>I can pass a new object through the input binding. Angular sees a new reference and can check the child.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi có thể truyền một object mới qua input binding. Angular thấy reference mới và có thể kiểm view con.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>binding /ˈbaɪndɪŋ/ liên kết; reference /ˈrɛfərəns/ tham chiếu</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Through the input binding</code> diễn tả đường truyền giá trị.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">How does a signal help Angular update a view?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Signal giúp Angular cập nhật view như thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>The template reads the signal. When the value changes, Angular knows that it needs to check the view.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Template đọc signal. Khi giá trị đổi, Angular biết cần kiểm view.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>template /ˈtɛmplət/ mẫu giao diện; value /ˈvælju/ giá trị</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Needs to check</code> dùng <code>need + to + động từ</code> để diễn tả việc cần làm.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">Which operator would you use for a search box?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ dùng operator nào cho ô tìm kiếm?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would use switchMap if the user only needs the latest results. When a new term arrives, it unsubscribes from the old request stream.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ dùng switchMap nếu người dùng chỉ cần kết quả mới nhất. Khi có từ khóa mới, nó hủy đăng ký stream của request cũ.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>latest /ˈleɪtəst/ mới nhất; term /tɝm/ từ khóa</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>I would use</code> diễn tả lựa chọn trong một tình huống giả định.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">How can a failed request leave the click stream active?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Làm sao giữ stream click hoạt động khi một request lỗi?</p></div><div class="en-field"><strong>Answer:</strong> <p>I catch the error inside each request stream. The click stream stays active, so the user can try again.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi bắt lỗi bên trong stream của mỗi request. Stream click vẫn hoạt động nên người dùng có thể thử lại.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>catch /kætʃ/ bắt lỗi; active /ˈæktɪv/ đang hoạt động</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>So</code> nối nguyên nhân với kết quả người dùng có thể thử lại.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Component sở hữu template và binding. Provider quyết định nơi tạo và chia sẻ dependency. Cùng class service có thể có nhiều instance.</li><li>Signal biểu diễn giá trị hiện tại. Observable biểu diễn thông báo theo thời gian. Subscription giữ liên kết giữa observer và lượt thực thi.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Trace theo thứ tự <code>token → injector → instance</code>. Với consumer trong view, kiểm provider gần nó trước rồi đến các injector môi trường liên quan.</li><li>Khi xử lý kết quả đến muộn, hỏi inner nào còn được subscribe. <code>switchMap</code> thay lượt đang nghe, <code>mergeMap</code> giữ đồng thời, <code>concatMap</code> xếp chờ, <code>exhaustMap</code> bỏ các input trong lúc bận.</li><li>Angular nhận tín hiệu để lên lịch đồng bộ view. Sau đó <code>OnPush</code> giúp bỏ qua nhánh sạch. Hai câu hỏi cần kiểm riêng khi log có dữ liệu nhưng UI chưa đổi.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Khai lại service có state trong component con dù cha muốn chia sẻ cùng instance.</li><li>Giữ object input cũ sau khi sửa dữ liệu lồng. Test bằng click trong con có thể che lỗi.</li><li>Bắt lỗi ở ngoài phép flatten rồi đợi nguồn sự kiện tiếp tục phát đến subscriber cũ.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Tái hiện stale response bằng cách đảo thứ tự hoàn tất của hai request. Với thao tác ghi, quyết định chính sách đồng thời dựa trên ý định nghiệp vụ.</li><li>Dùng <code>AsyncPipe</code> hoặc gắn subscription thủ công vào đúng <code>DestroyRef</code>. Kiểm số request và listener sau khi tháo view.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li><code>ElementInjector</code>, <code>EnvironmentInjector</code>, cold Observable, teardown, flattening, Zone.js, zoneless, <code>OnPush</code>, signal.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu route override token cấu hình nhưng service tiêu thụ token được tạo ở root, hãy chỉ ra nơi tạo từng instance và cấu hình mà nó nhận.</li><li>Nếu debounce đặt trước <code>switchMap</code>, phản hồi từ term cũ có thể về trong lúc chờ debounce của term mới không? UI nên hiện gì trong khoảng đó?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 3.4:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="3.4" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 3: Vue &amp; Angular</span>
+              <span data-part-progress-text="3">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="3" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">3.3 — Vuex, Vuetify và Vue Performance</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/04-backend/01-nodejs-internals.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">4.1 — Node.js Internals: V8, libuv, Event Loop</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (11)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

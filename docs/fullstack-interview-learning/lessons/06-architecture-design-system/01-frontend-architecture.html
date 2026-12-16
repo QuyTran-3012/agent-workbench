@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>6.1 Frontend Architecture: Layered và Feature-based — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="6.1" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson is-current" data-lesson-link="6.1" aria-current="page"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (11)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 6: Architecture &amp; Design System</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 6.1</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 6.1</span>
+        <span class="badge badge-p0">P0</span>
+        <span class="badge badge-neutral">Senior</span>
+        <span class="badge badge-neutral">45 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="6.1" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Frontend Architecture: Layered và Feature-based</h1>
+      <div class="lesson-summary"><p>Khi thêm một màn hình, bạn đặt logic ở đâu để kiểm soát những module bị ảnh hưởng? Bài này dùng các thay đổi về hợp đồng API và luồng nghiệp vụ để so sánh layered với feature-based. Đây là cách đi sâu vào phần kiến trúc frontend ghi trong CV, từ quyết định tổ chức code đến quy tắc import có thể kiểm tra khi review.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Vẽ được đồ thị import và chỉ ra module sở hữu mỗi quy tắc nghiệp vụ.</li><li>So sánh hai cách tổ chức dựa trên những file thường phải sửa cùng nhau.</li><li>Thiết kế được public API nhỏ cho một feature và nhận ra dependency xuyên qua phần nội bộ.</li><li>Chọn được chỗ nối hai feature và đặt hành vi cấp route đúng chỗ.</li><li>Đề xuất được một bước di chuyển có thể kiểm chứng trong codebase đang chạy.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=frontend-architecture" class="chip chip-link">Frontend Architecture</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="chip chip-link">2.3 Component Design, Communication và Custom Hooks</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-architecture"><td>architecture</td><td>/ˈɑrkəˌtɛktʃɚ/</td><td>kiến trúc</td><td>Cách phân trách nhiệm và đặt quy tắc phụ thuộc trong hệ thống</td></tr><tr id="term-layer"><td>layer</td><td>/ˈleɪɚ/</td><td>tầng</td><td>Nhóm code theo trách nhiệm kỹ thuật như trình bày hoặc truy cập dữ liệu</td></tr><tr id="term-feature"><td>feature</td><td>/ˈfitʃɚ/</td><td>tính năng</td><td>Nhóm code phục vụ một khả năng nghiệp vụ có chủ sở hữu</td></tr><tr id="term-boundary"><td>boundary</td><td>/ˈbaʊndəri/</td><td>ranh giới</td><td>Chỗ quy định điều gì caller được dùng và dữ liệu nào được đi qua</td></tr><tr id="term-dependency"><td>dependency</td><td>/dɪˈpɛndənsi/</td><td>phụ thuộc</td><td>Module cần hợp đồng hoặc giá trị do module khác cung cấp</td></tr><tr id="term-cohesion"><td>cohesion</td><td>/koʊˈhiʒən/</td><td>độ gắn kết</td><td>Mức độ những phần trong một module phục vụ cùng một mục đích</td></tr><tr id="term-coupling"><td>coupling</td><td>/ˈkʌplɪŋ/</td><td>mức ràng buộc</td><td>Mức độ một thay đổi buộc các module khác phải đổi theo</td></tr><tr id="term-entry-point"><td>entry point</td><td>/ˈɛntri ˌpɔɪnt/</td><td>điểm vào</td><td>Đường dẫn mà caller được phép dùng để tiếp cận module</td></tr><tr id="term-contract"><td>contract</td><td>/ˈkɑntrækt/</td><td>hợp đồng</td><td>Dữ liệu, hành vi và lỗi mà hai bên cam kết với nhau</td></tr><tr id="term-adapter"><td>adapter</td><td>/əˈdæptɚ/</td><td>bộ chuyển đổi</td><td>Chuyển hợp đồng của hệ thống bên ngoài sang hợp đồng phía trong</td></tr><tr id="term-transitive"><td>transitive</td><td>/ˈtrænsətɪv/</td><td>bắc cầu</td><td>Quan hệ qua một hoặc nhiều cạnh trung gian của đồ thị phụ thuộc</td></tr><tr id="term-orchestration"><td>orchestration</td><td>/ˌɔrkəˈstreɪʃən/</td><td>điều phối</td><td>Chọn thứ tự và điều kiện gọi các thao tác thuộc nhiều module</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-hai-truc-to-chuc-code-frontend">WHAT: Hai trục tổ chức code frontend</h3>
+<p>Trong frontend, kiến trúc quyết định module nào sở hữu dữ liệu và hành vi, caller được dựa vào hợp đồng nào, và dependency được phép đi theo chiều nào. Layered tổ chức theo trách nhiệm kỹ thuật. Chẳng hạn, trong một công cụ CRUD, <code>screens/</code> dùng <code>services/</code>, còn service dùng <code>data/</code> để đọc và ghi. Feature-based tổ chức theo khả năng nghiệp vụ, chẳng hạn <code>inventory/</code> và <code>procurement/</code>. Mỗi feature có thể giữ UI, logic và adapter riêng. Có thể chia tầng bên trong từng feature nếu code đủ lớn để hưởng lợi.</p>
+<h3 id="why-hop-dong-quyet-dinh-pham-vi-phai-sua">WHY: Hợp đồng quyết định phạm vi phải sửa</h3>
+<p>Giả sử API kho đổi <code>available_units</code> thành <code>available</code>. Nếu ba màn đọc thẳng payload, cả ba phải biết schema mới. Nếu một module sở hữu việc chuyển payload sang kiểu <code>StockSummary</code>, các màn có thể giữ nguyên khi hợp đồng nghiệp vụ vẫn vậy. Đổi tên thư mục chỉ giúp tìm file. Việc thu hẹp phạm vi sửa đến từ chủ sở hữu rõ ràng và một hợp đồng mà caller thực sự dùng.</p>
+<h3 id="how-dat-ranh-gioi-truoc-dat-ten-thu-muc-sau">HOW: Đặt ranh giới trước, đặt tên thư mục sau</h3>
+<p>Lấy hai việc có khả năng xảy ra, ví dụ đổi cách tính tồn khả dụng và đổi HTTP client. Xác định quy tắc nào phải đổi cùng nhau, rồi chọn chiều import. Trong một cấu trúc kết hợp, route có thể dùng public API của các feature. Feature dùng tiện ích kỹ thuật ở <code>shared/</code>. <code>shared/</code> có caller từ nhiều nơi nên giữ độc lập với route và nghiệp vụ riêng. Giao tiếp giữa hai feature có thể qua public API nếu phụ thuộc một chiều, ổn định và có lý do rõ. Nếu thứ tự gọi xuất phát từ một luồng cụ thể, đặt điều phối ở module sở hữu luồng.</p>
+<p>Public API là danh sách export và cam kết cho caller, gồm kiểu input/output, ý nghĩa dữ liệu, lỗi và side effect có thể quan sát. Entry point giúp mọi người import đúng chỗ. Bên trong feature vẫn có thể import file nội bộ trực tiếp. Với một thư mục cùng app, <code>index.ts</code> tự nó chỉ cung cấp một điểm vào. Cần kiểm tra đường import đã phân giải nếu muốn cấm deep import qua cả alias lẫn đường tương đối.</p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Chọn layered cho vài màn CRUD có cùng mô hình, cùng chính sách xử lý và thay đổi thường đi theo tầng. Một đợt đổi client hoặc quy tắc chuyển lỗi có một chỗ rõ để sửa. Chi phí tăng nếu mỗi thay đổi nghiệp vụ lại phải đi qua nhiều thư mục lớn.</li><li>Chọn feature-based khi các luồng có từ vựng, quy tắc và nhịp thay đổi khác nhau. Đặt phần thường đổi cùng nhau cạnh nhau. Chấp nhận một feature có thể chỉ cần vài file, và giữ hạ tầng dùng chung đủ nhỏ.</li><li>Với code đang chạy, chuyển từng luồng có căn cứ từ lịch sử thay đổi. Giữ entry point cũ làm cầu nối trong lúc chuyển caller. Đo số caller cần biết chi tiết nội bộ trước và sau.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Component tree mô tả UI đang được ghép thế nào. Đồ thị import mô tả dependency của mã nguồn. Quan hệ component, props và Hook xem bài 2.3.</li><li><code>import type</code> có thể loại một cạnh ở runtime JavaScript. Caller TypeScript vẫn phải biết kiểu ở module đích và có thể bị ảnh hưởng khi kiểu đổi.</li><li>Đưa file vào <code>shared/</code> chỉ có ích khi phần đó có hợp đồng phù hợp với tất cả caller. Hai tên giống nhau ở hai nghiệp vụ có thể cần phát triển riêng.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Xét màn tạo phiếu nhập cần đọc tồn kho rồi gửi đề xuất mua. Luồng chạy là phiếu nhập gọi chức năng kiểm tra tồn và gọi chức năng tạo đề xuất. Đồ thị code có thể cho thấy cả hai lời gọi xuất phát từ module điều phối, trong khi hai feature vẫn phát triển độc lập.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Module chịu trách nhiệm</th><th>Hành vi kiểm được</th></tr></thead><tbody><tr><td>1. Nối luồng</td><td>Màn phiếu nhập hoặc module workflow của màn</td><td>Import thao tác công khai của inventory và procurement</td></tr><tr><td>2. Đọc và chuyển payload</td><td>Adapter của inventory</td><td>Chuyển tên trường và đơn vị từ hợp đồng backend, từ chối dữ liệu sai theo hợp đồng đã chọn</td></tr><tr><td>3. Trả tồn khả dụng</td><td>Inventory</td><td>Entry point trả kiểu <code>StockSummary</code> tính theo đơn vị sản phẩm</td></tr><tr><td>4. Quyết định tiếp</td><td>Workflow phiếu nhập</td><td>Dùng tồn khả dụng để quyết định có gửi đề xuất, giữ quy tắc riêng của luồng ở đây</td></tr><tr><td>5. Gửi đề xuất</td><td>Procurement</td><td>Nhận input công khai rồi chuyển sang request của mình</td></tr></tbody></table></div>
+<p>Để kiểm chiều phụ thuộc, bắt đầu ở một câu <code>import</code> hoặc một re-export. Dùng resolver đúng với cấu hình dự án để tìm file thật, sau đó phân loại cạnh theo module sở hữu hai đầu. Cạnh từ route tới entry point hợp lệ khác với cạnh route tới file nội bộ. Kiểm cả re-export và các đường có thể bắc cầu qua <code>shared/</code>. Test hành vi public API và kiểm đồ thị giải hai câu hỏi khác nhau. Test hành vi bắt trường hợp dữ liệu chuyển sai, còn kiểm đồ thị bắt caller vừa mở một đường đi vào phần nội bộ.</p>
+<p>Trong một số thiết kế, use case khai báo hợp đồng đọc dữ liệu theo nhu cầu của nó. Adapter triển khai kiểu hợp đồng ấy và nơi khởi tạo truyền adapter vào. Khi chạy, use case gọi adapter. Khi đọc mã nguồn, hợp đồng nằm phía use case và adapter có thể import kiểu đó. Chiều lời gọi lúc chạy và chiều phụ thuộc mã nguồn vì vậy có thể khác nhau. Đặt thêm interface khi có lý do cụ thể như cô lập I/O để kiểm thử hoặc hỗ trợ hai adapter có cùng hợp đồng.</p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Một hộp trong sơ đồ đại diện cho một nhóm file. JavaScript và TypeScript không quy định thư mục tên <code>features</code> phải có ranh giới riêng. Entry point là quy ước trong cùng app, còn package có thể công bố subpath qua trường <code>exports</code> nếu công cụ phân giải hỗ trợ. Với đường dẫn nội bộ, bộ kiểm import trong CI cần hiểu alias của dự án. <code>import type</code> bị xóa khi phát JS, nhưng vẫn có ý nghĩa với type checker. Cơ chế đóng gói nhiều package xem bài 6.4. <a href="https://www.typescriptlang.org/docs/handbook/modules/reference.html" target="_blank" rel="noopener noreferrer">TypeScript Modules Reference</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-graph" data-diagram="graph"><figcaption class="diagram-title">Chiều import trong luồng phiếu nhập</figcaption><div class="diagram-scroll"><svg role="img" aria-labelledby="diag-title-graph-15" viewBox="0 0 410 590" width="410" height="590" class="diagram-svg diagram-graph"><title id="diag-title-graph-15">Chiều import trong luồng phiếu nhập</title><defs><marker id="graph-arrow-15" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="diag-arrowhead"/></marker></defs><path d="M 205 60 C 205 95, 205 95, 205 130" fill="none" class="diag-edge" marker-end="url(#graph-arrow-15)"/><g class="graph-edge-label"><rect x="140" y="84.5" width="130" height="21" rx="4" class="diag-label-bg"/><text x="205" y="98.5" text-anchor="middle" class="diag-edge-text"><tspan x="205" dy="0">gọi luồng của màn</tspan></text></g><path d="M 195 192 C 195 231.5, 123 231.5, 123 271" fill="none" class="diag-edge" marker-end="url(#graph-arrow-15)"/><g class="graph-edge-label"><rect x="96" y="221" width="126" height="21" rx="4" class="diag-label-bg"/><text x="159" y="235" text-anchor="middle" class="diag-edge-text"><tspan x="159" dy="0">hỏi tồn khả dụng</tspan></text></g><path d="M 215 192 C 215 227, 303 227, 303 262" fill="none" class="diag-edge" marker-end="url(#graph-arrow-15)"/><g class="graph-edge-label"><rect x="201" y="129" width="116" height="36" rx="4" class="diag-label-bg"/><text x="259" y="143" text-anchor="middle" class="diag-edge-text"><tspan x="259" dy="0">gửi đề xuất khi</tspan><tspan x="259" dy="15">thiếu</tspan></text></g><path d="M 123 315 C 123 354.5, 110.5 354.5, 110.5 394" fill="none" class="diag-edge" marker-end="url(#graph-arrow-15)"/><g class="graph-edge-label"><rect x="40.75" y="344" width="152" height="21" rx="4" class="diag-label-bg"/><text x="116.75" y="358" text-anchor="middle" class="diag-edge-text"><tspan x="116.75" dy="0">chuyển dữ liệu nguồn</tspan></text></g><path d="M 303 324 C 303 359, 295.5 359, 295.5 394" fill="none" class="diag-edge" marker-end="url(#graph-arrow-15)"/><g class="graph-edge-label"><rect x="254.25" y="348.5" width="90" height="21" rx="4" class="diag-label-bg"/><text x="299.25" y="362.5" text-anchor="middle" class="diag-edge-text"><tspan x="299.25" dy="0">gửi yêu cầu</tspan></text></g><path d="M 110.5 438 C 110.5 473, 195 473, 195 508" fill="none" class="diag-edge" marker-end="url(#graph-arrow-15)"/><g class="graph-edge-label"><rect x="107.75" y="462.5" width="90" height="21" rx="4" class="diag-label-bg"/><text x="152.75" y="476.5" text-anchor="middle" class="diag-edge-text"><tspan x="152.75" dy="0">gửi request</tspan></text></g><path d="M 295.5 438 C 295.5 473, 215 473, 215 508" fill="none" class="diag-edge" marker-end="url(#graph-arrow-15)"/><g class="graph-edge-label"><rect x="210.25" y="462.5" width="90" height="21" rx="4" class="diag-label-bg"/><text x="255.25" y="476.5" text-anchor="middle" class="diag-edge-text"><tspan x="255.25" dy="0">gửi request</tspan></text></g><g class="graph-node"><rect x="128" y="20" width="154" height="40" rx="8" class="diag-node-box"/><text x="205" y="45" text-anchor="middle" class="diag-node-text"><tspan x="205" dy="0">Route phiếu nhập</tspan></text></g><g class="graph-node"><rect x="137.5" y="134" width="135" height="58" rx="8" class="diag-node-box"/><text x="205" y="159" text-anchor="middle" class="diag-node-text"><tspan x="205" dy="0">Workflow phiếu</tspan><tspan x="205" dy="18">nhập</tspan></text></g><g class="graph-node"><rect x="41" y="275" width="164" height="40" rx="8" class="diag-node-box"/><text x="123" y="300" text-anchor="middle" class="diag-node-text"><tspan x="123" dy="0">Public API tồn kho</tspan></text></g><g class="graph-node"><rect x="237" y="266" width="132" height="58" rx="8" class="diag-node-box"/><text x="303" y="291" text-anchor="middle" class="diag-node-text"><tspan x="303" dy="0">Public API mua</tspan><tspan x="303" dy="18">hàng</tspan></text></g><g class="graph-node"><rect x="36" y="398" width="149" height="40" rx="8" class="diag-node-box"/><text x="110.5" y="423" text-anchor="middle" class="diag-node-text"><tspan x="110.5" dy="0">Adapter tồn kho</tspan></text></g><g class="graph-node"><rect x="217" y="398" width="157" height="40" rx="8" class="diag-node-box"/><text x="295.5" y="423" text-anchor="middle" class="diag-node-text"><tspan x="295.5" dy="0">Adapter mua hàng</tspan></text></g><g class="graph-node"><rect x="129" y="512" width="152" height="58" rx="8" class="diag-node-box"/><text x="205" y="537" text-anchor="middle" class="diag-node-text"><tspan x="205" dy="0">HTTP client dùng</tspan><tspan x="205" dy="18">chung</tspan></text></g></svg></div></figure>
+<p>Mỗi mũi tên đi từ bên import đến module mà nó sử dụng. Khi chạy, kết quả đi ngược về phía caller. Khi thêm một route kiểm kho, bắt đầu từ API tồn kho và chỉ nối thêm workflow nếu route mới thực sự điều phối nhiều thao tác. Khi backend đổi cách biểu diễn số lượng, theo cạnh tới adapter để xác định nơi cần đổi và chạy lại test của entry point.</p>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-layered-cho-cong-cu-crud-dung-mot-cach-anh-xa-du-lieu">Ví dụ 1: Layered cho công cụ CRUD dùng một cách ánh xạ dữ liệu</h3>
+<p>Hai màn hình đọc cùng một tài nguyên. Block gom các tầng vào một file để chạy thử. Tên hàm chỉ ra trách nhiệm có thể tách thành file khi tích hợp.</p>
+<div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">type</span> <span class="tk-type">TagRow</span> = { tag_id: <span class="tk-type">string</span>; display_name: <span class="tk-type">string</span> };
+<span class="tk-kw">type</span> <span class="tk-type">ReadTags</span> = () =&gt; <span class="tk-type">Promise</span>&lt;<span class="tk-type">TagRow</span>[]&gt;;
+
+<span class="tk-kw">function</span> <span class="tk-fn">makeTagService</span>(readTags: <span class="tk-type">ReadTags</span>) {
+  <span class="tk-kw">return</span> <span class="tk-kw">async</span> () =&gt; {
+    <span class="tk-kw">const</span> rows = <span class="tk-kw">await</span> <span class="tk-fn">readTags</span>();
+    <span class="tk-kw">return</span> rows.<span class="tk-fn">map</span>(row =&gt; ({ id: row.tag_id, label: row.display_name }));
+  };
+}
+
+<span class="tk-kw">const</span> listTags = <span class="tk-fn">makeTagService</span>(<span class="tk-kw">async</span> () =&gt; [
+  { tag_id: <span class="tk-str">&quot;t1&quot;</span>, display_name: <span class="tk-str">&quot;Fragile&quot;</span> },
+]);
+<span class="tk-kw">const</span> tags = <span class="tk-kw">await</span> <span class="tk-fn">listTags</span>();
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;table:&quot;</span>, tags.<span class="tk-fn">map</span>(tag =&gt; tag.label).<span class="tk-fn">join</span>(<span class="tk-str">&quot;, &quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;picker:&quot;</span>, tags.<span class="tk-fn">map</span>(tag =&gt; tag.id + <span class="tk-str">&quot;=&quot;</span> + tag.label).<span class="tk-fn">join</span>(<span class="tk-str">&quot;, &quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">table: Fragile
+picker: t1=Fragile</code></pre></div>
+<p>Adapter giả trả dữ liệu nguồn. Service ánh xạ một lần trong ví dụ, rồi hai caller dùng cùng hợp đồng <code>id</code> và <code>label</code>. Nếu hai màn gọi service riêng, chúng dùng chung cách ánh xạ, còn số lần đọc dữ liệu tùy cách caller tổ chức.</p>
+<p><strong>Lỗi thường gặp</strong> Cho picker đọc thẳng <code>tag_id</code> để tiết kiệm một lần sửa file. Khi backend đổi tên field, màn đó vẫn phải cập nhật.</p>
+<p><strong>Ứng dụng production</strong> Với vài màn cùng dùng tài nguyên và cùng semantics, một service theo tài nguyên giữ việc mapping ở đúng một nơi.</p>
+<h3 id="vi-du-2-chon-nhung-export-caller-duoc-dung">Ví dụ 2: Chọn những export caller được dùng</h3>
+<p>Lưu hai file theo đường dẫn ở đầu từng block, với <code>preview.mjs</code> nằm cạnh thư mục <code>inventory</code>. Chạy <code>node preview.mjs</code> từ thư mục chứa file đó.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-cmt">// inventory/index.mjs</span>
+<span class="tk-kw">function</span> <span class="tk-fn">countUnits</span>(packs, unitsPerPack) {
+  <span class="tk-kw">return</span> packs * unitsPerPack;
+}
+
+<span class="tk-kw">export</span> <span class="tk-kw">function</span> <span class="tk-fn">describeStock</span>(entry) {
+  <span class="tk-kw">return</span> { sku: entry.sku, availableUnits: <span class="tk-fn">countUnits</span>(entry.packs, <span class="tk-num">12</span>) };
+}</code></pre></div>
+<div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-cmt">// preview.mjs</span>
+<span class="tk-kw">import</span> { describeStock } <span class="tk-kw">from</span> <span class="tk-str">&quot;./inventory/index.mjs&quot;</span>;
+
+<span class="tk-kw">const</span> stock = <span class="tk-fn">describeStock</span>({ sku: <span class="tk-str">&quot;BX&quot;</span>, packs: <span class="tk-num">3</span> });
+console.<span class="tk-fn">log</span>(stock.sku, stock.availableUnits);</code></pre></div>
+<p>Kết quả là <code>BX 36</code>. Caller dùng thao tác nghiệp vụ. <code>countUnits</code> nằm trong cùng module và không có tên export. Nếu chuyển nó ra một file để hai phần bên trong inventory dùng chung, có thể export ở file đó rồi giữ nó ngoài API công khai. Lúc ấy quy tắc import cấp thư mục mới quyết định caller khác có được vào file phụ hay không.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng <code>export *</code> cho mọi file trong thư mục. Một helper đang thử nghiệm có thể trở thành API mà caller tưởng được cam kết.</p>
+<p><strong>Ứng dụng production</strong> Khi review thay đổi, so danh sách export và các invariant của kiểu trả về, như số lượng luôn tính theo sản phẩm lẻ.</p>
+<h3 id="vi-du-3-dat-luong-lien-tinh-nang-o-caller-so-huu-quyet-dinh">Ví dụ 3: Đặt luồng liên tính năng ở caller sở hữu quyết định</h3>
+<p>Màn phiếu nhập chỉ tạo đề xuất cho phần thiếu. Hai hàm bên ngoài được truyền vào để thử thứ tự gọi mà không cần server.</p>
+<div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">type</span> <span class="tk-type">ReadAvailable</span> = (sku: <span class="tk-type">string</span>) =&gt; <span class="tk-type">Promise</span>&lt;<span class="tk-type">number</span>&gt;;
+<span class="tk-kw">type</span> <span class="tk-type">SuggestPurchase</span> = (sku: <span class="tk-type">string</span>, units: <span class="tk-type">number</span>) =&gt; <span class="tk-type">Promise</span>&lt;<span class="tk-kw">void</span>&gt;;
+
+<span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">planReceipt</span>(
+  sku: <span class="tk-type">string</span>,
+  requested: <span class="tk-type">number</span>,
+  readAvailable: <span class="tk-type">ReadAvailable</span>,
+  suggest: <span class="tk-type">SuggestPurchase</span>,
+) {
+  <span class="tk-kw">const</span> missing = requested - <span class="tk-kw">await</span> <span class="tk-fn">readAvailable</span>(sku);
+  <span class="tk-kw">if</span> (missing &gt; <span class="tk-num">0</span>) <span class="tk-kw">await</span> <span class="tk-fn">suggest</span>(sku, missing);
+  <span class="tk-kw">return</span> <span class="tk-type">Math</span>.<span class="tk-fn">max</span>(<span class="tk-num">0</span>, missing);
+}
+
+<span class="tk-kw">const</span> suggest: <span class="tk-type">SuggestPurchase</span> = <span class="tk-kw">async</span> (sku, units) =&gt; {
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;suggest:&quot;</span>, sku, units);
+};
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;shortage:&quot;</span>, <span class="tk-kw">await</span> <span class="tk-fn">planReceipt</span>(<span class="tk-str">&quot;A7&quot;</span>, <span class="tk-num">8</span>, <span class="tk-kw">async</span> () =&gt; <span class="tk-num">5</span>, suggest));
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;shortage:&quot;</span>, <span class="tk-kw">await</span> <span class="tk-fn">planReceipt</span>(<span class="tk-str">&quot;A7&quot;</span>, <span class="tk-num">8</span>, <span class="tk-kw">async</span> () =&gt; <span class="tk-num">10</span>, suggest));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">suggest: A7 3
+shortage: 3
+shortage: 0</code></pre></div>
+<p>Workflow đợi kết quả tồn, tính phần thiếu rồi mới gọi thao tác ghi. Trong app, route gắn hai thao tác công khai vào workflow. Một tính năng chỉ đọc tồn có thể dùng API inventory độc lập. Nếu đề xuất cần tính nhất quán với tồn kho tại thời điểm ghi, backend phải kiểm lại điều kiện. Quy trình UI này chỉ dùng giá trị đã đọc.</p>
+<p><strong>Lỗi thường gặp</strong> Cho hàm đọc tồn tự gọi thao tác mua khi số lượng thấp. Mọi caller chỉ muốn xem tồn cũng bị kéo vào hành vi ghi.</p>
+<p><strong>Ứng dụng production</strong> Kiểm thử tồn đủ, tồn thiếu và backend từ chối ghi ngay tại workflow. Mỗi feature giữ test riêng cho hợp đồng đọc hoặc ghi.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cách tổ chức</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Layered toàn app</td><td>Một đường đi rõ qua các trách nhiệm kỹ thuật, dễ tìm quy tắc chung</td><td>Một thay đổi nghiệp vụ lớn có thể rải qua nhiều thư mục</td><td>Công cụ nội bộ có vài màn CRUD trên cùng dữ liệu và vòng đời</td></tr><tr><td>Feature-based</td><td>Các file thường đổi cùng nhau nằm gần nhau, dễ gán quyền sở hữu</td><td>Cần quyết định chỗ nối luồng và chặn import nội bộ. Các feature có thể lặp lại phần hạ tầng</td><td>Các nghiệp vụ thay đổi độc lập hoặc có nhiều nhóm phụ trách</td></tr><tr><td>Feature chứa tầng nhỏ</td><td>Giữ ranh giới nghiệp vụ và vẫn tách được I/O với quy tắc trong một feature</td><td>Tạo đủ thư mục cho mọi feature nhỏ làm việc điều hướng tốn công</td><td>Feature lớn có nhiều adapter hoặc bước xử lý đáng kiểm độc lập</td></tr><tr><td>Module dùng chung theo trách nhiệm hạ tầng</td><td>Giảm việc lặp lại logic HTTP hoặc xử lý format ổn định</td><td>Chính sách đặt nhầm trong đó lan đến tất cả caller</td><td>Nhiều luồng có cùng hợp đồng kỹ thuật và nhu cầu thay đổi cùng nhau</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (11)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Kiến trúc frontend là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">frontend-architecture</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Đó là cách tôi chia trách nhiệm trong ứng dụng và quyết định phần nào được dựa vào phần nào. Ví dụ, khi backend đổi payload, tôi muốn biết ngay ai sở hữu việc chuyển dữ liệu và màn hình nào có thể giữ nguyên.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Cần mô tả ownership, hợp đồng và quy tắc dependency. Ví dụ màn hình đọc kiểu nghiệp vụ, adapter chịu trách nhiệm chuyển schema của API, workflow phối hợp nhiều thao tác. <strong>Bẫy follow-up.</strong> Đổi tên thư mục sang <code>features</code> vẫn để nguyên coupling nếu caller tiếp tục đọc DTO bên trong.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Layered architecture là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">frontend-architecture</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Layered chia code theo trách nhiệm kỹ thuật. Tôi có thể đi từ màn hình xuống service, rồi tới phần đọc ghi dữ liệu. Khi sửa một chính sách áp dụng cho toàn bộ lớp dữ liệu, tôi biết phải bắt đầu ở tầng nào.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Kiến trúc có thể yêu cầu mỗi tầng chỉ đi qua tầng ngay bên dưới hoặc cho phép bỏ qua một số tầng tùy quy ước. Điều đáng kiểm là trách nhiệm và chiều import thực tế. <strong>Bẫy follow-up.</strong> Chèn một service chỉ chuyển tiếp nguyên đối số và kết quả làm tăng số bước phải đọc nếu nó chưa giữ hợp đồng hay quy tắc nào.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Feature-based architecture là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">frontend-architecture</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi nhóm theo khả năng nghiệp vụ như tồn kho hoặc mua hàng. Code hỗ trợ khả năng đó nằm cùng chỗ và feature công bố những thao tác bên ngoài được dùng. Khi quy tắc tồn kho đổi, tôi có một vùng rõ để bắt đầu sửa.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Feature có thể chứa nhiều màn hình hoặc cung cấp một thao tác không có UI. Một route có thể ghép nhiều feature. <strong>Bẫy follow-up.</strong> Nếu tách feature theo từng màn nhưng mọi màn gọi chung một quy trình theo cách khác nhau, ranh giới đó có thể làm một thay đổi phải chạm nhiều nơi.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Khi nào chọn layered thay vì feature-based?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">frontend-architecture</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu tôi có vài màn cùng quản lý một kiểu dữ liệu, dùng cùng quy tắc, tôi bắt đầu với layered. Khi các luồng có quy tắc riêng và thường thay đổi độc lập, tôi nhóm theo feature để những file cần sửa cùng nhau nằm gần nhau.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Hãy so hai thay đổi gần nhất và một thay đổi sắp tới. Nếu phần khác biệt chỉ là cách trình bày cùng tài nguyên, một service và một adapter chung giảm việc phải đồng bộ nhiều bản. <strong>Bẫy follow-up.</strong> Feature-based vẫn có thể dùng cùng HTTP client. Tái sử dụng hạ tầng không tự quyết định cấu trúc nghiệp vụ.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Public API của một feature gồm những gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">frontend-architecture</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi công bố những thao tác và kiểu mà caller cần dùng. Với tồn kho, tôi ghi rõ số lượng tính theo đơn vị gì, khi không thấy mã hàng thì trả gì, và thao tác nào sẽ ghi dữ liệu. Nhờ vậy caller biết phần nào có thể dựa vào khi feature thay đổi bên trong.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Entry point liệt kê export có chủ đích. Hợp đồng còn bao gồm invariant, lỗi và side effect, kể cả khi signature giữ nguyên. Test public API với fixture đầu vào thật sự quan trọng. <strong>Bẫy follow-up.</strong> <code>index.ts</code> không chặn được đường import tương đối đi thẳng tới file nội bộ.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Có nên cho hai feature import lẫn nhau không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">frontend-architecture</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu mua hàng cần hỏi tồn, tôi xem nó có thể dùng một thao tác công khai một chiều hay không. Nếu mỗi bên lại phải gọi ngược bên kia chỉ vì cùng tham gia một luồng, tôi tìm module sở hữu luồng đó và để nó điều phối.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Đầu tiên xác định hợp đồng nào là dependency nghiệp vụ thật. Nếu thứ tự gọi thuộc route, đặt ở route hoặc workflow của route. Nếu hai bên cùng cần một khái niệm, chỉ tách contract chung sau khi xác nhận chung semantics. <strong>Bẫy follow-up.</strong> Dùng event có thể bỏ import trực tiếp, nhưng vẫn còn phụ thuộc vào schema, thời điểm và quy tắc xử lý event.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Vì sao import type vẫn có thể vi phạm ranh giới?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">frontend-architecture</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nó biến mất khỏi JavaScript khi phát mã, nhưng TypeScript vẫn cần kiểu đó để kiểm tra caller. Nếu tôi import DTO nội bộ, một lần đổi field ở feature kia vẫn có thể buộc màn này phải sửa. Tôi dùng kiểu do API công khai sở hữu.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Phân riêng đồ thị type và đồ thị dependency runtime. Cạnh type không khiến module đích được nạp qua câu import đó. Nó vẫn là coupling mã nguồn. <strong>Bẫy follow-up.</strong> Đưa cùng kiểu sang <code>shared</code> mà giữ nguyên schema nội bộ chỉ chuyển nơi caller phụ thuộc.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Nên đặt việc chuyển đơn vị của một endpoint ở đâu?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">frontend-architecture</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi chuyển ở ranh giới tiếp nhận dữ liệu nếu đó là đơn vị trên wire. Ví dụ API trả số kiện, adapter đổi sang số món trước khi công bố tồn khả dụng. Màn hình đọc số món và chỉ chịu trách nhiệm hiển thị nó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu tỷ lệ kiện phụ thuộc vào mã hàng, adapter hoặc tầng nghiệp vụ cần nhận đúng tỷ lệ từ nguồn có thẩm quyền. Định kiểu và kiểm fixture có cả tỷ lệ khác nhau. <strong>Bẫy follow-up.</strong> Làm tròn để hiển thị là quyết định riêng của UI. Làm tròn trước khi tính nghiệp vụ có thể thay kết quả.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Làm sao ngăn deep import khi dự án dùng alias?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">frontend-architecture</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi đặt entry point cho từng feature rồi dùng rule hiểu được cả alias và đường dẫn tương đối. Tôi muốn hai cách viết trỏ tới cùng file đều bị xử lý như nhau. CI chạy rule đó để tránh phụ thuộc vào việc người review có nhìn ra hay không.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Kiểm rule bằng một import hợp lệ và hai import sai trỏ tới cùng file qua hai dạng đường dẫn. Xét cả re-export hợp lệ về cú pháp nhưng bắc cầu ra phần nội bộ. <strong>Bẫy follow-up.</strong> Resolver dùng trong CI cần khớp với app. Kiểm alias bằng mẫu chuỗi chỉ bao phủ các cách viết đã liệt kê.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Bắt đầu chuyển một frontend layered đang chạy như thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">frontend-architecture</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi chọn một luồng có quy tắc riêng và bị sửa rải rác nhiều lần. Tôi giữ hành vi bằng test ở điểm vào, gom code của luồng đó, rồi chuyển từng caller sang API mới. Khi hết caller của đường cũ thì dọn cầu nối.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>So đồ thị import trước và sau, nhất là phụ thuộc của module dùng chung. Giữ cảnh báo hoặc quy tắc hạn chế caller mới dùng đường cũ nếu quá trình chuyển kéo dài. <strong>Bẫy follow-up.</strong> Chuyển file mà kéo route vào adapter có thể làm đường dẫn đẹp hơn và đồ thị khó kiểm soát hơn.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q11" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q11</span>
+            <span class="qa-title">Bạn đã làm phần kiến trúc frontend nào ở Smart Exchange?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Smart Exchange</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">frontend-architecture</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Ở Smart Exchange, tôi thiết lập cấu trúc frontend ban đầu và tham gia các quyết định về kỹ thuật và thư viện. Tôi cũng phát triển phần Vue 3 và TypeScript, trong đó có dashboard amCharts và chức năng lưu thiết lập theo cặp tiền.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>CV xác nhận việc thiết lập cấu trúc và quyết định kỹ thuật. Chuẩn bị thêm từ trải nghiệm thật tên các module đã tham gia, một dependency từng cân nhắc và lý do chọn. <strong>Bẫy follow-up.</strong> Khi được hỏi về layered hay feature-based, nêu cấu trúc thực tế mình nhớ được và phân biệt với cách đề xuất cho tình huống giả định.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Màn kiểm kê đọc nhầm số kiện thành số sản phẩm</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">frontend-architecture</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Inventory lưu tồn theo kiện. Màn kiểm kê cần hiện số sản phẩm và dùng trực tiếp một helper đọc số kiện khi thêm chế độ preview.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Cùng mã hàng, preview hiện <code>3 units</code>, còn báo cáo tồn hiện <code>36 units</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Caller import file nội bộ <code>storage.mjs</code>. Helper ở đó trả số kiện. API công khai đã đổi sang số sản phẩm, nhưng cả hai giá trị đều là number nên chỗ dùng sai vẫn chạy.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Tạo hai file fixture dưới đây và lưu Code Before thành <code>preview.mjs</code> cạnh thư mục <code>inventory</code>. Chạy <code>node preview.mjs</code>, rồi thay nội dung preview bằng Code After và chạy lại.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-cmt">// inventory/storage.mjs</span>
+<span class="tk-kw">export</span> <span class="tk-kw">function</span> <span class="tk-fn">quantity</span>(sku) {
+  <span class="tk-kw">if</span> (sku !== <span class="tk-str">&quot;BX&quot;</span>) <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;Unknown SKU&quot;</span>);
+  <span class="tk-kw">return</span> <span class="tk-num">3</span>;
+}</code></pre></div>
+<div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-cmt">// inventory/index.mjs</span>
+<span class="tk-kw">import</span> { quantity <span class="tk-kw">as</span> readPacks } <span class="tk-kw">from</span> <span class="tk-str">&quot;./storage.mjs&quot;</span>;
+
+<span class="tk-kw">export</span> <span class="tk-kw">function</span> <span class="tk-fn">quantity</span>(sku) {
+  <span class="tk-kw">return</span> <span class="tk-fn">readPacks</span>(sku) * <span class="tk-num">12</span>;
+}</code></pre></div></div>
+<div class="case-field"><h4>Debugging</h4><p>Đi từ dòng in nhãn đến định nghĩa <code>quantity</code> mà màn thực sự gọi. Kiểm tên đơn vị và so giá trị tại đầu ra của <code>inventory/index.mjs</code>.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Go to Definition và Node.js chạy fixture. Dùng rule kiểm import đã phân giải để phát hiện đường vào storage từ ngoài inventory.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đổi sang entry point công khai. Hợp đồng của <code>quantity</code> tại đó là số sản phẩm lẻ.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { quantity } <span class="tk-kw">from</span> <span class="tk-str">&quot;./inventory/storage.mjs&quot;</span>;
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">quantity</span>(<span class="tk-str">&quot;BX&quot;</span>) + <span class="tk-str">&quot; units&quot;</span>);</code></pre></div>
+<p>Kết quả là <code>3 units</code>.</p></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { quantity } <span class="tk-kw">from</span> <span class="tk-str">&quot;./inventory/index.mjs&quot;</span>;
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">quantity</span>(<span class="tk-str">&quot;BX&quot;</span>) + <span class="tk-str">&quot; units&quot;</span>);</code></pre></div>
+<p>Kết quả là <code>36 units</code>.</p></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Dùng entry point giữ một nơi định nghĩa số lượng công khai. Nếu sau này bên ngoài thực sự cần số kiện, nên thêm thao tác có tên rõ đơn vị để caller chọn có chủ đích.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm public API với mã có hơn một sản phẩm mỗi kiện. Chặn import storage từ ngoài inventory, kể cả qua alias.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ lần theo import trước vì cả hai con số đều hợp lệ về kiểu. Preview đang đọc số kiện qua helper nội bộ. Đổi sang API công khai trả số sản phẩm sửa đúng chỗ sai, rồi tôi sẽ thêm rule để bắt lại đường import đó.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Widget tùy chọn làm gián đoạn route công khai</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">architecture</span>
+              
+              <span class="chip chip-sm">frontend-architecture</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Trang công khai hiển thị thêm mục ưa thích cho người đã đăng nhập. Caller lắp widget bằng cùng helper dùng cho route bắt buộc đăng nhập.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Khách mở trang công khai bị chuyển sang đăng nhập khi endpoint mục ưa thích trả <code>401</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Điểm nối ở route công khai gắn handler của route bảo vệ vào lỗi của request tùy chọn. Transport báo status đúng. Chính sách xử lý <code>401</code> được chọn sai tại call site.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai block với Node.js. Giá trị <code>401</code> mô phỏng cùng một phản hồi trong cả hai đường. Route bảo vệ vẫn phải in yêu cầu đăng nhập sau khi sửa widget.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đối chiếu Network và call stack của handler điều hướng. Xem request thuộc route nào và caller nào gắn callback vào nhánh <code>401</code>.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Network trong DevTools, breakpoint ở handler điều hướng và log tại caller trong fixture.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Gắn hành vi ẩn widget ở route công khai, giữ chính sách đăng nhập ở route mà toàn bộ nội dung cần phiên.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">handleResponse</span>(status, onUnauthorized) {
+  <span class="tk-kw">if</span> (status === <span class="tk-num">401</span>) <span class="tk-fn">onUnauthorized</span>();
+}
+
+<span class="tk-kw">const</span> requireLogin = () =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;open login&quot;</span>);
+<span class="tk-kw">const</span> hideFavorites = () =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;hide favorites&quot;</span>);
+
+<span class="tk-fn">handleResponse</span>(<span class="tk-num">401</span>, requireLogin); <span class="tk-cmt">// public page widget</span>
+<span class="tk-fn">handleResponse</span>(<span class="tk-num">401</span>, requireLogin); <span class="tk-cmt">// protected page</span></code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">open login
+open login</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">handleResponse</span>(status, onUnauthorized) {
+  <span class="tk-kw">if</span> (status === <span class="tk-num">401</span>) <span class="tk-fn">onUnauthorized</span>();
+}
+
+<span class="tk-kw">const</span> requireLogin = () =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;open login&quot;</span>);
+<span class="tk-kw">const</span> hideFavorites = () =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;hide favorites&quot;</span>);
+
+<span class="tk-fn">handleResponse</span>(<span class="tk-num">401</span>, hideFavorites); <span class="tk-cmt">// public page widget</span>
+<span class="tk-fn">handleResponse</span>(<span class="tk-num">401</span>, requireLogin); <span class="tk-cmt">// protected page</span></code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">hide favorites
+open login</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Đặt chính sách ở điểm nối giúp từng route quyết định đúng. Nếu nhóm route bảo vệ đông, có thể cấu hình một wrapper riêng cho cả nhóm để bớt lặp, trong khi vẫn kiểm được widget tùy chọn.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test trang công khai bằng phiên khách và test route bảo vệ trên cùng fixture <code>401</code>. Hai đường cần hai kết quả quan sát khác nhau.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem request nào dẫn tới redirect. Nếu đó là mục tùy chọn, tôi kiểm tra handler mà route truyền vào. Ở đây route công khai dùng nhầm handler của trang bảo vệ, nên tôi đổi đúng callback rồi chạy lại cả hai đường.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Module shared kéo theo feature mà app thứ hai không có</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">architecture</span>
+              
+              <span class="chip chip-sm">frontend-architecture</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Hai frontend dùng chung module định dạng dữ liệu. Một người thêm import từ module đó vào API công khai của inventory. CI đã có quy tắc chặn route import phần nội bộ của feature.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>CI vẫn cho phép cạnh import mới. Khi frontend thứ hai dùng module định dạng mà không có inventory trong nguồn của app, build báo không phân giải được module.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Rule chỉ kiểm file đích có phải nội bộ hay entry point. Nó thiếu kiểm tra chiều phụ thuộc. Một entry point hợp lệ cho route vẫn là dependency sai từ <code>shared/</code> lên feature.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai block để thử bốn cặp đường dẫn đã được resolver phân giải, viết tương đối từ gốc <code>src/</code>. Fixture giữ file nội bộ dưới <code>internal/</code>. So cạnh shared tới inventory, cạnh route tới public API, cạnh route tới file nội bộ và cạnh hợp lệ từ inventory xuống shared.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Lần từ import lỗi ngược về file đầu tiên trong shared. Khi xem log của rule, kiểm cả loại module ở đầu đi và đầu đến. File đích là public chỉ trả lời được một trong hai điều kiện.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Log đồ thị import, resolver của dự án và unit test của rule. Fixture dưới đây mô hình hóa phần quyết định sau bước phân giải.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Thêm điều kiện về chiều phụ thuộc. Ở app thật, dời phần định dạng riêng của inventory vào feature đó và để caller chọn nó. Giữ module shared độc lập.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">allowed</span>(<span class="tk-kw">from</span>, to) {
+  <span class="tk-kw">const</span> targetIsPrivate = /^features\/[^/]+\/internal\<span class="tk-cmt">//.test(to);</span>
+  <span class="tk-kw">const</span> ownsTarget = <span class="tk-kw">from</span>.<span class="tk-fn">split</span>(<span class="tk-str">&quot;/&quot;</span>).<span class="tk-fn">slice</span>(<span class="tk-num">0</span>, <span class="tk-num">2</span>).<span class="tk-fn">join</span>(<span class="tk-str">&quot;/&quot;</span>) ===
+    to.<span class="tk-fn">split</span>(<span class="tk-str">&quot;/&quot;</span>).<span class="tk-fn">slice</span>(<span class="tk-num">0</span>, <span class="tk-num">2</span>).<span class="tk-fn">join</span>(<span class="tk-str">&quot;/&quot;</span>);
+  <span class="tk-kw">return</span> !targetIsPrivate || ownsTarget;
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">allowed</span>(<span class="tk-str">&quot;shared/format.js&quot;</span>, <span class="tk-str">&quot;features/inventory/index.js&quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">allowed</span>(<span class="tk-str">&quot;routes/report.js&quot;</span>, <span class="tk-str">&quot;features/inventory/index.js&quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">allowed</span>(<span class="tk-str">&quot;routes/report.js&quot;</span>, <span class="tk-str">&quot;features/inventory/internal/dto.js&quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">allowed</span>(<span class="tk-str">&quot;features/inventory/index.js&quot;</span>, <span class="tk-str">&quot;shared/format.js&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true
+true
+false
+true</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">allowed</span>(<span class="tk-kw">from</span>, to) {
+  <span class="tk-kw">const</span> targetIsPrivate = /^features\/[^/]+\/internal\<span class="tk-cmt">//.test(to);</span>
+  <span class="tk-kw">const</span> ownsTarget = <span class="tk-kw">from</span>.<span class="tk-fn">split</span>(<span class="tk-str">&quot;/&quot;</span>).<span class="tk-fn">slice</span>(<span class="tk-num">0</span>, <span class="tk-num">2</span>).<span class="tk-fn">join</span>(<span class="tk-str">&quot;/&quot;</span>) ===
+    to.<span class="tk-fn">split</span>(<span class="tk-str">&quot;/&quot;</span>).<span class="tk-fn">slice</span>(<span class="tk-num">0</span>, <span class="tk-num">2</span>).<span class="tk-fn">join</span>(<span class="tk-str">&quot;/&quot;</span>);
+  <span class="tk-kw">if</span> (<span class="tk-kw">from</span>.<span class="tk-fn">startsWith</span>(<span class="tk-str">&quot;shared/&quot;</span>) &amp;&amp; to.<span class="tk-fn">startsWith</span>(<span class="tk-str">&quot;features/&quot;</span>)) <span class="tk-kw">return</span> <span class="tk-kw">false</span>;
+  <span class="tk-kw">return</span> !targetIsPrivate || ownsTarget;
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">allowed</span>(<span class="tk-str">&quot;shared/format.js&quot;</span>, <span class="tk-str">&quot;features/inventory/index.js&quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">allowed</span>(<span class="tk-str">&quot;routes/report.js&quot;</span>, <span class="tk-str">&quot;features/inventory/index.js&quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">allowed</span>(<span class="tk-str">&quot;routes/report.js&quot;</span>, <span class="tk-str">&quot;features/inventory/internal/dto.js&quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">allowed</span>(<span class="tk-str">&quot;features/inventory/index.js&quot;</span>, <span class="tk-str">&quot;shared/format.js&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">false
+true
+false
+true</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Rule rõ hơn giữ shared dùng độc lập. Cần đồng bộ cách phân loại file với cấu trúc thật. Nếu phần shared thực sự phải gọi một hành vi tùy app, caller có thể truyền hàm theo hợp đồng trung lập.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test cả cạnh hợp lệ và cạnh đi ngược tầng. Nếu dự án dùng re-export, kiểm luôn cạnh từ file thực hiện re-export.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ lần từ lỗi build về import trong shared. Entry point của inventory hợp lệ với route, nhưng shared không có quyền phụ thuộc lên đó. Tôi dời phần logic riêng về feature rồi thêm test để rule phân biệt hai chiều import.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Trang xem trước ghi giao dịch do gọi sai thao tác công khai</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">architecture</span>
+              
+              <span class="chip chip-sm">frontend-architecture</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Module điều chuyển công bố thao tác ước tính phí và thao tác xác nhận. Route xem trước nối với hàm mới sau khi đổi tên nút xác nhận.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Mở preview vẫn thấy mức phí đúng, đồng thời có một lượt ghi giao dịch trước khi người dùng xác nhận.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Điểm vào của route gọi <code>confirm</code> thay cho <code>estimate</code>. Hai thao tác cùng trả phí, nhưng <code>confirm</code> có cam kết ghi. Kiểm thử chỉ xem con số không thấy tác dụng phụ này.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block. So dòng phí và số lượt ghi sau khi chỉ gọi preview, rồi kiểm riêng đường xác nhận.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Lần từ request ghi đến route đã kích hoạt nó. So hành vi đã cam kết của hai export và nơi route chọn thao tác.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Network cho request ghi và spy hoặc mảng ghi nhận lời gọi trong test workflow.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Nối preview với <code>estimate</code>. Giữ <code>confirm</code> ở bước xác nhận riêng.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> writes = [];
+<span class="tk-kw">const</span> transfers = {
+  estimate: units =&gt; units * <span class="tk-num">2</span>,
+  <span class="tk-fn">confirm</span>(units) {
+    writes.<span class="tk-fn">push</span>(units);
+    <span class="tk-kw">return</span> <span class="tk-kw">this</span>.<span class="tk-fn">estimate</span>(units);
+  },
+};
+
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;fee:&quot;</span>, transfers.<span class="tk-fn">confirm</span>(<span class="tk-num">3</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;after preview:&quot;</span>, writes.length);
+transfers.<span class="tk-fn">confirm</span>(<span class="tk-num">3</span>);
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;after confirmation:&quot;</span>, writes.length);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">fee: 6
+after preview: 1
+after confirmation: 2</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> writes = [];
+<span class="tk-kw">const</span> transfers = {
+  estimate: units =&gt; units * <span class="tk-num">2</span>,
+  <span class="tk-fn">confirm</span>(units) {
+    writes.<span class="tk-fn">push</span>(units);
+    <span class="tk-kw">return</span> <span class="tk-kw">this</span>.<span class="tk-fn">estimate</span>(units);
+  },
+};
+
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;fee:&quot;</span>, transfers.<span class="tk-fn">estimate</span>(<span class="tk-num">3</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;after preview:&quot;</span>, writes.length);
+transfers.<span class="tk-fn">confirm</span>(<span class="tk-num">3</span>);
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;after confirmation:&quot;</span>, writes.length);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">fee: 6
+after preview: 0
+after confirmation: 1</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Hai thao tác rõ nghĩa giữ hợp đồng đọc và ghi tường minh. Khi phí phải tính lại ở lúc xác nhận, giá trị cuối có thể khác preview và UI cần thể hiện được kết quả cuối.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test preview có đúng phí và không gọi thao tác ghi. Dùng tên export thể hiện hành vi quan sát được, nhất là với những hàm trả cùng kiểu.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Phí đúng chỉ chứng minh phép tính. Tôi sẽ xem preview đã gọi thao tác nào và có phát request ghi hay không. Tôi sửa ở điểm nối route rồi kiểm cả hai bước, preview không ghi và xác nhận ghi đúng một lần.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Frontend Architecture</td><td>Technical Skills + Experience</td><td>Smart Exchange, Smart Hub</td><td>Đề xuất và triển khai kiến trúc frontend. Thiết lập cấu trúc ban đầu của Smart Exchange. Smart Hub có shared components, API layer và common styles dùng lại giữa các feature.</td><td>Có minh chứng dự án</td><td>Dùng để mở đầu câu chuyện về quyết định kỹ thuật có thật. Kiến thức bổ trợ phỏng vấn về chiều import, public API và lựa chọn layered hay feature-based.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">What is a feature boundary?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Ranh giới của một feature là gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>A feature boundary shows what other modules can use. I expose the operations they need and keep internal details inside the feature.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Ranh giới của feature chỉ ra phần các module khác có thể dùng. Tôi công bố các thao tác họ cần và giữ chi tiết nội bộ trong feature.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>boundary /ˈbaʊndəri/ ranh giới, expose /ɪkˈspoʊz/ công bố</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>What other modules can use</code> là mệnh đề đứng sau <code>shows</code>.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">When would you choose a layered frontend?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào bạn chọn cấu trúc frontend phân tầng?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would start with layers for a small app with a few similar screens. They can use the same service and data rules.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ bắt đầu bằng các tầng cho app nhỏ có vài màn hình tương tự. Các màn đó có thể dùng cùng service và quy tắc dữ liệu.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>layered /ˈleɪɚd/ phân tầng, similar /ˈsɪmələr/ tương tự</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>I would start</code> diễn tả lựa chọn trong tình huống giả định.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">Where do you put code that calls two features in order?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn đặt code gọi hai feature theo thứ tự ở đâu?</p></div><div class="en-field"><strong>Answer:</strong> <p>I put it in the module that owns the workflow. That module calls both features through their public APIs.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi đặt nó ở module sở hữu luồng. Module đó gọi cả hai feature qua API công khai của chúng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>workflow /ˈwɝkˌfloʊ/ luồng công việc, through /θru/ thông qua</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Both</code> nói đến cả hai feature đã được nhắc tới.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">What do you check before exposing a new function?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn kiểm tra gì trước khi công bố một hàm mới?</p></div><div class="en-field"><strong>Answer:</strong> <p>I check what callers need from it. I also write down what it returns and whether it writes any data.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi kiểm tra caller cần gì ở hàm đó. Tôi cũng ghi rõ hàm trả gì và có ghi dữ liệu hay không.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>return /rɪˈtɝn/ trả về, whether /ˈwɛðɚ/ liệu có hay không</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Whether</code> mở đầu câu hỏi gián tiếp có hai khả năng.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">How would you find an import that crosses a module boundary?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn tìm import vượt ranh giới module như thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would follow the import to the real file. Then I would check whether that file is a public entry point.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ lần theo import tới file thật. Sau đó tôi kiểm tra file đó có phải entry point công khai không.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>follow /ˈfɑloʊ/ lần theo, entry /ˈɛntri/ điểm vào</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Then</code> nối hai bước theo thứ tự.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">What changes when an endpoint renames a field?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Thay đổi gì khi endpoint đổi tên một trường?</p></div><div class="en-field"><strong>Answer:</strong> <p>The adapter can read the new field and return the same value to the screen. If the meaning also changes, I check the screen&#39;s contract again.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Adapter có thể đọc trường mới và trả cùng giá trị cho màn hình. Nếu ý nghĩa cũng đổi, tôi kiểm tra lại hợp đồng của màn.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>rename /ˌriˈneɪm/ đổi tên, field /fild/ trường dữ liệu</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Also</code> đặt trước động từ thường <code>changes</code> để bổ sung điều kiện.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Layered gom theo trách nhiệm kỹ thuật. Feature-based gom theo khả năng nghiệp vụ. Feature có thể chứa các tầng nhỏ của riêng nó.</li><li>Public API gồm điểm vào và cam kết về hành vi. Chốt cả tên trường, đơn vị, lỗi và tác dụng phụ có thể quan sát.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Vẽ cạnh import từ caller sang dependency. Khi ứng dụng chạy, giá trị hoặc lỗi có thể đi ngược chiều đó về caller.</li><li>Route hoặc workflow nối các thao tác công khai. Adapter chuyển dữ liệu nguồn thành hợp đồng dành cho caller.</li><li>Phân giải alias và đường tương đối về file thật để kiểm tra ranh giới. Xét riêng dependency TypeScript và dependency runtime.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Thêm <code>index.ts</code> rồi tiếp tục import helper sâu qua đường tương đối.</li><li>Đặt chính sách của một route trong một module mà mọi route cùng dùng.</li><li>Kiểm kết quả nhìn thấy trên UI mà bỏ sót thao tác ghi từ hàm được gọi.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Chọn cấu trúc sau khi xem lịch sử các file đổi cùng nhau. Một nhóm màn CRUD cùng mô hình có thể dùng layered với ít điểm nối hơn.</li><li>Test fixture qua entry point. Tách test ranh giới import khỏi test hành vi. Kiểm cả caller cũ khi dùng đường chuyển tiếp.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Layered, vertical slice, ownership, public entry point, source dependency, adapter, orchestration.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu hai feature cùng có khái niệm “đã duyệt”, chúng có cùng vòng đời và quyền thay đổi trạng thái không? Contract nào thực sự ổn định để chia sẻ?</li><li>Nếu UI cần cả dữ liệu gốc lẫn dữ liệu đã chuyển, public API nên biểu diễn hai đơn vị ra sao để caller chọn rõ ràng?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 6.1:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="6.1" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 6: Architecture &amp; Design System</span>
+              <span data-part-progress-text="6">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="6" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/05-database-search/06-etl-pipeline.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">5.6 — ETL Pipeline và Data Validation</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">6.2 — SOLID, DRY, KISS, YAGNI và Design Patterns</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (11)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5.2 Index, EXPLAIN ANALYZE và N+1 Query — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="5.2" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson is-current" data-lesson-link="5.2" aria-current="page"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (11)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 5: Database &amp; Search Engine</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 5.2</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 5.2</span>
+        <span class="badge badge-p0">P0</span>
+        <span class="badge badge-neutral">Senior</span>
+        <span class="badge badge-neutral">50 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="5.2" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Index, EXPLAIN ANALYZE và N+1 Query</h1>
+      <div class="lesson-summary"><p>Một API đọc chậm vì PostgreSQL quét quá nhiều dòng, vì planner ước lượng sai hay vì API gửi quá nhiều câu SQL? Bài này đi từ query thực tế đến execution plan và cách kiểm tra bản sửa bằng cùng dữ liệu đầu vào. Bạn có thể dùng quy trình này để trả lời phỏng vấn PostgreSQL từ góc nhìn của người đã làm cả UI lẫn backend.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Chọn thứ tự cột của B-tree theo các điều kiện equality, range và yêu cầu sắp xếp của truy vấn.</li><li>Giải thích lựa chọn giữa Seq Scan, Index Scan, Bitmap Heap Scan và Index Only Scan.</li><li>Đọc được estimated rows, actual rows, thời gian trung bình mỗi loop và buffer trong một plan.</li><li>Tái hiện N+1 ở tầng ứng dụng và sửa bằng một truy vấn gom lô mà vẫn giữ đúng kết quả API.</li><li>Phân biệt cách đo câu SQL ghi dữ liệu với cách triển khai index khi bảng đang phục vụ ghi.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=postgresql" class="chip chip-link">PostgreSQL</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="chip chip-link">5.1 PostgreSQL, SQL, Relationship và Normalization</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-index"><td>index</td><td>/ˈɪndɛks/</td><td>chỉ mục</td><td>Cấu trúc phụ giúp truy cập dữ liệu theo toán tử và thứ tự mà loại index hỗ trợ</td></tr><tr id="term-composite-index"><td>composite index</td><td>/kəmˈpɑzət ˈɪndɛks/</td><td>chỉ mục ghép</td><td>Chỉ mục có nhiều cột khóa, với thứ tự ảnh hưởng đến đường quét của B-tree</td></tr><tr id="term-selectivity"><td>selectivity</td><td>/səˌlɛkˈtɪvəti/</td><td>độ chọn lọc</td><td>Tỷ lệ dòng dự kiến thỏa điều kiện trong ngữ cảnh planner</td></tr><tr id="term-sequential-scan"><td>sequential scan</td><td>/sɪˈkwɛnʃəl skæn/</td><td>quét tuần tự</td><td>Đi qua bảng và kiểm điều kiện trên các dòng có thể đọc</td></tr><tr id="term-heap"><td>heap</td><td>/hip/</td><td>vùng lưu bảng</td><td>Nơi bản ghi bảng được lưu trong cơ chế heap mặc định của PostgreSQL</td></tr><tr id="term-bitmap"><td>bitmap</td><td>/ˈbɪtˌmæp/</td><td>bản đồ bit</td><td>Cấu trúc ghi nhận vị trí ứng viên để truy cập heap theo block</td></tr><tr id="term-covering-index"><td>covering index</td><td>/ˈkʌvərɪŋ ˈɪndɛks/</td><td>chỉ mục bao phủ</td><td>Có đủ giá trị cần thiết để phục vụ truy vấn từ index về mặt dữ liệu</td></tr><tr id="term-visibility-map"><td>visibility map</td><td>/ˌvɪzəˈbɪləti mæp/</td><td>bản đồ khả kiến</td><td>Ghi nhận theo trang heap, gồm bit all-visible dùng trong Index Only Scan</td></tr><tr id="term-query-plan"><td>query plan</td><td>/ˈkwɪri plæn/</td><td>kế hoạch truy vấn</td><td>Cây thao tác planner chọn để executor chạy</td></tr><tr id="term-round-trip"><td>round trip</td><td>/ˈraʊnd trɪp/</td><td>một lượt đi và về</td><td>Một lần ứng dụng gửi yêu cầu và nhận kết quả từ database</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-index-tao-duong-truy-cap-planner-chon-ke-hoach">WHAT: Index tạo đường truy cập, planner chọn kế hoạch</h3>
+<p>B-tree là loại index mặc định khi tạo index thông thường bằng <code>CREATE INDEX</code>. Nó phục vụ các toán tử như <code>=</code>, <code>&lt;</code>, <code>&gt;</code> theo thứ tự khóa và có thể cung cấp thứ tự cho <code>ORDER BY</code> tương thích. PostgreSQL còn có các access method khác, chẳng hạn GIN cho một số truy vấn phần tử hoặc chứa trên kiểu phù hợp. Chọn dựa vào toán tử của truy vấn và operator class. Inverted index trong Elasticsearch xem bài 5.4. <a href="https://www.postgresql.org/docs/17/indexes-types.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, Index Types</a></p>
+<h3 id="why-cung-mot-cau-sql-co-the-can-duong-quet-khac-nhau">WHY: Cùng một câu SQL có thể cần đường quét khác nhau</h3>
+<p>Lấy vài dòng trong bảng lớn thường hợp với việc tìm qua index rồi đọc các tuple tương ứng. Khi cần phần lớn bảng, duyệt từng tham chiếu heap từ index có thể đắt hơn một lần quét bảng. Planner dùng thống kê và mô hình cost để so các plan có thể thực thi. Giá trị tham số, phân phối dữ liệu, kích thước bảng và <code>LIMIT</code> đều có thể đổi lựa chọn. <code>cost</code> là đơn vị tương đối, còn <code>actual time</code> là số đo bằng mili giây.</p>
+<h3 id="how-chon-cot-theo-vung-quet-va-thu-tu-can-tra">HOW: Chọn cột theo vùng quét và thứ tự cần trả</h3>
+<p>Với B-tree <code>(team_id, status, created_at DESC, id DESC)</code>, truy vấn có <code>team_id = 7 AND status = &#39;open&#39;</code> cố định hai khóa đầu. Điều kiện ngày ở cột tiếp theo thu hẹp vùng quét. <code>ORDER BY created_at DESC, id DESC</code> có thể dùng cùng thứ tự đó để dừng sớm với <code>LIMIT</code>. Thứ tự viết các vế <code>AND</code> không quyết định thứ tự index. Nếu hai cột đầu đều được lọc bằng equality cho query này, chọn thứ tự theo các query khác cũng cần dùng prefix.</p>
+<p>Trong PostgreSQL 17, equality ở các cột dẫn đầu và inequality đầu tiên tiếp theo giới hạn vùng B-tree phải đọc. Điều kiện ở cột sau vẫn có thể được kiểm trong index để giảm heap fetch. Truy vấn chỉ lọc cột sau vẫn có thể dùng index, nhưng phải cân nhắc chi phí quét rộng. PostgreSQL 18 bổ sung B-tree skip scan. Khi planner thấy có lợi, nó có thể thực hiện nhiều lần dò cho các giá trị khác nhau của cột dẫn đầu. Kiểm tra phiên bản cùng plan trước khi kết luận. <a href="https://www.postgresql.org/docs/17/indexes-multicolumn.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, Multicolumn Indexes</a>, <a href="https://www.postgresql.org/docs/18/indexes-multicolumn.html" target="_blank" rel="noopener noreferrer">PostgreSQL 18, Multicolumn Indexes</a></p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng index khi có truy vấn quan trọng và biết điều kiện lọc, join hoặc sort của truy vấn đó. Xem thêm tần suất ghi vì mỗi cấu trúc bổ sung tăng công bảo trì.</li><li>Cân nhắc partial index cho tập con thường đọc, ví dụ hàng đang chờ. Planner phải suy ra điều kiện truy vấn kéo theo predicate của index lúc lập plan. Generic plan với <code>status = $1</code> thường thiếu thông tin để chứng minh <code>status = &#39;pending&#39;</code>. <a href="https://www.postgresql.org/docs/17/indexes-partial.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, Partial Indexes</a></li><li>N+1 xuất hiện khi code đọc danh sách một lần rồi đọc thêm dữ liệu một lần cho từng phần tử. Sửa hình dạng truy cập bằng batch hoặc JOIN. Index có thể giảm thời gian từng câu con, còn số lượt gọi SQL vẫn là <code>1 + N</code>.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Có index bao phủ mới chỉ đủ dữ liệu để xét Index Only Scan. PostgreSQL còn phải xác nhận tuple visible cho snapshot hiện tại.</li><li><code>EXPLAIN ANALYZE</code> thực thi câu lệnh. INSERT, UPDATE, DELETE và các tác động của hàm hoặc trigger có thể xảy ra.</li><li>Một Nested Loop có nhiều <code>loops</code> là nhiều lần chạy node trong cùng một statement. N+1 ở ứng dụng là nhiều statement riêng. Đo cả hai bằng công cụ đúng tầng.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Lần một truy vấn lọc và lấy vài dòng theo khóa B-tree. Giả sử access method là B-tree và bảng dùng heap mặc định.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Cơ chế PostgreSQL</th><th>Cách kiểm chứng</th></tr></thead><tbody><tr><td>1. Ước lượng</td><td>Planner dùng thống kê để ước tính số dòng và cost của các đường truy cập</td><td>Đọc <code>cost</code> và <code>rows</code> của từng node</td></tr><tr><td>2. Tìm vùng khóa</td><td>B-tree đi từ trang gốc qua các tầng tới trang lá rồi duyệt các entry phù hợp</td><td>Xem <code>Index Cond</code>, so với <code>Filter</code> áp lên dòng ứng viên</td></tr><tr><td>3. Xác định dữ liệu cần đọc</td><td>Index Scan thông thường truy cập heap để lấy dữ liệu và kiểm visibility. Index Only Scan có đủ giá trị trong index nếu access method hỗ trợ</td><td>Xem projection và loại scan</td></tr><tr><td>4. Kiểm visibility</td><td>Với Index Only Scan, executor thử bit all-visible của trang heap. Nếu bit chưa bật, nó tra heap để kiểm tuple</td><td>Xem <code>Heap Fetches</code> khi chạy thật</td></tr><tr><td>5. Tổng hợp số đo</td><td>Node có thể được gọi nhiều lần, như phía trong Nested Loop</td><td>Đọc <code>actual time</code>, <code>rows</code>, <code>loops</code> và <code>Buffers</code> cùng nhau</td></tr></tbody></table></div>
+<p><code>INCLUDE</code> mang cột payload ở lá B-tree để có thể trả kết quả từ index. Payload không tham gia thứ tự khóa, điều kiện tìm theo khóa hoặc tính duy nhất của unique index. VACUUM có thể đặt bit all-visible khi mọi tuple còn lại trên trang thỏa điều kiện visibility. Thao tác đổi dữ liệu có thể xóa bit đó. Vì vậy cùng một Index Only Scan có thể có <code>Heap Fetches: 0</code> sau VACUUM và có heap fetch sau UPDATE. <a href="https://www.postgresql.org/docs/17/indexes-index-only-scans.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, Index-Only Scans</a></p>
+<p>Đọc dòng minh họa <code>(actual time=0.010..0.030 rows=2 loops=500)</code>. Trung bình mỗi lần chạy, node trả dòng đầu sau 0,010 ms và hoàn tất sau 0,030 ms. Với plan tuần tự, khoảng <code>0.030 × 500 = 15 ms</code> là thời gian tích lũy gần đúng của node này, còn số dòng cộng dồn xấp xỉ 1000. Node cha thường bao gồm thời gian chạy node con. Buffer ở node cha cũng bao gồm hoạt động của node con. <code>shared hit</code> là tìm thấy block trong shared buffers, còn <code>shared read</code> có thể được hệ điều hành phục vụ qua cache. <a href="https://www.postgresql.org/docs/17/using-explain.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, Using EXPLAIN</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Có thể vẽ B-tree như danh sách được sắp xếp để thấy khoảng nào liền nhau. Cây thật có trang, con trỏ tuple, khả năng quét thuận hoặc ngược và chi phí đọc heap. Bitmap Heap Scan gom các vị trí ứng viên để đọc heap theo block, nên thường cần sort riêng nếu query đòi thứ tự từ index. Nếu bitmap mất độ chính xác tới từng tuple vì bộ nhớ, executor kiểm lại điều kiện trên các dòng ở block lossy. Dùng plan thực để kiểm cả đường truy cập lẫn công việc phía sau scan. <a href="https://www.postgresql.org/docs/17/indexes-bitmap-scans.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, Combining Multiple Indexes</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="5"><div class="diagram-head"><figcaption class="diagram-title">Chẩn đoán endpoint đọc chậm</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 5</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Đo ở tầng API</span></button><p class="flow-step-desc">Ghi số statement mỗi request cùng tham số đại diện và số dòng trả về.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Lấy execution plan</span></button><p class="flow-step-desc">Chạy EXPLAIN trước, rồi đo ANALYZE và BUFFERS ở môi trường thử phù hợp.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Đọc chỗ lệch</span></button><p class="flow-step-desc">So estimated rows với actual rows và xem node nào lặp hoặc đọc nhiều block.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Sửa đúng tầng</span></button><p class="flow-step-desc">Sửa điều kiện hoặc index nếu DB quét nhiều, gom lô nếu code gửi N+1.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Đo lại cùng đầu vào</span></button><p class="flow-step-desc">So kết quả nghiệp vụ, buffers, số statement và chi phí ghi phát sinh.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Đo ở tầng API</div><p class="flow-active-desc" data-flow-active-desc>Ghi số statement mỗi request cùng tham số đại diện và số dòng trả về.</p></div></figure>
+<p>Bắt đầu từ một request cụ thể. Nếu log cho thấy nhiều câu cùng mẫu, gom lô rồi mới tối ưu câu còn lại. Nếu chỉ một câu đã chậm, xem đầu ra của node nhỏ và node cha để tìm nơi sai lệch lan lên.</p>
+<p>Trong simulator <code>pg-scan</code>, giữ <strong>Số row</strong> cố định và đổi <strong>Selectivity (% row khớp)</strong> từ 0,1% lên 100%. So cost của Seq Scan, Index Scan và Bitmap Heap Scan. Sau đó giữ selectivity cố định, tăng <strong>Correlation (0..1)</strong> và xem thành phần chi phí đọc heap thay đổi thế nào. Dùng ví dụ 1 để đối chiếu với planner thật, nơi dữ liệu và thống kê quyết định kết quả.</p>
+      <div class="sim-stack"><div class="sim" data-sim="pg-scan"></div></div>
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <p>Các ví dụ dùng PostgreSQL 17. Chạy mỗi setup trong session thử nghiệm. Dự đoán kết quả truy vấn trước khi nhìn plan. Tên node, thời gian và buffer count có thể thay đổi theo máy và trạng thái cache.</p>
+<h3 id="vi-du-1-b-tree-phuc-vu-ca-bo-loc-lan-trang-dau">Ví dụ 1: B-tree phục vụ cả bộ lọc lẫn trang đầu</h3>
+<p>Một endpoint lấy ba ID mới nhất của đội 7 trong trạng thái mở. Giữ nguyên query rồi đo trước và sau <code>CREATE INDEX</code>.</p>
+<div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">CREATE</span> TEMP <span class="tk-kw">TABLE</span> feed (
+  id integer <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>, team_id integer <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>, status text <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>,
+  created_at timestamptz <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>
+);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> feed
+<span class="tk-kw">SELECT</span> n, n % <span class="tk-num">100</span>, <span class="tk-kw">CASE</span> <span class="tk-kw">WHEN</span> n % <span class="tk-num">3</span> = <span class="tk-num">0</span> <span class="tk-kw">THEN</span> <span class="tk-str">&#39;closed&#39;</span> <span class="tk-kw">ELSE</span> <span class="tk-str">&#39;open&#39;</span> <span class="tk-kw">END</span>,
+       TIMESTAMPTZ <span class="tk-str">&#39;2026-01-01 00:00+00&#39;</span> + n * INTERVAL <span class="tk-str">&#39;1 minute&#39;</span>
+<span class="tk-kw">FROM</span> generate_series(<span class="tk-num">1</span>, <span class="tk-num">50000</span>) <span class="tk-kw">AS</span> g(n);
+<span class="tk-kw">ANALYZE</span> feed;
+
+<span class="tk-kw">CREATE</span> <span class="tk-kw">INDEX</span> feed_lookup_idx <span class="tk-kw">ON</span> feed (team_id, status, created_at <span class="tk-kw">DESC</span>, id <span class="tk-kw">DESC</span>);
+<span class="tk-kw">EXPLAIN</span> (<span class="tk-kw">ANALYZE</span>, BUFFERS)
+<span class="tk-kw">SELECT</span> id <span class="tk-kw">FROM</span> feed
+<span class="tk-kw">WHERE</span> team_id = <span class="tk-num">7</span> <span class="tk-kw">AND</span> status = <span class="tk-str">&#39;open&#39;</span>
+  <span class="tk-kw">AND</span> created_at &gt;= TIMESTAMPTZ <span class="tk-str">&#39;2026-01-01 00:00+00&#39;</span>
+<span class="tk-kw">ORDER</span> <span class="tk-kw">BY</span> created_at <span class="tk-kw">DESC</span>, id <span class="tk-kw">DESC</span> <span class="tk-kw">LIMIT</span> <span class="tk-num">3</span>;</code></pre></div>
+<p>Chạy riêng SELECT để thấy <code>49907, 49807, 49607</code> theo thứ tự. Để đo mốc trước khi thêm index, chạy EXPLAIN sau ANALYZE rồi mới tạo index và đo lại. Plan trước phải quét bảng vì chưa có index. Sau khi tạo, tìm đường truy cập có thứ tự dưới node Limit và kiểm tra Sort có còn xuất hiện hay không. Hai cột đầu cố định nhóm khóa, cột thời gian cùng ID duy trì thứ tự trong nhóm.</p>
+<p><strong>Lỗi thường gặp</strong> Chọn <code>(created_at, team_id, status)</code> chỉ vì thời gian có nhiều giá trị khác nhau. Với query này, khoảng thời gian rộng có thể xen nhiều đội và trạng thái.</p>
+<p><strong>Ứng dụng production</strong> Chọn bộ tham số gồm đội có nhiều và ít bản ghi, rồi kiểm plan của cả hai trước khi thêm index.</p>
+<h3 id="vi-du-2-index-only-scan-roi-van-phai-doc-heap">Ví dụ 2: Index Only Scan rồi vẫn phải đọc heap</h3>
+<p>Một bảng tra cứu ít thay đổi dùng index mang cả mã và tên. Chạy VACUUM như statement riêng ngoài khối transaction.</p>
+<div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">CREATE</span> TEMP <span class="tk-kw">TABLE</span> lookup (code integer <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>, label text <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> lookup <span class="tk-kw">SELECT</span> n, <span class="tk-str">&#39;label-&#39;</span> || n <span class="tk-kw">FROM</span> generate_series(<span class="tk-num">1</span>, <span class="tk-num">10000</span>) <span class="tk-kw">AS</span> g(n);
+<span class="tk-kw">CREATE</span> <span class="tk-kw">INDEX</span> lookup_cover_idx <span class="tk-kw">ON</span> lookup (code) INCLUDE (label);
+VACUUM (<span class="tk-kw">ANALYZE</span>) lookup;
+
+<span class="tk-kw">EXPLAIN</span> (<span class="tk-kw">ANALYZE</span>, BUFFERS) <span class="tk-kw">SELECT</span> label <span class="tk-kw">FROM</span> lookup <span class="tk-kw">WHERE</span> code = <span class="tk-num">24</span>;
+<span class="tk-kw">UPDATE</span> lookup <span class="tk-kw">SET</span> label = <span class="tk-str">&#39;changed&#39;</span> <span class="tk-kw">WHERE</span> code = <span class="tk-num">24</span>;
+<span class="tk-kw">EXPLAIN</span> (<span class="tk-kw">ANALYZE</span>, BUFFERS) <span class="tk-kw">SELECT</span> label <span class="tk-kw">FROM</span> lookup <span class="tk-kw">WHERE</span> code = <span class="tk-num">24</span>;</code></pre></div>
+<p>SELECT riêng trả <code>label-24</code> trước cập nhật và <code>changed</code> sau cập nhật. Nếu cả hai plan chọn Index Only Scan, quan sát <code>Heap Fetches</code>. Trên fixture không có snapshot giữ lại, sau VACUUM kỳ vọng bằng 0. UPDATE làm mất bit all-visible của trang bị sửa. Lần đọc thứ hai cần kiểm heap cho entry có trang chưa all-visible. Bảng tạm báo buffer loại <code>local</code>.</p>
+<p><strong>Lỗi thường gặp</strong> Thêm tất cả cột vào INCLUDE. Payload rộng làm index lớn và cập nhật payload phát sinh công bảo trì index.</p>
+<p><strong>Ứng dụng production</strong> Đo heap fetch trên bảng có nhịp ghi đại diện để xem một covering index có tạo lợi ích thực tế.</p>
+<h3 id="vi-du-3-do-update-va-quan-sat-thay-doi-truoc-rollback">Ví dụ 3: Đo UPDATE và quan sát thay đổi trước ROLLBACK</h3>
+<p>Đếm số điểm trong bảng tạm trước khi sửa, ngay sau khi chạy EXPLAIN và sau rollback.</p>
+<div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">CREATE</span> TEMP <span class="tk-kw">TABLE</span> measure_score (id integer <span class="tk-kw">PRIMARY</span> <span class="tk-kw">KEY</span>, score integer <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> measure_score <span class="tk-kw">VALUES</span> (<span class="tk-num">1</span>, <span class="tk-num">10</span>);
+<span class="tk-kw">SELECT</span> score <span class="tk-kw">FROM</span> measure_score <span class="tk-kw">WHERE</span> id = <span class="tk-num">1</span>;
+
+<span class="tk-kw">BEGIN</span>;
+<span class="tk-kw">EXPLAIN</span> (<span class="tk-kw">ANALYZE</span>, BUFFERS)
+<span class="tk-kw">UPDATE</span> measure_score <span class="tk-kw">SET</span> score = score + <span class="tk-num">5</span> <span class="tk-kw">WHERE</span> id = <span class="tk-num">1</span>;
+<span class="tk-kw">SELECT</span> score <span class="tk-kw">FROM</span> measure_score <span class="tk-kw">WHERE</span> id = <span class="tk-num">1</span>;
+<span class="tk-kw">ROLLBACK</span>;
+
+<span class="tk-kw">SELECT</span> score <span class="tk-kw">FROM</span> measure_score <span class="tk-kw">WHERE</span> id = <span class="tk-num">1</span>;</code></pre></div>
+<p>Ba lần SELECT trả <code>10, 15, 10</code>. <code>ANALYZE</code> trong EXPLAIN bật thực thi và đo, nên session thấy giá trị mới trước khi rollback. Plan của UPDATE không có RETURNING có thể hiện <code>rows=0</code> ở node trên cùng vì nó không phát dòng kết quả, dù node con tìm thấy một dòng được cập nhật. Rollback hoàn tác UPDATE trong fixture. Công việc thực thi và thời gian giữ khóa đã xảy ra, sequence có thể đã tăng nếu câu lệnh dùng <code>nextval</code>, và tác động ngoài database có thể tồn tại. <a href="https://www.postgresql.org/docs/17/sql-explain.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, EXPLAIN</a>, <a href="https://www.postgresql.org/docs/17/functions-sequence.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, Sequence Functions</a></p>
+<p><strong>Lỗi thường gặp</strong> Thấy chữ EXPLAIN rồi chạy ngay một câu DELETE có ANALYZE trên bảng đang phục vụ.</p>
+<p><strong>Ứng dụng production</strong> Bắt đầu bằng plan ước lượng. Đo DML bằng fixture hoặc bản sao phù hợp sau khi kiểm tra trigger và tác động của câu lệnh.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Đường truy cập</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi planner có thể chọn</th></tr></thead><tbody><tr><td>Seq Scan</td><td>Duyệt bảng hiệu quả khi cần nhiều trang</td><td>Phải đi qua những trang có ít dòng phù hợp nếu bộ lọc rất hẹp</td><td>Bảng nhỏ hoặc tỷ lệ dòng khớp cao</td></tr><tr><td>Index Scan</td><td>Tìm theo điều kiện khóa, có thể trả theo thứ tự B-tree</td><td>Đọc heap rải rác có thể tốn khi trả nhiều dòng</td><td>Ít dòng khớp hoặc có <code>ORDER BY ... LIMIT</code> tương thích</td></tr><tr><td>Bitmap Index Scan + Bitmap Heap Scan</td><td>Gom lượt đọc heap theo block và có thể kết hợp nhiều index</td><td>Cần bitmap, có thể cần recheck hoặc sort</td><td>Kết quả có nhiều tuple ứng viên mà đọc từng heap tuple qua Index Scan tốn hơn</td></tr><tr><td>Index Only Scan</td><td>Có thể tránh nhiều lần tra heap ở trang all-visible</td><td>Cần index đủ dữ liệu và vẫn có thể chạm heap</td><td>Truy vấn hẹp trên bảng ít thay đổi, với index bao phủ phù hợp</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Cách nạp dữ liệu con</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Batch theo danh sách ID</td><td>Giữ phân trang cha và dễ dựng mảng con rỗng</td><td>Tốn thêm statement, cần nhóm và giới hạn kích thước lô</td><td>API lấy một trang cha kèm tập con vừa phải</td></tr><tr><td>JOIN sau khi phân trang cha</td><td>Một statement, dùng một snapshot đọc của statement</td><td>Dòng cha có thể lặp, cần gom kết quả hoặc aggregate</td><td>Quan hệ có ít con hoặc chỉ cần số liệu đã gom</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (11)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Index là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Index là cấu trúc phụ PostgreSQL có thể dùng để tìm dữ liệu theo khóa. Với B-tree, tôi có thể tìm một khoảng giá trị hoặc lấy kết quả theo thứ tự trong index. Đổi lại, database phải duy trì index khi dữ liệu thay đổi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>B-tree hỗ trợ thứ tự cùng các phép so sánh thích hợp. GIN phù hợp với một số toán tử chứa hoặc tìm theo thành phần. <strong>Bẫy follow-up.</strong> Bảng nhỏ vẫn có thể đọc nhanh hơn bằng Seq Scan vì khởi động một đường truy cập riêng cũng có chi phí.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Composite index hoạt động thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>B-tree ghép sắp theo cột đầu rồi mới đến cột sau trong từng nhóm. Tôi đặt cột lọc bằng equality ở đầu nếu cần đọc một nhóm, rồi chọn cột range hoặc thứ tự cần lấy.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với <code>(tenant_id, date)</code>, một tenant và một khoảng ngày tạo đoạn khóa liền nhau. Với hai equality, workload các truy vấn dùng một cột giúp quyết định cột nào đứng trước. <strong>Bẫy follow-up.</strong> Điều kiện chỉ trên cột sau vẫn có thể dùng index. Từ PostgreSQL 18, xem thêm khả năng planner chọn skip scan.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">EXPLAIN khác EXPLAIN ANALYZE thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>EXPLAIN cho tôi plan ước lượng. Thêm ANALYZE thì PostgreSQL chạy câu lệnh để ghi số dòng và thời gian thực tế. Với câu ghi, tôi kiểm tra tác động và chọn môi trường thử trước khi chạy.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>EXPLAIN (ANALYZE, BUFFERS, TIMING OFF)</code> vẫn thực thi, báo số dòng và buffer mà bỏ timing chi tiết của từng node. <strong>Bẫy follow-up.</strong> <code>ANALYZE table_name</code> là lệnh thu thập thống kê, dù có chung từ khóa.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">N+1 query là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Một câu lấy danh sách cha, rồi mỗi cha lại phát sinh một câu lấy con. Hai mươi cha sẽ thành hai mươi mốt câu SQL. Tôi xác nhận bằng log theo request rồi gom phần truy vấn con.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Chạy các câu con bằng <code>Promise.all</code> có thể chồng thời gian chờ nhưng vẫn gửi đủ N câu và tăng cạnh tranh connection. <strong>Bẫy follow-up.</strong> Một Nested Loop có N lượt ở node con vẫn thuộc một statement.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Vì sao Index Only Scan vẫn có Heap Fetches?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Index có đủ giá trị cần trả nhưng visibility còn phụ thuộc snapshot. Nếu trang heap chưa được đánh dấu all-visible, PostgreSQL phải kiểm tuple ở heap. Tôi nhìn Heap Fetches để biết bao nhiêu lượt tra đã xảy ra.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>UPDATE có thể xóa bit all-visible của trang. VACUUM có thể đặt lại khi trang đủ điều kiện. <strong>Bẫy follow-up.</strong> Thêm INCLUDE chỉ giải quyết phần dữ liệu mà index mang, nên tải ghi cao vẫn có thể làm lợi ích thấp.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">actual time 0.020..0.060 và loops=200 nên đọc thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Hai số là thời gian trung bình mỗi lượt để có dòng đầu và để hoàn tất node, tính bằng mili giây. Khoảng 0,060 nhân 200 là 12 ms tích lũy ở node đó trong plan tuần tự.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Actual rows cũng là số dòng trung bình mỗi lượt. So giá trị đó với estimated rows của node trước khi nhân loops để tính tổng. <strong>Bẫy follow-up.</strong> Đừng cộng cơ học thời gian node cha với node con hoặc diễn giải 12 ms thành latency của toàn API.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">PostgreSQL chọn Seq Scan dù đã có index, bạn kiểm gì trước?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi xem query lấy bao nhiêu dòng, điều kiện có dùng được khóa index và thống kê có khớp dữ liệu hiện tại không. Nếu truy vấn cần phần lớn bảng thì Seq Scan có thể là lựa chọn đúng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>So estimated và actual rows, rồi đọc buffers và điều kiện tại node. Có thể thử thay đổi cấu hình scan cục bộ để so plan trong môi trường thử. <strong>Bẫy follow-up.</strong> Ép bỏ Seq Scan để đo phản chứng chỉ cho biết chi phí của plan khác với fixture đó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Lệch estimated rows rất lớn sau một đợt nhập dữ liệu thì sửa gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi xác nhận phân phối vừa đổi và xem lần cập nhật thống kê gần nhất. Tôi chạy ANALYZE khi phù hợp rồi đo lại cùng tham số để xem estimate đã sát hơn chưa.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu thống kê từng cột có vẻ đúng nhưng bộ lọc kết hợp vẫn ước lượng lệch do các cột liên quan, cân nhắc extended statistics cho nhóm cột đó. <strong>Bẫy follow-up.</strong> Tăng thống kê có thể giúp chọn plan tốt hơn mà tên node vẫn giữ nguyên ở một số input. <a href="https://www.postgresql.org/docs/17/planner-stats.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, Statistics Used by the Planner</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">JOIN để sửa N+1 có làm sai LIMIT của danh sách không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Có thể. LIMIT sau JOIN cắt số dòng đã ghép, nên một cha nhiều con có thể chiếm gần hết trang. Tôi lấy trang cha trước rồi mới JOIN hoặc batch con theo ID.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Phân trang cha cần <code>ORDER BY</code> có khóa phân xử đồng hạng. Sau khi JOIN, sắp xếp kết quả cuối theo thứ tự mong muốn và gom con. <strong>Bẫy follow-up.</strong> Hai statement batch ở READ COMMITTED có thể đọc hai snapshot khác nhau. Xem bài 5.3 nếu API cần chúng nhất quán theo cùng snapshot.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Tạo index trên bảng đang có ghi thì bạn triển khai thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi cân nhắc CREATE INDEX CONCURRENTLY để các ghi thông thường vẫn chạy. Tôi đặt lệnh ở bước migration chạy ngoài transaction block và theo dõi đến khi index hợp lệ.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Build concurrent cần nhiều lượt quét và có thể chờ transaction hoặc snapshot cũ. Nếu thất bại, có thể để lại index invalid. Kiểm tra catalog và xử lý index đó trước khi chạy lại. <strong>Bẫy follow-up.</strong> Tên index đã tồn tại chưa chứng minh nó valid hay đúng định nghĩa. <a href="https://www.postgresql.org/docs/17/sql-createindex.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, CREATE INDEX</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q11" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q11</span>
+            <span class="qa-title">Vì sao có index occurred_at mà ép sang ngày vẫn quét rộng?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Index sắp theo timestamp gốc, còn query lọc kết quả sau khi biến đổi timestamp. Tôi tính hai mốc đầu ngày theo múi giờ đã chọn rồi so trực tiếp với cột theo khoảng nửa mở.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Dùng <code>&gt;= start</code> và <code>&lt; end</code> để hai ngày kề nhau không lấy trùng phần tử biên. Với ngày địa phương, tính hai mốc theo lịch địa phương để xử lý ngày đổi giờ. <strong>Bẫy follow-up.</strong> Expression index là một lựa chọn nếu biểu thức thích hợp, hợp lệ cho index và query khớp với biểu thức đó.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Trang tác giả phát sinh một lượt gọi DB cho mỗi thẻ</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">performance</span>
+              
+              <span class="chip chip-sm">postgresql</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Endpoint lấy một trang tác giả và hiện danh sách bài viết bên dưới mỗi người. Một tác giả chưa có bài.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Fixture có ba tác giả, log ghi bốn statement. Tăng số tác giả khiến số statement tăng tương ứng.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Đoạn dựng kết quả gọi query con trong vòng lặp. Đây là chi phí do hình dạng truy cập ở backend.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block JS độc lập. Hàm giả lập đếm số lần gọi DB. So JSON của cả hai bản và số statement. Khi thử trên SQL thật, batch tương ứng với <code>SELECT author_id, title FROM posts WHERE author_id = ANY($1::int[]) ORDER BY author_id, id</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Gắn request ID rồi nhóm các câu con cùng mẫu theo request. Kiểm tra cả tác giả không có bài để yêu cầu về hình dạng JSON được giữ nguyên.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Log truy vấn của ứng dụng, tracing và bộ đếm trong fixture.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đọc con một lần qua tập ID, rồi nhóm theo ID của cha.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> authors = [<span class="tk-num">1</span>, <span class="tk-num">2</span>, <span class="tk-num">3</span>];
+<span class="tk-kw">const</span> posts = [{ author: <span class="tk-num">1</span>, title: <span class="tk-str">&quot;A&quot;</span> }, { author: <span class="tk-num">3</span>, title: <span class="tk-str">&quot;B&quot;</span> }];
+<span class="tk-kw">let</span> statements = <span class="tk-num">0</span>;
+<span class="tk-kw">function</span> <span class="tk-fn">getAuthors</span>() {
+  statements++;
+  <span class="tk-kw">return</span> authors;
+}
+
+<span class="tk-kw">function</span> <span class="tk-fn">getPosts</span>(ids) {
+  statements++;
+  <span class="tk-kw">return</span> posts.<span class="tk-fn">filter</span>(post =&gt; ids.<span class="tk-fn">includes</span>(post.author));
+}
+
+<span class="tk-kw">const</span> ids = <span class="tk-fn">getAuthors</span>();
+<span class="tk-kw">const</span> result = ids.<span class="tk-fn">map</span>(id =&gt; [id, <span class="tk-fn">getPosts</span>([id]).<span class="tk-fn">map</span>(post =&gt; post.title)]);
+console.<span class="tk-fn">log</span>(JSON.<span class="tk-fn">stringify</span>(result), statements);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">[[1,[&quot;A&quot;]],[2,[]],[3,[&quot;B&quot;]]] 4</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> authors = [<span class="tk-num">1</span>, <span class="tk-num">2</span>, <span class="tk-num">3</span>];
+<span class="tk-kw">const</span> posts = [{ author: <span class="tk-num">1</span>, title: <span class="tk-str">&quot;A&quot;</span> }, { author: <span class="tk-num">3</span>, title: <span class="tk-str">&quot;B&quot;</span> }];
+<span class="tk-kw">let</span> statements = <span class="tk-num">0</span>;
+<span class="tk-kw">function</span> <span class="tk-fn">getAuthors</span>() {
+  statements++;
+  <span class="tk-kw">return</span> authors;
+}
+
+<span class="tk-kw">function</span> <span class="tk-fn">getPosts</span>(ids) {
+  statements++;
+  <span class="tk-kw">return</span> posts.<span class="tk-fn">filter</span>(post =&gt; ids.<span class="tk-fn">includes</span>(post.author));
+}
+
+<span class="tk-kw">const</span> ids = <span class="tk-fn">getAuthors</span>();
+<span class="tk-kw">const</span> byAuthor = <span class="tk-kw">new</span> <span class="tk-type">Map</span>(ids.<span class="tk-fn">map</span>(id =&gt; [id, []]));
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> post <span class="tk-kw">of</span> <span class="tk-fn">getPosts</span>(ids)) byAuthor.<span class="tk-kw">get</span>(post.author).<span class="tk-fn">push</span>(post.title);
+<span class="tk-kw">const</span> result = ids.<span class="tk-fn">map</span>(id =&gt; [id, byAuthor.<span class="tk-kw">get</span>(id)]);
+console.<span class="tk-fn">log</span>(JSON.<span class="tk-fn">stringify</span>(result), statements);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">[[1,[&quot;A&quot;]],[2,[]],[3,[&quot;B&quot;]]] 2</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Batch thêm bộ nhớ để nhóm con. Giới hạn kích thước trang và chọn trường cần trả, nhất là khi một cha có nhiều con.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm số statement với một trang có nhiều cha, đồng thời so thứ tự và mảng rỗng trong payload.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ đếm số query theo từng request. Nếu trùng mẫu truy vấn con và chỉ đổi ID, tôi lấy một lô theo danh sách ID của trang rồi nhóm lại. Tôi kiểm cả số câu SQL và kết quả API để tránh đổi trải nghiệm người dùng.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Lọc báo cáo theo ngày UTC làm mất khoảng quét timestamp</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">performance</span>
+              
+              <span class="chip chip-sm">postgresql</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Báo cáo cần đúng một ngày UTC trên bảng sự kiện. Mã hiện tại đổi timestamp của từng dòng sang ngày rồi mới so.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Kết quả đúng nhưng plan có thể lọc nhiều dòng dù ngày cần lấy chỉ chiếm một phần nhỏ.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Index có khóa là timestamp gốc. Điều kiện hiện tại áp vào một biểu thức khác với khóa đó.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy setup rồi chạy cả hai EXPLAIN. Chạy riêng SELECT trong mỗi EXPLAIN để thấy cả hai đều trả 24. Bản sau có thể dùng khoảng thời gian làm <code>Index Cond</code>.</p>
+<div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">CREATE</span> TEMP <span class="tk-kw">TABLE</span> event_log (occurred_at timestamptz <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> event_log
+<span class="tk-kw">SELECT</span> TIMESTAMPTZ <span class="tk-str">&#39;2026-01-01 00:00+00&#39;</span> + n * INTERVAL <span class="tk-str">&#39;1 hour&#39;</span>
+<span class="tk-kw">FROM</span> generate_series(<span class="tk-num">0</span>, <span class="tk-num">23999</span>) <span class="tk-kw">AS</span> g(n);
+<span class="tk-kw">CREATE</span> <span class="tk-kw">INDEX</span> event_log_at_idx <span class="tk-kw">ON</span> event_log (occurred_at);
+<span class="tk-kw">ANALYZE</span> event_log;</code></pre></div></div>
+<div class="case-field"><h4>Debugging</h4><p>So điều kiện tại <code>Filter</code> với <code>Index Cond</code> và số dòng bị loại. Kiểm tra UTC được giữ ở cả hai biên.</p></div>
+<div class="case-field"><h4>Tools</h4><p><code>psql</code> và <code>EXPLAIN (ANALYZE, BUFFERS)</code>.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Viết lại thành khoảng nửa mở trên cột index đã có.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">EXPLAIN</span> (<span class="tk-kw">ANALYZE</span>, BUFFERS)
+<span class="tk-kw">SELECT</span> COUNT(*) <span class="tk-kw">FROM</span> event_log
+<span class="tk-kw">WHERE</span> (occurred_at AT TIME ZONE <span class="tk-str">&#39;UTC&#39;</span>)::date = DATE <span class="tk-str">&#39;2026-02-05&#39;</span>;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">EXPLAIN</span> (<span class="tk-kw">ANALYZE</span>, BUFFERS)
+<span class="tk-kw">SELECT</span> COUNT(*) <span class="tk-kw">FROM</span> event_log
+<span class="tk-kw">WHERE</span> occurred_at &gt;= TIMESTAMPTZ <span class="tk-str">&#39;2026-02-05 00:00+00&#39;</span>
+  <span class="tk-kw">AND</span> occurred_at &lt;  TIMESTAMPTZ <span class="tk-str">&#39;2026-02-06 00:00+00&#39;</span>;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Ứng dụng phải tính đúng hai mốc nếu nhận ngày và múi giờ địa phương. Việc quét theo khoảng có lợi nhất khi lọc được một phần nhỏ dữ liệu.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test sự kiện ngay tại đầu và cuối ngày. So kết quả đếm của hai cách với dữ liệu quanh các mốc.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm xem bộ lọc nằm ở Index Cond hay Filter. Với ngày UTC, tôi đổi sang hai mốc UTC và so trực tiếp timestamp gốc. Sau đó tôi kiểm số đếm và plan với cùng fixture.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Planner vẫn ước lượng trạng thái hiếm theo dữ liệu trước đợt đồng bộ</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">performance</span>
+              
+              <span class="chip chip-sm">postgresql</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một đợt đồng bộ chuyển phần lớn dòng trong bảng sang trạng thái cần xử lý. Báo cáo vẫn chạy với thống kê thu thập khi trạng thái đó hiếm.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Plan ước lượng ít dòng <code>ready</code> hơn nhiều so với 9000 dòng thực tế. Dữ liệu và kết quả SELECT vẫn đúng.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Lần ANALYZE cuối diễn ra trước khi phân phối đổi. Bảng tạm trong fixture cũng không được autovacuum xử lý.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy setup và Code Before. Sau đó chạy Code After trên cùng session. So <code>rows</code> ước lượng với <code>rows</code> thực tại node scan.</p>
+<div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">CREATE</span> TEMP <span class="tk-kw">TABLE</span> import_work (id integer, status text <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> import_work
+<span class="tk-kw">SELECT</span> n, <span class="tk-kw">CASE</span> <span class="tk-kw">WHEN</span> n &lt;= <span class="tk-num">10</span> <span class="tk-kw">THEN</span> <span class="tk-str">&#39;ready&#39;</span> <span class="tk-kw">ELSE</span> <span class="tk-str">&#39;closed&#39;</span> <span class="tk-kw">END</span>
+<span class="tk-kw">FROM</span> generate_series(<span class="tk-num">1</span>, <span class="tk-num">10000</span>) <span class="tk-kw">AS</span> g(n);
+<span class="tk-kw">ANALYZE</span> import_work;
+<span class="tk-kw">UPDATE</span> import_work <span class="tk-kw">SET</span> status = <span class="tk-str">&#39;ready&#39;</span> <span class="tk-kw">WHERE</span> id &lt;= <span class="tk-num">9000</span>;</code></pre></div></div>
+<div class="case-field"><h4>Debugging</h4><p>Tra phân phối thực bằng GROUP BY và so với tần suất thống kê. Trong hệ thống thật, kiểm tra thời điểm ANALYZE tự động và thủ công.</p></div>
+<div class="case-field"><h4>Tools</h4><p><code>EXPLAIN (ANALYZE, BUFFERS)</code>, <code>pg_stats</code> và <code>pg_stat_all_tables</code>.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Thu lại thống kê sau thay đổi phân phối lớn, rồi đo cùng câu SQL.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">EXPLAIN</span> (<span class="tk-kw">ANALYZE</span>, BUFFERS)
+<span class="tk-kw">SELECT</span> id <span class="tk-kw">FROM</span> import_work <span class="tk-kw">WHERE</span> status = <span class="tk-str">&#39;ready&#39;</span>;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">ANALYZE</span> import_work;
+<span class="tk-kw">EXPLAIN</span> (<span class="tk-kw">ANALYZE</span>, BUFFERS)
+<span class="tk-kw">SELECT</span> id <span class="tk-kw">FROM</span> import_work <span class="tk-kw">WHERE</span> status = <span class="tk-str">&#39;ready&#39;</span>;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>ANALYZE dùng thời gian và tài nguyên. Thường lên lịch theo đợt đổi dữ liệu hoặc điều chỉnh ngưỡng cho bảng thay đổi mạnh, dựa trên sai lệch đã đo.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Đo plan sau lần nạp có phân phối mới, nhất là nếu estimate sai có thể đẩy JOIN lớn vào một plan kém phù hợp.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ so số dòng thực với estimate ở node scan. Nếu phân phối vừa đổi, tôi cập nhật thống kê rồi đo lại. Trong fixture này, tên scan có thể giữ nguyên mà estimate đã sát dữ liệu hơn.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Bước tạo chỉ mục dừng ngay trong migration có transaction</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">deployment</span>
+              
+              <span class="chip chip-sm">postgresql</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Migration thêm index cho bảng đang phục vụ ghi. Lệnh concurrent được đặt dưới transaction do runner mở sẵn.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>PostgreSQL trả <code>25001</code> và dừng bước tạo index.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>CREATE INDEX CONCURRENTLY</code> cần quản lý nhiều giai đoạn bằng transaction riêng. PostgreSQL cấm lệnh này bên trong transaction block.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Trong database thử nghiệm, tạo bảng thường bằng lệnh dưới và giữ <code>psql</code> ở autocommit mặc định. Chạy Code Before từng statement, gồm cả ROLLBACK sau lỗi. Sau đó chạy Code After như một statement riêng. Khi xong, có thể dọn fixture bằng <code>DROP TABLE build_demo</code>.</p>
+<div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">CREATE</span> <span class="tk-kw">TABLE</span> build_demo (id integer, account_id integer);</code></pre></div></div>
+<div class="case-field"><h4>Debugging</h4><p>Xem log runner để xác định ai mở transaction. Sau build, kiểm tra <code>indisvalid</code> trong <code>pg_index</code> cho chính index.</p></div>
+<div class="case-field"><h4>Tools</h4><p><code>psql</code>, SQLSTATE, <code>pg_stat_progress_create_index</code> và <code>pg_index</code>.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Tách statement concurrent thành bước runner thực thi ngoài transaction block. Giữ cùng định nghĩa index.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">BEGIN</span>;
+<span class="tk-kw">CREATE</span> <span class="tk-kw">INDEX</span> CONCURRENTLY build_demo_account_idx <span class="tk-kw">ON</span> build_demo (account_id);
+<span class="tk-kw">ROLLBACK</span>;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">CREATE</span> <span class="tk-kw">INDEX</span> CONCURRENTLY build_demo_account_idx <span class="tk-kw">ON</span> build_demo (account_id);</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Build concurrent cho phép DML thông thường tiếp tục nhưng dùng tài nguyên, có thể chờ transaction cũ và không nằm trong cùng lần rollback của các bước DDL khác.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Thử migration bằng cùng cấu hình runner. Khi retry sau lỗi build đã khởi động, kiểm tra xem có index invalid cần dọn rồi mới tạo lại.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ tìm transaction bao quanh câu CREATE INDEX. Với CONCURRENTLY, tôi chuyển riêng lệnh đó ra bước chạy autocommit, rồi kiểm tra tiến độ và trạng thái valid trước khi xác nhận hoàn tất.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>PostgreSQL</td><td>Technical Skills + Experience</td><td>DNA Explorer</td><td>Đóng gói ứng dụng Node.js và PostgreSQL bằng Docker Compose.</td><td>Có minh chứng dự án</td><td>Dẫn chứng khi nói về stack ứng dụng. Kiến thức bổ trợ phỏng vấn về index, EXPLAIN và N+1 nên giải thích bằng cách đo trên fixture hoặc tình huống giả định.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">Why might PostgreSQL scan the whole table?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao PostgreSQL có thể quét cả bảng?</p></div><div class="en-field"><strong>Answer:</strong> <p>The query may need most of the rows. A sequential scan can cost less than many separate visits to the table through an index.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Truy vấn có thể cần phần lớn dòng. Quét tuần tự có thể ít tốn kém hơn nhiều lượt truy cập riêng lẻ vào bảng qua index.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>sequential /sɪˈkwɛnʃəl/ tuần tự; separate /ˈsɛpərət/ riêng lẻ</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Less than</code> diễn tả so sánh ít hơn.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">How do you choose the first column of a composite index?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn chọn cột đầu của index ghép như thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I look at the common filters and sort order. For a query that fixes one account and reads a range of dates, I can put the account column first.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi xem bộ lọc và thứ tự sắp xếp thường dùng. Với query cố định một tài khoản và đọc một khoảng ngày, tôi có thể đặt cột tài khoản trước.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>filter /ˈfɪltɚ/ bộ lọc; range /reɪndʒ/ khoảng</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>That fixes one account</code> bổ nghĩa cho <code>a query</code>.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">Does EXPLAIN ANALYZE execute an update?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>EXPLAIN ANALYZE có thực thi UPDATE không?</p></div><div class="en-field"><strong>Answer:</strong> <p>Yes. PostgreSQL runs the update to measure the real work. I would test a write on a safe copy of the data.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Có. PostgreSQL thực thi UPDATE để đo công việc thực tế. Tôi sẽ thử câu ghi trên một bản sao dữ liệu phù hợp.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>execute /ˈɛksəˌkjut/ thực thi; measure /ˈmɛʒɚ/ đo</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>To measure</code> chỉ mục đích của hành động chạy UPDATE.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">Why can an index-only scan visit the table?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao Index Only Scan vẫn có thể truy cập bảng?</p></div><div class="en-field"><strong>Answer:</strong> <p>The database needs to know if the row is visible. If the page is not marked all-visible, PostgreSQL checks the row in the table.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Database cần biết dòng có khả kiến hay không. Nếu trang chưa được đánh dấu all-visible, PostgreSQL kiểm tra dòng trong bảng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>visible /ˈvɪzəbəl/ có thể thấy; marked /mɑrkt/ được đánh dấu</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Is marked</code> dùng bị động để mô tả trạng thái của trang.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">How would you cut the number of SQL calls for a page of authors?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn giảm số lượt gọi SQL cho một trang tác giả như thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would load the authors first. Then I would load their posts in one query and group the posts by author ID.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ nạp tác giả trước. Sau đó tôi nạp các bài của họ bằng một câu truy vấn và nhóm bài theo ID tác giả.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>load /loʊd/ nạp; group /ɡrup/ gom nhóm</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>First</code> và <code>then</code> nêu thứ tự các bước.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">What does the loops value tell you in a plan?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Giá trị loops cho biết gì trong plan?</p></div><div class="en-field"><strong>Answer:</strong> <p>It shows how many times the node ran. The actual time and row count shown for the node are averages per run.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó cho biết node đã chạy bao nhiêu lượt. Actual time và số dòng hiển thị ở node là trung bình mỗi lượt.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>node /noʊd/ nút; average /ˈævərɪdʒ/ trung bình</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>How many times the node ran</code> là câu hỏi gián tiếp, giữ thứ tự chủ ngữ trước động từ.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>B-tree ghép có thứ tự từ cột dẫn đầu. Thiết kế cho điều kiện, thứ tự trả dữ liệu và những query cần dùng chung index.</li><li>Index Only Scan cần đủ giá trị từ index. Bit all-visible quyết định khi nào có thể bỏ qua kiểm tra heap cho trang.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Estimate sai có thể dẫn đến lựa chọn sai ở node cha. So estimated rows với actual rows trung bình mỗi loop ở node bắt đầu lệch.</li><li>Dùng Buffers để quan sát block, execution time cho lần chạy statement và log theo request để phát hiện số statement.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Đọc cost như mili giây, cộng thời gian node cha lẫn node con, hoặc dùng Nested Loop làm bằng chứng cho N+1 ở API.</li><li>Chạy EXPLAIN ANALYZE trên câu ghi mà chưa tính tác động. Đưa CREATE INDEX CONCURRENTLY vào transaction của migration.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Batch dữ liệu con hoặc phân trang cha trước khi JOIN. So cả số query lẫn thứ tự và số dòng trả về.</li><li>Chọn fixture có phân phối đại diện. Đo lại với cùng tham số và kiểm tác động của index lên đường ghi.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Selectivity, Index Cond, Filter, Heap Fetches, all-visible, cardinality estimate, query count.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu bỏ điều kiện status khỏi query ở ví dụ 1 nhưng vẫn sắp theo ngày, thứ tự khóa của index có còn cung cấp thứ tự toàn trang không?</li><li>Nếu shared reads tăng sau một lần chạy lạnh nhưng plan giữ nguyên, cần đo thêm gì để phân biệt cache với thay đổi khối lượng công việc?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 5.2:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="5.2" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 5: Database &amp; Search Engine</span>
+              <span data-part-progress-text="5">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="5" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">5.1 — PostgreSQL, SQL, Relationship và Normalization</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">5.3 — Transaction, MVCC, Isolation và Deadlock</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (11)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+  <script defer src="../../assets/js/simulators.js"></script>
+  <script defer src="../../assets/js/simulators/pg-scan.js"></script>
+</body>
+</html>

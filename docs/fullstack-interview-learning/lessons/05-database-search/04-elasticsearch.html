@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5.4 Elasticsearch: Inverted Index, Mapping, Query DSL — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="5.4" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson is-current" data-lesson-link="5.4" aria-current="page"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 5: Database &amp; Search Engine</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 5.4</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 5.4</span>
+        <span class="badge badge-p0">P0</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">50 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="5.4" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Elasticsearch: Inverted Index, Mapping, Query DSL</h1>
+      <div class="lesson-summary"><p>Vì sao tên sản phẩm tìm thấy bằng <code>match</code> nhưng cùng chuỗi đó lại trượt khi dùng <code>term</code>? Vì sao API báo đã ghi mà danh sách tìm kiếm chưa có sản phẩm mới? Bài này giúp bạn lần từ request đến token, điểm xếp hạng và thời điểm document xuất hiện trong kết quả. Đây là nền tảng để trao đổi về Elasticsearch trước khi đi vào việc chuyển backend visual search ở bài 5.5.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Vẽ được postings cho ba document và xác định kết quả của phép giao hoặc hợp các term.</li><li>Chọn được <code>text</code>, <code>keyword</code> hoặc multi-field cho tên, SKU, bộ lọc và facet của một danh mục.</li><li>Dùng <code>_analyze</code> để đối chiếu token lúc lập chỉ mục với token của một truy vấn tìm kiếm.</li><li>Viết được <code>bool</code> có phần chấm điểm, điều kiện lọc bắt buộc và điều kiện ưu tiên.</li><li>Phân biệt được thời điểm ghi thành công, đọc bằng ID, thấy qua <code>_search</code> và phục hồi sau sự cố.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=elasticsearch" class="chip chip-link">Elasticsearch</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><span class="muted">Không có bài tiên quyết</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-inverted-index"><td>inverted index</td><td>/ɪnˈvɝtɪd ˈɪndɛks/</td><td>chỉ mục đảo</td><td>Tra từ term đến danh sách document chứa term</td></tr><tr id="term-posting-list"><td>posting list</td><td>/ˈpoʊstɪŋ ˌlɪst/</td><td>danh sách postings</td><td>Thông tin khớp term, có thể gồm tần suất và vị trí</td></tr><tr id="term-mapping"><td>mapping</td><td>/ˈmæpɪŋ/</td><td>ánh xạ trường</td><td>Định nghĩa kiểu và cách lập chỉ mục của trường</td></tr><tr id="term-analyzer"><td>analyzer</td><td>/ˈænəˌlaɪzɚ/</td><td>bộ phân tích văn bản</td><td>Chuỗi xử lý tạo token từ văn bản</td></tr><tr id="term-tokenizer"><td>tokenizer</td><td>/ˈtoʊkəˌnaɪzɚ/</td><td>bộ tách token</td><td>Tách văn bản thành token và ghi thông tin vị trí</td></tr><tr id="term-keyword"><td>keyword</td><td>/ˈkiˌwɝd/</td><td>giá trị dùng để khớp chính xác</td><td>Thường lập chỉ mục toàn bộ giá trị như một term</td></tr><tr id="term-relevance"><td>relevance</td><td>/ˈrɛləvəns/</td><td>độ liên quan</td><td>Cơ sở xếp hạng kết quả theo nội dung truy vấn</td></tr><tr id="term-shard"><td>shard</td><td>/ʃɑrd/</td><td>phân mảnh</td><td>Một đơn vị phân phối dữ liệu, có chỉ mục Lucene riêng trên mỗi bản sao</td></tr><tr id="term-segment"><td>segment</td><td>/ˈsɛɡmənt/</td><td>đoạn chỉ mục</td><td>Đơn vị dữ liệu Lucene được tạo và hợp nhất theo thời gian</td></tr><tr id="term-refresh"><td>refresh</td><td>/rɪˈfrɛʃ/</td><td>làm mới khả năng tìm kiếm</td><td>Mở view tìm kiếm có các thay đổi mới</td></tr><tr id="term-flush"><td>flush</td><td>/flʌʃ/</td><td>commit dữ liệu Lucene</td><td>Tạo Lucene commit và thế hệ translog mới</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-elasticsearch-tra-term-va-xep-hang-document">WHAT: Elasticsearch tra term và xếp hạng document</h3>
+<p>Elasticsearch nhận document JSON và lập chỉ mục theo mapping. Với nội dung văn bản, inverted index lưu quan hệ <code>term → document IDs</code>. Ví dụ, term <code>chair</code> có postings <code>[A, B]</code>, còn <code>oak</code> có <code>[A, C]</code>. Điều kiện cần cả hai term tìm được <code>A</code>. Cấu trúc này giúp công cụ tìm kiếm đi thẳng tới các document ứng viên. Khi truy vấn có chấm điểm, Elasticsearch còn có thể dùng thống kê term và độ dài trường để xếp hạng.</p>
+<h3 id="why-cung-mot-chuoi-co-the-can-hai-cach-lap-chi-muc">WHY: Cùng một chuỗi có thể cần hai cách lập chỉ mục</h3>
+<p><code>title: &quot;Oak Chair&quot;</code> kiểu <code>text</code> với analyzer <code>standard</code> sinh các token <code>oak</code> và <code>chair</code>. <code>title.raw</code> kiểu <code>keyword</code> thường giữ <code>Oak Chair</code> thành một term. <code>match</code> trên <code>title</code> phù hợp cho ô tìm kiếm. <code>term</code> trên <code>title.raw</code> phù hợp khi chọn đúng nhãn từ facet. Sort và <code>terms</code> aggregation thường dùng <code>keyword</code> với doc values. <code>_source</code> vẫn chứa giá trị gốc của <code>title</code>, nên nhìn JSON trả về chưa đủ để suy ra term đã lập chỉ mục. <a href="https://www.elastic.co/guide/en/elasticsearch/reference/8.19/text.html" target="_blank" rel="noopener noreferrer">Elastic 8.19, text</a>, <a href="https://www.elastic.co/guide/en/elasticsearch/reference/8.19/keyword.html" target="_blank" rel="noopener noreferrer">Elastic 8.19, keyword</a></p>
+<h3 id="how-dat-quy-tac-khop-vao-dung-buoc">HOW: Đặt quy tắc khớp vào đúng bước</h3>
+<p>Analyzer có thể chạy character filters, một tokenizer, rồi token filters. Khi ghi <code>text</code>, analyzer lúc index tạo các term đưa vào postings. Khi chạy <code>match</code>, analyzer lúc search xử lý chuỗi chỉ để tạo truy vấn. Thường hai bên dùng cùng analyzer. Với autocomplete kiểu edge n-gram, phía index lưu tiền tố, phía search thường giữ từ đã gõ thành một token. <code>term</code> trên <code>text</code> tra term tường minh và bỏ qua phân tích full-text. Với <code>keyword</code> có normalizer, một số term-level query như <code>term</code> vẫn chuẩn hóa giá trị theo mapping. <a href="https://www.elastic.co/guide/en/elasticsearch/reference/8.19/analysis-index-search-time.html" target="_blank" rel="noopener noreferrer">Elastic 8.19, index and search analysis</a>, <a href="https://www.elastic.co/guide/en/elasticsearch/reference/8.19/normalizer.html" target="_blank" rel="noopener noreferrer">Elastic 8.19, normalizer</a></p>
+<p>Trong Query DSL, <code>bool.must</code> thường chứa <code>match</code> cần chấm điểm. <code>bool.filter</code> và <code>must_not</code> đánh giá điều kiện có khớp hay không, bỏ qua đóng góp vào <code>_score</code>. Elasticsearch có thể cache một số điều kiện lọc. <code>should</code> có thể dùng để ưu tiên kết quả hoặc làm điều kiện khớp tùy <code>minimum_should_match</code>. Khi có <code>must</code> hoặc <code>filter</code>, mặc định <code>should</code> có thể khớp 0 clause. <a href="https://www.elastic.co/guide/en/elasticsearch/reference/8.19/query-filter-context.html" target="_blank" rel="noopener noreferrer">Elastic 8.19, query and filter context</a>, <a href="https://www.elastic.co/guide/en/elasticsearch/reference/8.19/query-dsl-bool-query.html" target="_blank" rel="noopener noreferrer">Elastic 8.19, boolean query</a></p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng Elasticsearch cho tìm văn bản có xếp hạng, phân tích từ và facet. Với nghiệp vụ cần ràng buộc dữ liệu và giao dịch nhiều bản ghi, giữ nguồn chuẩn ở hệ quản trị phù hợp rồi lập chỉ mục một bản phục vụ tìm kiếm. Xem bài 5.1 và 5.3.</li><li>Dùng explicit mapping cho field thuộc hợp đồng API. Có thể dùng <code>dynamic: &quot;strict&quot;</code> để phát hiện tên field lạ ở luồng nhập đã có schema. Nếu đầu vào cố ý có thuộc tính linh hoạt, định nghĩa phần nào được lập chỉ mục và giới hạn số field phát sinh.</li><li>Dùng <code>refresh=wait_for</code> ở đường ghi thực sự cần document xuất hiện trong kết quả ngay sau khi API trả về. Nhập hàng loạt nên gom batch để giảm số lượt đợi và giữ thông lượng ghi.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li><code>match</code> mặc định có thể khớp một phần các từ đã phân tích. Để yêu cầu đủ các từ trong ví dụ, dùng <code>operator: &quot;and&quot;</code>. Để xét vị trí và thứ tự, dùng <code>match_phrase</code> với cấu hình phù hợp.</li><li>Kiểu của field đã có và <code>analyzer</code> lúc index không đổi tại chỗ. Tạo index với mapping mới, reindex và chuyển alias khi đã kiểm tra. Một số tham số như <code>search_analyzer</code> có thể cập nhật theo quy tắc của API. Thêm multi-field cũng được, nhưng dữ liệu cũ phải được lập chỉ mục lại để có giá trị ở field con. Quy trình chuyển xem bài 5.5. <a href="https://www.elastic.co/guide/en/elasticsearch/reference/8.19/indices-put-mapping.html" target="_blank" rel="noopener noreferrer">Elastic 8.19, update mapping</a>, <a href="https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/search-analyzer" target="_blank" rel="noopener noreferrer">Elastic, search_analyzer</a></li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Theo dõi một lần ghi tên <code>Oak Chair</code> và lượt tìm <code>chair</code> trên Elasticsearch 8.19. Bảng tách đường ghi và đường đọc để thấy mapping tác động ở cả hai phía.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Cơ chế trong Elasticsearch và Lucene</th><th>Dấu hiệu kiểm tra</th></tr></thead><tbody><tr><td>1. Định tuyến ghi</td><td>Elasticsearch xác định primary shard theo routing. Hoạt động ghi được chuyển tới các bản sao đang đồng bộ theo cơ chế replication</td><td>Kiểm tra index thực, <code>_id</code> và routing khi đọc lại</td></tr><tr><td>2. Xử lý field</td><td>Mapping chọn kiểu field. Analyzer sinh term cho <code>title</code> và field con <code>title.raw</code> được lập chỉ mục độc lập theo kiểu <code>keyword</code></td><td>Dùng <code>_mapping</code> và <code>_analyze</code> để kiểm cấu hình và token</td></tr><tr><td>3. Ghi thao tác</td><td>Lucene xử lý document và shard ghi thao tác vào translog. Với mặc định <code>index.translog.durability=request</code>, acknowledgement chờ translog được fsync và commit trên primary cùng các replica được phân bổ</td><td>Request có thể thành công trước khi <code>_search</code> thấy thay đổi</td></tr><tr><td>4. Refresh</td><td>Searcher mở view có các segment mới để <code>_search</code> sử dụng</td><td>Tìm đúng <code>_id</code> qua <code>_search</code> sau refresh để kiểm khả năng hiển thị</td></tr><tr><td>5. Query trên shard</td><td>Điều phối gửi truy vấn tới một bản sao của mỗi shard cần tìm. Full-text query phân tích input, đọc postings và thu top hits của shard</td><td><code>_explain</code> giải thích cách một document khớp và được tính điểm</td></tr><tr><td>6. Gộp và fetch</td><td>Node điều phối gộp top hits và lấy dữ liệu cho các hit cần trả về</td><td>Đối chiếu <code>_score</code>, thứ tự và <code>_source</code> ở response</td></tr></tbody></table></div>
+<p>Lucene segment có cấu trúc postings riêng. Với <code>text</code> mặc định, thông tin vị trí giúp xử lý phrase query. Điểm BM25 mặc định tính đến tần suất term trong document, độ hiếm của term trong tập thống kê và độ dài trường. Với <code>query_then_fetch</code> mặc định, thống kê dùng ở bước chấm điểm là thống kê cục bộ trên shard, nên cách chia dữ liệu có thể ảnh hưởng điểm. <a href="https://www.elastic.co/guide/en/elasticsearch/reference/8.19/index-modules-similarity.html" target="_blank" rel="noopener noreferrer">Elastic 8.19, similarity</a>, <a href="https://www.elastic.co/guide/en/elasticsearch/reference/8.19/search-search.html" target="_blank" rel="noopener noreferrer">Elastic 8.19, Search API</a></p>
+<p><code>GET /index/_doc/id</code> mặc định đọc theo chế độ realtime và có thể thấy document trước <code>_search</code>. Refresh làm các thay đổi có thể tìm được. Flush tạo Lucene commit và bắt đầu thế hệ translog mới, giúp giới hạn phần log phải phát lại lúc phục hồi. Elasticsearch tự flush. Dùng chính sách refresh để điều khiển khả năng tìm thấy document sau khi ghi. <a href="https://www.elastic.co/guide/en/elasticsearch/reference/8.19/docs-get.html" target="_blank" rel="noopener noreferrer">Elastic 8.19, GET API</a>, <a href="https://www.elastic.co/docs/reference/elasticsearch/index-settings/translog" target="_blank" rel="noopener noreferrer">Elastic, translog</a>, <a href="https://www.elastic.co/docs/api/doc/elasticsearch/v8/operation/operation-indices-flush" target="_blank" rel="noopener noreferrer">Elastic v8, Flush API</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Mô hình JS bên dưới dùng <code>Map&lt;term, Set&lt;id&gt;&gt;</code> và tách từ ASCII bằng regex. Nó mô tả phép giao postings, bỏ qua vị trí từ, tần suất, xóa, merge và phân phối shard. Lucene ghi nhiều cấu trúc theo từng segment. Elasticsearch bổ sung mapping, routing, replication và Query DSL ở lớp trên. Hành vi của analyzer <code>standard</code>, nhất là dấu và ranh giới từ Unicode, cần kiểm bằng <code>_analyze</code> của phiên bản đang dùng.</p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="6"><div class="diagram-head"><figcaption class="diagram-title">Từ dữ liệu nguồn đến hit tìm kiếm</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 6</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Chọn mapping</span></button><p class="flow-step-desc">Đặt title là text và chọn keyword cho mã SKU.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Phân tích lúc ghi</span></button><p class="flow-step-desc">Analyzer tách tiêu đề thành các term được ghi vào index.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Mở view tìm kiếm</span></button><p class="flow-step-desc">Refresh giúp searcher thấy thay đổi mới trên shard.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Phân tích câu tìm</span></button><p class="flow-step-desc">Match tạo term truy vấn theo search analyzer của field.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Lọc và xếp hạng</span></button><p class="flow-step-desc">Filter chọn tập đủ điều kiện và truy vấn nội dung tính điểm.</p></li><li class="flow-step" data-step-index="5"><button type="button" class="flow-step-btn" data-flow-goto="5" aria-pressed="false"><span class="flow-step-num">6</span><span class="flow-step-name">Gộp và trả hit</span></button><p class="flow-step-desc">Node điều phối gộp kết quả rồi lấy dữ liệu của các hit cần trả.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Chọn mapping</div><p class="flow-active-desc" data-flow-active-desc>Đặt title là text và chọn keyword cho mã SKU.</p></div></figure>
+<p>Đọc theo hai nửa. Ba bước đầu diễn ra ở đường ghi. Ba bước cuối diễn ra ở mỗi lượt tìm kiếm. Trong simulator <code>inverted-index</code>, chọn một term xuất hiện ở nhiều document và một term chỉ có ở một phần trong số đó. Viết ra hai posting list, đoán phép giao và phép hợp rồi đối chiếu với danh sách hit. Với Elasticsearch thật, làm lại bằng <code>match</code> có <code>operator: &quot;and&quot;</code> và <code>&quot;or&quot;</code> rồi kiểm token của field bằng <code>_analyze</code>.</p>
+      <div class="sim-stack"><div class="sim" data-sim="inverted-index"></div></div>
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-giao-postings-de-tim-tai-lieu-chua-hai-tu">Ví dụ 1: Giao postings để tìm tài liệu chứa hai từ</h3>
+<p>Mô hình JS dưới đây lập chỉ mục cho ba tên ASCII và tìm ứng viên cho <code>oak chair</code>.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> documents = [[<span class="tk-str">&quot;A&quot;</span>, <span class="tk-str">&quot;Oak Chair&quot;</span>], [<span class="tk-str">&quot;B&quot;</span>, <span class="tk-str">&quot;Steel Chair&quot;</span>], [<span class="tk-str">&quot;C&quot;</span>, <span class="tk-str">&quot;Oak Desk&quot;</span>]];
+<span class="tk-kw">const</span> tokenize = (text) =&gt; text.<span class="tk-fn">toLowerCase</span>().<span class="tk-fn">match</span>(/[a-z]+/g) ?? [];
+<span class="tk-kw">const</span> postings = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> [id, title] <span class="tk-kw">of</span> documents) {
+  <span class="tk-kw">for</span> (<span class="tk-kw">const</span> term <span class="tk-kw">of</span> <span class="tk-fn">tokenize</span>(title)) {
+    <span class="tk-kw">if</span> (!postings.<span class="tk-fn">has</span>(term)) postings.<span class="tk-kw">set</span>(term, <span class="tk-kw">new</span> <span class="tk-type">Set</span>());
+    postings.<span class="tk-kw">get</span>(term).<span class="tk-fn">add</span>(id);
+  }
+}
+
+<span class="tk-kw">const</span> [first, second] = <span class="tk-fn">tokenize</span>(<span class="tk-str">&quot;oak chair&quot;</span>).<span class="tk-fn">map</span>((term) =&gt; postings.<span class="tk-kw">get</span>(term));
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;oak:&quot;</span>, [...first].<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;chair:&quot;</span>, [...second].<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;AND:&quot;</span>, [...first].<span class="tk-fn">filter</span>((id) =&gt; second.<span class="tk-fn">has</span>(id)).<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">oak: A,C
+chair: A,B
+AND: A</code></pre></div>
+<p>Vòng lặp ghi <code>A</code> vào hai posting list. Lượt tìm lấy hai danh sách bằng token đã chuẩn hóa rồi chỉ giữ ID có mặt ở cả hai.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng phép hợp rồi kỳ vọng mọi hit đều chứa đủ hai từ.</p>
+<p><strong>Ứng dụng production</strong> Khi nhiều kết quả chỉ khớp một từ, kiểm <code>operator</code> và <code>minimum_should_match</code> trước khi chỉnh boost.</p>
+<h3 id="vi-du-2-dung-fixture-voi-hai-cach-lap-chi-muc-cho-title">Ví dụ 2: Dựng fixture với hai cách lập chỉ mục cho title</h3>
+<p>Các block <code>http</code> dùng cú pháp Kibana Dev Tools Console trên Elasticsearch 8.19. Chạy lần lượt với tên index chưa tồn tại trong cluster học tập. Index này cũng là fixture cho các case bên dưới.</p>
+<div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">PUT</span> /study-54-catalog
+{
+  &quot;mappings&quot;: {
+    &quot;dynamic&quot;: &quot;strict&quot;,
+    &quot;properties&quot;: {
+      &quot;title&quot;: { &quot;type&quot;: &quot;text&quot;, &quot;analyzer&quot;: &quot;standard&quot;, &quot;fields&quot;: { &quot;raw&quot;: { &quot;type&quot;: &quot;keyword&quot; } } },
+      &quot;status&quot;: { &quot;type&quot;: &quot;keyword&quot; },
+      &quot;in_stock&quot;: { &quot;type&quot;: &quot;boolean&quot; }
+    }
+  }
+}
+
+<span class="tk-kw">PUT</span> /study-54-catalog/_doc/A?refresh=true
+{&quot;title&quot;:&quot;Oak Chair&quot;,&quot;status&quot;:&quot;active&quot;,&quot;in_stock&quot;:true}
+
+<span class="tk-kw">PUT</span> /study-54-catalog/_doc/B?refresh=true
+{&quot;title&quot;:&quot;Steel Chair&quot;,&quot;status&quot;:&quot;active&quot;,&quot;in_stock&quot;:false}
+
+<span class="tk-kw">PUT</span> /study-54-catalog/_doc/C?refresh=true
+{&quot;title&quot;:&quot;Oak Chair&quot;,&quot;status&quot;:&quot;draft&quot;,&quot;in_stock&quot;:true}
+
+<span class="tk-kw">POST</span> /study-54-catalog/_analyze
+{&quot;field&quot;:&quot;title&quot;,&quot;text&quot;:&quot;Oak Chair&quot;}
+
+<span class="tk-kw">GET</span> /study-54-catalog/_search
+{&quot;query&quot;:{&quot;term&quot;:{&quot;title.raw&quot;:&quot;Oak Chair&quot;}}}</code></pre></div>
+<p><code>_analyze</code> trả <code>oak</code> và <code>chair</code> cho <code>title</code>. Lệnh <code>term</code> trên <code>title.raw</code> khớp <code>A</code> và <code>C</code> vì field con lập chỉ mục cả giá trị <code>Oak Chair</code> thành một term. Field con được tạo từ cùng giá trị trong <code>_source</code>. Các lần ghi ép refresh để fixture dùng được ngay.</p>
+<p><strong>Lỗi thường gặp</strong> Đọc <code>title.raw</code> trong <code>_source</code> và bỏ sót việc field con vẫn tồn tại trong mapping.</p>
+<p><strong>Ứng dụng production</strong> Chốt field dùng cho tìm kiếm, sort và facet ngay khi thống nhất hợp đồng với frontend.</p>
+<h3 id="vi-du-3-tim-theo-ten-loc-trang-thai-uu-tien-cum-tu">Ví dụ 3: Tìm theo tên, lọc trạng thái, ưu tiên cụm từ</h3>
+<p>Hiện sản phẩm active có chữ <code>chair</code>, đồng thời ưu tiên cụm <code>oak chair</code>.</p>
+<div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">GET</span> /study-54-catalog/_search
+{
+  &quot;query&quot;: {
+    &quot;bool&quot;: {
+      &quot;must&quot;: [{&quot;match&quot;:{&quot;title&quot;:&quot;Chair&quot;}}],
+      &quot;filter&quot;: [{&quot;term&quot;:{&quot;status&quot;:&quot;active&quot;}}],
+      &quot;should&quot;: [{&quot;match_phrase&quot;:{&quot;title&quot;:{&quot;query&quot;:&quot;oak chair&quot;,&quot;boost&quot;:2}}}]
+    }
+  }
+}</code></pre></div>
+<p>Kết quả mong đợi là <code>A</code> rồi <code>B</code>. Hai document active có <code>chair</code> và tên dài bằng nhau. <code>A</code> khớp thêm phrase nên có điểm cao hơn. <code>C</code> qua điều kiện nội dung nhưng bị loại bởi trạng thái. Trong truy vấn này <code>should</code> là tùy chọn vì đã có <code>must</code> và <code>filter</code>.</p>
+<p><strong>Lỗi thường gặp</strong> Đặt <code>minimum_should_match: 1</code> trong khi phrase chỉ là ưu tiên. Khi đó <code>B</code> bị loại khỏi kết quả.</p>
+<p><strong>Ứng dụng production</strong> Kiểm fixture có hit được ưu tiên, hit đủ điều kiện nhưng điểm thấp hơn và document đúng tên nhưng bị bộ lọc loại.</p>
+<h3 id="vi-du-4-doi-chieu-phan-tich-tien-to-o-hai-dau">Ví dụ 4: Đối chiếu phân tích tiền tố ở hai đầu</h3>
+<p>Thử riêng hai bước với tokenizer chuẩn và edge n-gram từ 2 đến 10 ký tự. <code>_analyze</code> ở ví dụ này dùng cấu hình inline, độc lập với <code>study-54-catalog</code>.</p>
+<div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">POST</span> /_analyze
+{
+  &quot;tokenizer&quot;:&quot;standard&quot;,
+  &quot;filter&quot;:[&quot;lowercase&quot;,{&quot;type&quot;:&quot;edge_ngram&quot;,&quot;min_gram&quot;:2,&quot;max_gram&quot;:10}],
+  &quot;text&quot;:&quot;Chair&quot;
+}
+
+<span class="tk-kw">POST</span> /_analyze
+{&quot;analyzer&quot;:&quot;standard&quot;,&quot;text&quot;:&quot;Cha&quot;}</code></pre></div>
+<p>Kết quả mong đợi lần lượt là <code>ch</code>, <code>cha</code>, <code>chai</code>, <code>chair</code> và <code>cha</code>. Nếu cấu hình field lúc index theo bước đầu, <code>match</code> dùng <code>standard</code> lúc search có thể tra đúng term <code>cha</code>. Với cấu hình này, truy vấn dài hơn <code>max_gram</code> có thể thiếu term tương ứng. <a href="https://www.elastic.co/guide/en/elasticsearch/reference/8.19/analysis-edgengram-tokenfilter.html" target="_blank" rel="noopener noreferrer">Elastic 8.19, edge n-gram token filter</a></p>
+<p><strong>Lỗi thường gặp</strong> Dùng lại n-gram lúc search rồi gặp nhiều kết quả chỉ chung tiền tố rất ngắn.</p>
+<p><strong>Ứng dụng production</strong> Kiểm cả truy vấn ngắn nhất và từ dài nhất theo yêu cầu autocomplete. Cân nhắc field full-text riêng nếu vẫn cần tìm từ đầy đủ.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cách lập chỉ mục hoặc truy vấn</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td><code>text</code> + <code>match</code></td><td>Tìm theo token, hỗ trợ xếp hạng theo nội dung</td><td>Kết quả phụ thuộc analyzer và quy tắc khớp nhiều token</td><td>Ô tìm tên hoặc mô tả</td></tr><tr><td><code>keyword</code> + <code>term</code> trong <code>filter</code></td><td>Kiểm tra chính xác giá trị đã lập chỉ mục, không đóng góp điểm</td><td>Cần thống nhất quy tắc chuẩn hóa chữ hoa và khoảng trắng</td><td>SKU, trạng thái, bộ lọc được chọn từ facet</td></tr><tr><td>Multi-field <code>text</code> + <code>keyword</code></td><td>Cùng giá trị nguồn phục vụ cả full-text và sort hoặc facet</td><td>Tăng kích thước index và cần backfill nếu bổ sung về sau</td><td>Tên thương hiệu hoặc tên sản phẩm cần hai cách tra</td></tr><tr><td><code>match_phrase</code> trong <code>should</code></td><td>Ưu tiên từ đi cùng nhau đúng vị trí</td><td>Kết quả đảo thứ tự từ có thể mất phần điểm ưu tiên</td><td>Tăng thứ hạng cho cụm từ mà người dùng nhập</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Elasticsearch là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">elasticsearch</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Elasticsearch là công cụ tìm kiếm và phân tích phân tán. Tôi đưa document JSON vào index, rồi dùng Query DSL để tìm theo nội dung, lọc điều kiện hoặc tính aggregation. Với danh mục, tôi dùng nó để phục vụ tìm kiếm và lấy facet.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Elasticsearch phân phối dữ liệu bằng shard, mỗi bản sao shard có chỉ mục Lucene. Node điều phối gộp kết quả từ các shard cần tìm. <strong>Bẫy follow-up.</strong> Nếu API vừa ghi xong, hãy phân biệt cam kết của thao tác ghi với lúc <code>_search</code> bắt đầu thấy thay đổi.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Inverted index là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">elasticsearch</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nó là cấu trúc tra ngược từ term đến danh sách document chứa term. Ví dụ <code>oak</code> xuất hiện ở A và C, còn <code>chair</code> ở A và B. Nếu cần cả hai từ, tôi lấy giao hai danh sách và được A.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Tùy cấu hình, postings còn chứa tần suất hoặc vị trí. Vị trí cho phép xét quan hệ giữa các term trong phrase query. <strong>Bẫy follow-up.</strong> Giao hai danh sách chỉ chứng minh hai term cùng xuất hiện. Nó chưa chứng minh chúng liền nhau hoặc đúng thứ tự.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">text và keyword khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">elasticsearch</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p><code>text</code> phân tích văn bản thành token để tìm nội dung. <code>keyword</code> thường giữ nguyên cả giá trị để khớp chính xác, sort hoặc tạo facet. Nếu tên sản phẩm cần cả hai, tôi tạo một field <code>text</code> và một field con <code>keyword</code>.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>title.raw</code> là một field được lập chỉ mục riêng từ cùng giá trị <code>title</code>. Sort và aggregation thường lấy doc values của field con. <strong>Bẫy follow-up.</strong> Thêm field con sau khi đã ghi dữ liệu vẫn cần lập chỉ mục lại các document cũ thì chúng mới có giá trị để sort và aggregate.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Analyzer là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">elasticsearch</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Analyzer biến văn bản thành token. Nó có thể sửa đầu vào bằng character filter, tách qua một tokenizer, rồi chỉnh token bằng token filter. Tôi kiểm token ở cả lúc index và lúc search nếu một câu tìm không khớp.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Token lúc index đi vào cấu trúc tìm kiếm. Token lúc search được dùng để xây truy vấn full-text. Ví dụ edge n-gram tạo tiền tố vào index và analyzer truy vấn giữ nguyên từ người dùng gõ sau khi chuẩn hóa. <strong>Bẫy follow-up.</strong> Đổi search analyzer chỉ thay cách xử lý truy vấn. Các term đã ghi giữ nguyên.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">match và term khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">elasticsearch</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p><code>match</code> phân tích đầu vào khi tìm trên field <code>text</code>. <code>term</code> tìm đúng một term đã lập chỉ mục, nên tôi hay dùng với SKU hoặc trạng thái kiểu <code>keyword</code>. Với <code>Oak Chair</code> trên field <code>text</code> dùng <code>standard</code>, tôi chọn <code>match</code>.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>term</code> với <code>Oak Chair</code> sẽ không trúng field <code>text</code> của fixture vì chỉ có <code>oak</code> và <code>chair</code>. <code>term</code> với <code>chair</code> vẫn trúng. <strong>Bẫy follow-up.</strong> Với <code>keyword</code> có normalizer, Elasticsearch cũng áp dụng normalizer của field ở truy vấn <code>term</code>, dù truy vấn đó vẫn là term-level.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Query context và filter context khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">elasticsearch</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Query context dùng để tìm document và tính mức độ liên quan. Filter context chỉ quyết định document có qua điều kiện hay không. Tôi đặt tên sản phẩm vào truy vấn chấm điểm và đặt trạng thái bắt buộc vào <code>filter</code>.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Trong <code>bool</code>, <code>must</code> ở query context thường tham gia chấm điểm. <code>filter</code> và <code>must_not</code> bỏ qua điểm và các clause lọc có thể đủ điều kiện cache. <strong>Bẫy follow-up.</strong> Chuyển <code>match</code> vào <code>filter</code> vẫn phân tích văn bản. Thao tác chuyển context bỏ phần chấm điểm, còn kiểu query quyết định cách khớp.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Refresh và flush khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">elasticsearch</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Refresh giúp <code>_search</code> thấy thay đổi mới. Flush tạo một commit của Lucene và bắt đầu thế hệ translog mới để phục hồi hiệu quả hơn. Nếu màn hình vừa lưu cần tìm lại ngay, tôi xem chính sách refresh của request ghi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Ghi thành công, search visibility và Lucene commit là các mốc khác nhau. Với durability mặc định, translog giúp khôi phục các thao tác đã được xác nhận dù chưa có Lucene commit mới. <strong>Bẫy follow-up.</strong> <code>GET</code> theo ID mặc định là realtime, nên GET thành công chưa chứng minh <code>_search</code> đã thấy document.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Đổi mapping của field đã có được không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">elasticsearch</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi không thể đổi field <code>text</code> hiện hữu thành <code>keyword</code> tại chỗ. Tôi tạo index với mapping mới, reindex dữ liệu, kiểm tra rồi đổi alias. Nếu chỉ cập nhật một tham số được API hỗ trợ, tôi kiểm tài liệu của tham số đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Field type và analyzer lúc index quyết định dữ liệu đã được ghi vào Lucene, nên sửa cấu hình không thể tái tạo term cũ. <strong>Bẫy follow-up.</strong> Nếu index còn nhận ghi trong lúc reindex, cần xử lý phần ghi phát sinh và delete trước khi chuyển alias. Xem bài 5.5 cho trình tự cutover.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Vì sao bật bộ lọc còn hàng mà kết quả vẫn có sản phẩm hết hàng?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">elasticsearch</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ xem request thực tế để biết điều kiện còn hàng nằm ở <code>filter</code> hay <code>should</code>. Nếu nó nằm ở <code>should</code> cùng một filter trạng thái, nó có thể chỉ tăng điểm. Tôi sẽ đưa nó vào <code>filter</code> nếu nghiệp vụ bắt buộc.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Khi <code>bool</code> đã có <code>must</code> hoặc <code>filter</code>, mặc định <code>minimum_should_match</code> là <code>0</code>. <strong>Bẫy follow-up.</strong> Tăng ngưỡng lên <code>1</code> vẫn sai nếu còn <code>should</code> khác có thể thay thế điều kiện còn hàng. Đặt trực tiếp điều kiện bắt buộc vào <code>filter</code> thể hiện đúng hợp đồng.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Cùng chứa một từ khóa, vì sao hai document có điểm BM25 khác nhau?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">elasticsearch</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>BM25 xét cả tần suất của từ trong document, độ hiếm của từ và độ dài field. Tôi sẽ chạy <code>_explain</code> trên hai document với cùng query, xem phần nào tạo chênh lệch rồi mới quyết định có chỉnh boost hay không.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Tần suất có hiệu ứng bão hòa, nên lặp từ gấp đôi không làm toàn bộ điểm tăng gấp đôi. <strong>Bẫy follow-up.</strong> Mặc định thống kê liên quan đến chấm điểm được tính theo shard. Khi so fixture ở hai index, kiểm cả dữ liệu, analyzer, similarity và cách chia shard.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Ô tìm tên gửi nguyên cụm vào term query</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">search</span>
+              
+              <span class="chip chip-sm">elasticsearch</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Thanh tìm danh mục gửi <code>Oak Chair</code> vào field <code>title</code> do dùng lại bộ dựng request từ ô lọc SKU.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Không có hit dù fixture có hai document mang tên <code>Oak Chair</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>term</code> tìm chuỗi <code>Oak Chair</code> như một term. Field <code>title</code> dùng <code>standard</code> nên postings ở đó chỉ có <code>oak</code> và <code>chair</code> cho tên này.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy fixture ở ví dụ 2 rồi chạy mỗi truy vấn. Bản lỗi trả 0 hit. Bản sửa trả <code>A</code> và <code>C</code>, theo thứ tự bất kỳ nếu điểm bằng nhau.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đọc trường và kiểu query trong payload thực. Gọi <code>_analyze</code> với <code>field: &quot;title&quot;</code> và so token trả về với giá trị trong clause <code>term</code>.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Kibana Dev Tools, <code>_mapping</code>, <code>_analyze</code> và <code>_explain/A</code> để kiểm document đã biết.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dùng <code>match</code> cho input full-text và đặt <code>operator: &quot;and&quot;</code> theo yêu cầu tìm đủ từ. Giữ nguyên field và input.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">GET</span> /study-54-catalog/_search
+{&quot;query&quot;:{&quot;term&quot;:{&quot;title&quot;:{&quot;value&quot;:&quot;Oak Chair&quot;}}}}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">GET</span> /study-54-catalog/_search
+{&quot;query&quot;:{&quot;match&quot;:{&quot;title&quot;:{&quot;query&quot;:&quot;Oak Chair&quot;,&quot;operator&quot;:&quot;and&quot;}}}}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p><code>and</code> tăng độ chặt với câu tìm nhiều từ. Nếu cần khớp đúng cả tên, kể cả thứ tự và giá trị đầy đủ, hãy chọn điều kiện trên <code>title.raw</code> theo quy tắc chuẩn hóa tên.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Fixture gồm một tên có hai từ, một tên chỉ chung một từ và một tên đảo thứ tự để kiểm đúng hợp đồng.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm token của <code>title</code> trước. Với tên này, index có <code>oak</code> và <code>chair</code>, nên <code>term</code> tra cả chuỗi sẽ trượt. Tôi dùng <code>match</code> với <code>and</code> vì ô tìm cần đủ hai từ.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Bộ lọc còn hàng chỉ tăng điểm cho sản phẩm</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">search</span>
+              
+              <span class="chip chip-sm">elasticsearch</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Khi khách bật «chỉ còn hàng», API thêm điều kiện tồn kho vào <code>should</code> của truy vấn đã lọc trạng thái.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Fixture vẫn trả <code>B</code> là sản phẩm đã hết hàng, dù <code>A</code> được ưu tiên ở phía trên.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>should</code> tùy chọn khi <code>bool</code> đã có <code>filter</code>. Document <code>B</code> chỉ cần qua điều kiện <code>status=active</code> để có mặt trong kết quả.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Dùng fixture ở ví dụ 2. Chạy hai request độc lập. Truy vấn đầu cho tập ID <code>A, B</code>, truy vấn sau chỉ còn <code>A</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So danh sách hit với <code>in_stock</code> trong <code>_source</code> và chạy <code>_explain/B</code> cho request lỗi. Kiểm <code>minimum_should_match</code> cùng các clause cấp <code>bool</code> đó.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Dev Tools, payload đã gửi và <code>_explain</code> cho document hết hàng.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dời <code>term</code> kiểm <code>in_stock</code> vào cùng danh sách <code>filter</code> với điều kiện <code>status</code>.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">GET</span> /study-54-catalog/_search
+{
+  &quot;query&quot;: {&quot;bool&quot;: {
+    &quot;filter&quot;: [{&quot;term&quot;:{&quot;status&quot;:&quot;active&quot;}}],
+    &quot;should&quot;: [{&quot;term&quot;:{&quot;in_stock&quot;:true}}]
+  }}
+}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">GET</span> /study-54-catalog/_search
+{
+  &quot;query&quot;: {&quot;bool&quot;: {
+    &quot;filter&quot;: [{&quot;term&quot;:{&quot;status&quot;:&quot;active&quot;}}, {&quot;term&quot;:{&quot;in_stock&quot;:true}}]
+  }}
+}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Filter giảm tập kết quả theo đúng yêu cầu của công tắc. Nếu luồng khác cho phép đặt hàng trước và muốn ưu tiên hàng sẵn, luồng đó cần giữ điều kiện tồn kho mềm.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm toàn bộ danh sách trả về ở cả hai trạng thái công tắc. Nhìn riêng hit đầu sẽ bỏ sót lỗi này.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem API gắn công tắc vào clause nào. <code>should</code> ở đây chỉ cộng điểm, nên hàng hết vẫn có thể lọt vào trang. Tôi chuyển điều kiện vào <code>filter</code> rồi kiểm cả <code>A</code> và <code>B</code>.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Facet mới chỉ đếm các thương hiệu được ghi sau khi đổi mapping</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">search</span>
+              
+              <span class="chip chip-sm">elasticsearch</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một danh mục thêm <code>brand.raw</code> kiểu <code>keyword</code> để tạo facet cho field <code>brand</code> vốn là <code>text</code>. Màn hình bật facet ngay sau khi cập nhật mapping.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Bucket <code>North Oak</code> có <code>doc_count</code> bằng <code>1</code> dù hai document trong <code>_source</code> đều có thương hiệu đó.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Document ghi trước lúc thêm multi-field chưa có giá trị <code>brand.raw</code> trong index. Aggregation chỉ đọc giá trị field con đã được lập chỉ mục.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy các request dựng fixture dưới đây trên một tên index chưa tồn tại. <code>A</code> được ghi trước khi thêm field con và <code>B</code> được ghi sau. Chạy Before rồi After. Bucket <code>North Oak</code> tăng từ <code>1</code> lên <code>2</code> sau khi lập chỉ mục lại document cũ.</p>
+<div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">PUT</span> /study-54-facets
+{&quot;mappings&quot;:{&quot;properties&quot;:{&quot;brand&quot;:{&quot;type&quot;:&quot;text&quot;}}}}
+
+<span class="tk-kw">PUT</span> /study-54-facets/_doc/A?refresh=true
+{&quot;brand&quot;:&quot;North Oak&quot;}
+
+<span class="tk-kw">PUT</span> /study-54-facets/_mapping
+{&quot;properties&quot;:{&quot;brand&quot;:{&quot;type&quot;:&quot;text&quot;,&quot;fields&quot;:{&quot;raw&quot;:{&quot;type&quot;:&quot;keyword&quot;}}}}}
+
+<span class="tk-kw">PUT</span> /study-54-facets/_doc/B?refresh=true
+{&quot;brand&quot;:&quot;North Oak&quot;}</code></pre></div></div>
+<div class="case-field"><h4>Debugging</h4><p>Lấy hai document theo ID để so <code>_source.brand</code>, rồi dùng <code>exists</code> trên <code>brand.raw</code>. Nếu mapping đã có field con nhưng chỉ document mới khớp <code>exists</code>, kiểm tiến độ backfill.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Dev Tools, <code>_mapping</code>, <code>exists</code> query và <code>doc_count</code> của bucket.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dùng <code>_update_by_query</code> để Elasticsearch lập chỉ mục lại <code>A</code> theo mapping mới mà giữ nguyên <code>_source</code>. Đợi refresh trước khi chạy lại cùng aggregation. <a href="https://www.elastic.co/guide/en/elasticsearch/reference/8.19/indices-put-mapping.html" target="_blank" rel="noopener noreferrer">Elastic 8.19, update mapping</a></p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">GET</span> /study-54-facets/_search
+{&quot;size&quot;:0,&quot;aggs&quot;:{&quot;brands&quot;:{&quot;terms&quot;:{&quot;field&quot;:&quot;brand.raw&quot;}}}}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">POST</span> /study-54-facets/_update_by_query?refresh=true
+{&quot;query&quot;:{&quot;ids&quot;:{&quot;values&quot;:[&quot;A&quot;]}}}
+
+<span class="tk-kw">GET</span> /study-54-facets/_search
+{&quot;size&quot;:0,&quot;aggs&quot;:{&quot;brands&quot;:{&quot;terms&quot;:{&quot;field&quot;:&quot;brand.raw&quot;}}}}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Backfill tại chỗ giữ được tên index nhưng tạo tải ghi và có thể gặp version conflict khi dữ liệu đổi đồng thời. Với lô lớn, giới hạn tốc độ, kiểm các dòng lỗi và chỉ bật facet khi đã đối soát đủ dữ liệu.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test với một document có sẵn trước thay đổi mapping và một document ghi sau thay đổi. Kiểm cả số hit của <code>exists</code> lẫn số lượng trong facet.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu facet thiếu dữ liệu cũ, tôi sẽ kiểm giá trị của field con trên hai document được ghi trước và sau lúc thêm mapping. Ở đây chỉ document mới có <code>brand.raw</code>. Tôi backfill dữ liệu cũ rồi đối soát lại số đếm.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Ô tìm vừa lưu vẫn dùng view cũ của shard</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">state</span>
+              
+              <span class="chip chip-sm">elasticsearch</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Fixture tắt refresh định kỳ để tái hiện đường API ghi sản phẩm rồi UI tìm lại ngay bằng <code>_search</code>.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Request ghi thành công và GET theo ID đọc được <code>D</code>. <code>_search</code> theo ID vẫn trả 0 hit.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Thao tác ghi dùng <code>refresh=false</code> và shard chưa được refresh. Tìm kiếm vẫn đọc view cũ. GET theo ID mặc định dùng đường realtime.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Sau ví dụ 2, gửi <code>PUT /study-54-catalog/_settings</code> với body <code>{&quot;index&quot;:{&quot;refresh_interval&quot;:&quot;-1&quot;}}</code>. Chạy cả nhóm Before trước, rồi cả nhóm After, tránh tác vụ refresh khác trên fixture. Trước sửa, lần search trả 0 hit với ID <code>D</code> mới. Sau sửa, nó trả <code>D</code>. Kết thúc bài tập, khôi phục mặc định bằng <code>PUT /study-54-catalog/_settings</code> với body <code>{&quot;index&quot;:{&quot;refresh_interval&quot;:null}}</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đối chiếu trạng thái PUT, GET theo ID và ID trong hit của <code>_search</code>. Kiểm <code>refresh_interval</code> khi lần chạy tích hợp chờ mãi không thấy thay đổi.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Dev Tools, API settings và ba request dưới đây để tách đường ghi, đọc realtime và tìm kiếm.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Trong fixture đã tắt refresh định kỳ, dùng <code>refresh=true</code> để buộc cập nhật khả năng tìm thấy cho shard bị tác động.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">PUT</span> /study-54-catalog/_doc/D?refresh=false
+{&quot;title&quot;:&quot;Pine Stool&quot;,&quot;status&quot;:&quot;draft&quot;,&quot;in_stock&quot;:true}
+
+<span class="tk-kw">GET</span> /study-54-catalog/_doc/D
+
+<span class="tk-kw">GET</span> /study-54-catalog/_search
+{&quot;query&quot;:{&quot;ids&quot;:{&quot;values&quot;:[&quot;D&quot;]}}}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">PUT</span> /study-54-catalog/_doc/D?refresh=true
+{&quot;title&quot;:&quot;Pine Stool&quot;,&quot;status&quot;:&quot;draft&quot;,&quot;in_stock&quot;:true}
+
+<span class="tk-kw">GET</span> /study-54-catalog/_doc/D
+
+<span class="tk-kw">GET</span> /study-54-catalog/_search
+{&quot;query&quot;:{&quot;ids&quot;:{&quot;values&quot;:[&quot;D&quot;]}}}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Ép refresh mỗi lần ghi có thể làm tăng số segment nhỏ và chi phí merge. Khi refresh định kỳ đang bật, cân nhắc <code>refresh=wait_for</code> ở đường cần đọc ngay. Khi đã tắt refresh định kỳ, <code>wait_for</code> có thể chờ tới lúc một hoạt động khác kích hoạt refresh. <a href="https://www.elastic.co/docs/reference/elasticsearch/rest-apis/refresh-parameter" target="_blank" rel="noopener noreferrer">Elastic, refresh parameter</a></p></div>
+<div class="case-field"><h4>Prevention</h4><p>Trong test tích hợp, dùng chính sách refresh tường minh cho fixture. Kiểm search visibility với đúng endpoint được UI gọi.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ dùng một ID mới để thử cả GET lẫn <code>_search</code>. Nếu GET thấy và search chưa thấy, tôi kiểm refresh trước. Tùy yêu cầu hiển thị và tải ghi, tôi mới chọn đợi refresh hay để danh sách cập nhật sau.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Elasticsearch</td><td>Technical Skills + Experience</td><td>Smart Hub</td><td>Chuyển backend visual search từ OpenSearch sang Elasticsearch bằng AI coding agents với các bước kiểm tra đã xác định.</td><td>Có minh chứng dự án</td><td>Dẫn chứng cho việc chuyển backend. Mapping, analyzer, DSL và các ca trong bài là kiến thức bổ trợ phỏng vấn.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">How does a search engine find documents for two terms?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Công cụ tìm kiếm tìm document cho hai term bằng cách nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>It looks up the posting list for each term. If both terms are required, it keeps the documents that appear in both lists.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó tra posting list của từng term. Nếu cần cả hai term, nó giữ các document xuất hiện trong cả hai danh sách.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>appear /əˈpɪr/ xuất hiện, required /rɪˈkwaɪɚd/ bắt buộc</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Both + danh từ số nhiều</code> trong <code>both lists</code> chỉ cả hai danh sách.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">Which field type would you use for a product code?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ dùng field type nào cho mã sản phẩm?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would use a <code>keyword</code> field. It can store the code as one term for an exact lookup.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ dùng field <code>keyword</code>. Field này có thể lưu mã thành một term để tra chính xác.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>exact /ɪɡˈzækt/ chính xác, lookup /ˈlʊkˌʌp/ thao tác tra cứu</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>As one term</code> mô tả dạng biểu diễn của mã.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">Why may the tokens differ between indexing and search?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao token lúc lập chỉ mục và lúc tìm kiếm có thể khác nhau?</p></div><div class="en-field"><strong>Answer:</strong> <p>The field can use a different analyzer for search. For autocomplete, the index can store prefixes while the query keeps the word the user typed.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Field có thể dùng analyzer riêng lúc tìm. Với autocomplete, index có thể lưu các tiền tố trong khi query giữ từ người dùng đã gõ.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>prefix /ˈpriˌfɪks/ tiền tố, typed /taɪpt/ đã gõ</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>While</code> nối hai mệnh đề mô tả cách xử lý ở hai bước.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">Where would you put an active-product rule in a bool query?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn đặt điều kiện chỉ lấy sản phẩm active ở đâu trong <code>bool</code> query?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would put it in <code>filter</code>. It decides which products can appear without changing their scores.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ đặt điều kiện trong <code>filter</code>. Nó quyết định sản phẩm nào được xuất hiện mà không đổi điểm của chúng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>rule /rul/ quy tắc, score /skɔr/ điểm</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Without + V-ing</code> mô tả thao tác được bỏ qua ở bước lọc.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">Why can a new document be visible by ID before search finds it?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao có thể đọc document mới theo ID trước khi search tìm thấy nó?</p></div><div class="en-field"><strong>Answer:</strong> <p>A get request by ID is real-time by default. A search uses a view of the index that changes on refresh.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Request GET theo ID mặc định là realtime. Search dùng một view của index được cập nhật khi refresh.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>visible /ˈvɪzəbəl/ thấy được, refresh /rɪˈfrɛʃ/ làm mới</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>That changes on refresh</code> bổ nghĩa cho <code>a view of the index</code>.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">How would you check why one document ranks above another?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ kiểm bằng cách nào để biết vì sao một document xếp trên document khác?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would run the explain API for two documents with the same query. Then I would compare the clauses and score details for both hits.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ chạy explain API cho hai document dùng cùng query. Sau đó tôi sẽ so clause và chi tiết tính điểm của hai hit.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>explain /ɪkˈspleɪn/ giải thích, clause /klɔz/ mệnh đề truy vấn</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>With the same query</code> diễn tả điều kiện giữ nguyên ở cả hai phép thử.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Inverted index nối term với postings theo document. Mapping quyết định mỗi field được lập chỉ mục và đọc theo cách nào.</li><li><code>text</code> cho full-text, <code>keyword</code> cho các điều kiện dựa vào toàn bộ giá trị. Multi-field cho phép cùng dữ liệu phục vụ cả hai.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Analyzer lúc index tạo term lưu vào Lucene, analyzer lúc search tạo term truy vấn. Kiểm <code>field</code>, analyzer mặc định và override trong request khi hai đầu không khớp.</li><li><code>must</code> trong query context tham gia tìm và chấm điểm. <code>filter</code> và <code>must_not</code> chỉ xét điều kiện. <code>should</code> mặc định là tùy chọn khi có <code>must</code> hoặc <code>filter</code>.</li><li>Refresh cập nhật view của searcher. Flush tạo Lucene commit và thế hệ translog mới. GET theo ID có thể thấy thay đổi sớm hơn search.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Suy token từ <code>_source</code> hoặc dùng <code>term</code> với cả câu nhập từ ô tìm tên.</li><li>Thêm multi-field rồi kiểm thử bằng toàn document vừa index, bỏ qua dữ liệu cũ chưa backfill.</li><li>Dùng <code>should</code> cho trường bắt buộc hoặc ép refresh từng document của một đợt import lớn.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>So kết quả <code>_analyze</code> ở hai đầu trước khi chỉnh relevance. Dùng <code>_explain</code> trên một hit mong đợi để kiểm từng clause.</li><li>Đổi kiểu field bằng index mới, reindex và alias swap sau khi kiểm tra. Để ô tìm có trạng thái rõ ràng nếu mới lưu nhưng dữ liệu cần đợi refresh.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Postings, <code>search_analyzer</code>, multi-fields, doc values, BM25, filter context, near real-time, translog.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Kết quả sai vì document thiếu term, vì <code>bool</code> loại mất, hay vì shard chưa refresh? Bạn sẽ dùng API nào để loại từng khả năng?</li><li>Khi thêm một facet tên thương hiệu vào index đang chạy, cần kiểm dữ liệu mới và dữ liệu cũ theo trình tự nào?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 5.4:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="5.4" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 5: Database &amp; Search Engine</span>
+              <span data-part-progress-text="5">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="5" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">5.3 — Transaction, MVCC, Isolation và Deadlock</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/05-database-search/05-opensearch-migration.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">5.5 — OpenSearch, Migration và Reindexing</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+  <script defer src="../../assets/js/simulators.js"></script>
+  <script defer src="../../assets/js/simulators/inverted-index.js"></script>
+</body>
+</html>

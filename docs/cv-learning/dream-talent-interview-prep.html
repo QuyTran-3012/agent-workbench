@@ -1,0 +1,275 @@
+﻿<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ôn phỏng vấn Dream Talent · Middle Full Stack Developer</title>
+<style>
+  :root { --background: #f5f5ef; --ink: #192d25; --accent: #225741; --line: #d7e0da }
+  * { box-sizing: border-box }
+  body { margin: 0; background: var(--background); color: var(--ink); font: 17px/1.6 system-ui,sans-serif }
+  .wrap { width: min(100% - 2rem, 1040px); margin-inline: auto }
+  header { padding: 3rem 0 2.4rem; background: #18392e; color: #f6fbf7 }
+  h1 { margin: .35rem 0; font-size: clamp(2rem, 6vw, 3.5rem); line-height: 1.12 }
+  h2 { margin: 0 0 .9rem; line-height: 1.25 }
+  h3, p { margin: .5rem 0 }
+  nav { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; margin-top: 1rem }
+  a { color: var(--accent); text-underline-offset: .2em }
+  nav a { color: inherit }
+  :focus-visible { outline: 3px solid #9b6414; outline-offset: 4px }
+  section { margin: 2.5rem 0 }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 1rem }
+  article, blockquote, details, .panel { background: white; border: 1px solid var(--line); border-radius: 12px }
+  article, blockquote, .panel { padding: 1rem 1.2rem }
+  blockquote { margin: 1rem 0; border-left: 4px solid var(--accent) }
+  .meta { color: #46594e; font-size: .92rem }
+  .filter { display: inline-flex; align-items: center; gap: .5rem; margin: .7rem 0; cursor: pointer }
+  input { accent-color: var(--accent); width: 1.1rem; height: 1.1rem }
+  #cau-hoi:has(input:checked) .extra { display: none }
+  details { margin: .55rem 0; padding: 0 1rem }
+  summary { padding: .8rem 0; cursor: pointer; font-weight: 700 }
+  details[open] summary { border-bottom: 1px solid var(--line) }
+  dt { color: var(--accent); font-weight: 700; font-size: .9rem; margin-top: .65rem }
+  dd { margin: .15rem 0 .5rem }
+  .badge { margin-left: .4rem; padding: .1rem .45rem; border-radius: 5px; background: #fff0cc; color: #654100; font-size: .75rem }
+  table { width: 100%; border-collapse: collapse; text-align: left }
+  th, td { padding: .55rem .45rem; border-bottom: 1px solid var(--line); vertical-align: top }
+  th { background: #eaf1eb }
+  .time { white-space: nowrap; font-variant-numeric: tabular-nums }
+  ol { padding-left: 1.35rem }
+  footer { margin-bottom: 2rem; font-size: .9rem }
+  @media (max-width: 540px) { body { font-size: 16px } header { padding: 2rem 0 } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <p>Dream Talent · Middle Full Stack Developer</p>
+    <h1>Ôn phỏng vấn trong một ngày</h1>
+    <p>Thời gian gấp? Bắt đầu với 5 câu ưu tiên và bài thực hành 20 phút.</p>
+    <nav aria-label="Mục lục">
+      <a href="#du-an">Dự án và giới thiệu</a>
+      <a href="#cau-hoi">13 câu hỏi</a>
+      <a href="#thuc-hanh">Bài thực hành</a>
+      <a href="#lich-on">Lịch ôn 4 giờ</a>
+      <a href="#rut-gon">Chỉ còn 90 phút</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <section id="du-an">
+    <h2>A. Hai dự án nên chuẩn bị</h2>
+    <div class="grid">
+      <article>
+        <h3>Smart Hub</h3>
+        <p class="meta">07/2025–04/2026 · Frontend và backend developer, frontend reviewer</p>
+        <p>Nền tảng AI cho thiết kế nội thất tại Nhật Bản. Bạn thiết lập Next.js monorepo, review frontend, xây tìm sản phẩm bằng ảnh từ UI hiển thị polygon đến API NestJS, chuyển visual search từ OpenSearch sang Elasticsearch, xây UI rà soát báo giá PDF và các luồng tạo, chỉnh ảnh.</p>
+        <p><strong>Chuẩn bị</strong> một lượt tìm sản phẩm bằng ảnh. Ghi rõ UI gửi gì, API bạn viết xử lý gì, UI nhận và hiển thị gì, và cách bạn đã kiểm tra luồng.</p>
+      </article>
+      <article>
+        <h3>PIM</h3>
+        <p class="meta">10/2024–03/2025 · Frontend và backend developer, reviewer</p>
+        <p>Nền tảng quản lý thông tin sản phẩm tại Nhật Bản. Bạn xây màn hình React cấu hình schema trích xuất web, thử trích xuất từ PDF hoặc web, nhúng PDF viewer và tích hợp tìm sản phẩm. Bạn cũng mở rộng dịch vụ NestJS ETL.</p>
+        <p><strong>Chuẩn bị</strong> một thay đổi ETL bạn trực tiếp làm, gồm đầu vào, bước sửa, đầu ra mong đợi và dữ liệu mẫu dùng để kiểm tra.</p>
+      </article>
+    </div>
+    <blockquote>
+      <h3>Giới thiệu trong khoảng 60 giây</h3>
+      <p>Em là Trần Phú Quý, Software Engineer với 6 năm kinh nghiệm phát triển ứng dụng web B2B, chủ yếu cho khách hàng Nhật Bản. Ở TPS Software, em làm kiến trúc frontend, review và merge pull request, đồng thời hướng dẫn thành viên mới. Em đã làm với Angular, Vue, React và Next.js tùy dự án, và đảm nhận thêm phần backend bằng NestJS.</p>
+      <p>Một ví dụ là Smart Hub, nền tảng AI cho thiết kế nội thất. Em xây tính năng tìm sản phẩm bằng ảnh từ giao diện Next.js hiển thị kết quả nhận diện đến API NestJS. Ở dự án PIM, em xây các màn hình React để cấu hình và thử trích xuất dữ liệu, đồng thời mở rộng dịch vụ NestJS ETL cho luồng dữ liệu sản phẩm. Em cũng dùng AI coding agents trong quy trình phát triển và trực tiếp review các thay đổi trước khi chấp nhận.</p>
+    </blockquote>
+  </section>
+  <section id="cau-hoi">
+    <h2>B. Câu hỏi phỏng vấn</h2>
+    <p>Mở từng câu để xem căn cứ, câu đào sâu và gợi ý. Khi tập nói, nêu bối cảnh và phần mình phụ trách, rồi giải thích quyết định, cách xử lý và cách kiểm tra kết quả.</p>
+    <label class="filter"><input type="checkbox"> Chỉ hiện 5 câu ưu tiên</label>
+    <details class="priority">
+  <summary>1. Smart Hub &#183; T&#236;m sản phẩm bằng ảnh <span class="badge">Ưu tiên</span></summary>
+  <dl>
+    <dt>Căn cứ trong CV</dt><dd>Bạn x&#226;y t&#237;nh năng end-to-end, gồm UI Next.js hiển thị polygon nhận diện v&#224; API NestJS.</dd>
+    <dt>Câu hỏi chính</dt><dd>M&#244; tả một lượt t&#236;m sản phẩm bằng ảnh. Bạn triển khai phần n&#224;o ở UI v&#224; API, v&#224; v&#236; sao ph&#226;n chia xử l&#253; như vậy?</dd>
+    <dt>Đào sâu</dt><dd>Nếu nhận diện đ&#227; c&#243; kết quả nhưng polygon hiển thị sai, bạn sẽ kiểm tra dữ liệu API v&#224; c&#225;ch UI hiển thị theo thứ tự n&#224;o?</dd>
+    <dt>Gợi ý trả lời trong 45–90 giây</dt>
+    <dd>Kể từ thao t&#225;c người d&#249;ng. N&#234;u dữ liệu UI gửi, một bước API bạn xử l&#253; v&#224; c&#225;ch UI d&#249;ng kết quả. Giải th&#237;ch một quyết định. Chốt bằng trường hợp bạn d&#249;ng để x&#225;c nhận polygon hiển thị đ&#250;ng. <em>[điền chi tiết thực tế]</em></dd>
+  </dl>
+</details>
+<details class="priority">
+  <summary>2. Smart Hub &#183; Chuyển sang Elasticsearch <span class="badge">Ưu tiên</span></summary>
+  <dl>
+    <dt>Căn cứ trong CV</dt><dd>Bạn chuyển backend visual search từ OpenSearch sang Elasticsearch bằng AI coding agents v&#224; x&#225;c định c&#225;c bước kiểm tra.</dd>
+    <dt>Câu hỏi chính</dt><dd>Bạn trực tiếp phụ tr&#225;ch phần n&#224;o v&#224; d&#249;ng ti&#234;u ch&#237; g&#236; để chấp nhận kết quả?</dd>
+    <dt>Đào sâu</dt><dd>C&#249;ng một đầu v&#224;o cho kết quả kh&#225;c sau khi chuyển. Bạn đối chiếu th&#244;ng tin n&#224;o trước trong phần m&#236;nh phụ tr&#225;ch?</dd>
+    <dt>Gợi ý trả lời trong 45–90 giây</dt>
+    <dd>N&#234;u phạm vi chuyển đổi, phần giao agent v&#224; phần bạn review. Chọn một ph&#233;p kiểm tra c&#243; đầu v&#224;o v&#224; kết quả mong đợi. M&#244; tả c&#225;ch đối chiếu trước v&#224; sau rồi n&#234;u điều đ&#227; x&#225;c nhận. <em>[điền chi tiết thực tế]</em></dd>
+  </dl>
+</details>
+<details class="priority">
+  <summary>3. Smart Hub &#183; Tạo hoặc chỉnh sửa ảnh <span class="badge">Ưu tiên</span></summary>
+  <dl>
+    <dt>Căn cứ trong CV</dt><dd>Bạn triển khai luồng tải sơ đồ mặt bằng, chỉ định vị tr&#237; nội thất v&#224; chỉnh ảnh bằng prompt văn bản.</dd>
+    <dt>Câu hỏi chính</dt><dd>Chọn một luồng bạn trực tiếp l&#224;m. Bạn tổ chức c&#225;c bước v&#224; trạng th&#225;i UI ra sao để người d&#249;ng biết l&#224;m g&#236; tiếp theo?</dd>
+    <dt>Đào sâu</dt><dd>Nếu xử l&#253; thất bại sau khi người d&#249;ng nhập dữ liệu, bạn giữ dữ liệu n&#224;o hoặc cho họ tiếp tục từ đ&#226;u?</dd>
+    <dt>Gợi ý trả lời trong 45–90 giây</dt>
+    <dd>Kể một luồng từ thao t&#225;c đầu ti&#234;n đến kết quả. Chỉ r&#245; phần bạn l&#224;m v&#224; l&#253; do của một quyết định về trạng th&#225;i. N&#234;u c&#225;ch kiểm tra một lượt th&#224;nh c&#244;ng v&#224; một t&#236;nh huống bất thường. <em>[điền chi tiết thực tế]</em></dd>
+  </dl>
+</details>
+<details class="priority">
+  <summary>4. Engineering Productivity &#183; ADLC <span class="badge">Ưu tiên</span></summary>
+  <dl>
+    <dt>Căn cứ trong CV</dt><dd>Bạn x&#225;c định vai tr&#242; agent, quy tắc, quyền c&#244;ng cụ v&#224; bước duyệt của con người. Bạn review từng diff.</dd>
+    <dt>Câu hỏi chính</dt><dd>Kể một task đ&#227; đi qua ADLC. Bạn giao g&#236; cho agent, tự quyết định ở bước n&#224;o v&#224; dựa v&#224;o đ&#226;u để duyệt diff?</dd>
+    <dt>Đào sâu</dt><dd>N&#234;u một thay đổi của agent m&#224; bạn từng y&#234;u cầu sửa. Chi tiết n&#224;o trong diff dẫn đến quyết định đ&#243;?</dd>
+    <dt>Gợi ý trả lời trong 45–90 giây</dt>
+    <dd>Chọn một task thật. N&#234;u y&#234;u cầu, đầu ra giao agent v&#224; bước bạn duyệt. Đi s&#226;u v&#224;o một chi tiết code hoặc h&#224;nh vi bạn đ&#227; kiểm tra. Chốt bằng c&#225;ch x&#225;c nhận bản sửa đ&#225;p ứng y&#234;u cầu. <em>[điền chi tiết thực tế]</em></dd>
+  </dl>
+</details>
+<details class="priority">
+  <summary>5. PIM &#183; Mở rộng NestJS ETL <span class="badge">Ưu tiên</span></summary>
+  <dl>
+    <dt>Căn cứ trong CV</dt><dd>Bạn mở rộng dịch vụ NestJS ETL để hỗ trợ luồng dữ liệu sản phẩm.</dd>
+    <dt>Câu hỏi chính</dt><dd>Chọn một thay đổi ETL bạn l&#224;m. Luồng cũ cần bổ sung g&#236;, bạn sửa ở bước n&#224;o v&#224; x&#225;c nhận đầu ra bằng c&#225;ch n&#224;o?</dd>
+    <dt>Đào sâu</dt><dd>Với bản ghi thiếu hoặc sai định dạng, bạn xử l&#253; thế n&#224;o hoặc sẽ kiểm tra g&#236; để x&#225;c định h&#224;nh vi đ&#250;ng?</dd>
+    <dt>Gợi ý trả lời trong 45–90 giây</dt>
+    <dd>Chọn một bản ghi mẫu. M&#244; tả đầu v&#224;o, bước bạn sửa, đầu ra mong đợi v&#224; l&#253; do đặt xử l&#253; tại bước đ&#243;. N&#234;u dữ liệu mẫu, log hoặc kết quả chạy thử bạn đ&#227; d&#249;ng. <em>[điền chi tiết thực tế]</em></dd>
+  </dl>
+</details>
+<details class="extra">
+  <summary>6. Smart Hub &#183; Next.js monorepo </summary>
+  <dl>
+    <dt>Căn cứ trong CV</dt><dd>Bạn thiết lập monorepo với component, lớp gọi API v&#224; style d&#249;ng chung.</dd>
+    <dt>Câu hỏi chính</dt><dd>Chọn một th&#224;nh phần d&#249;ng chung bạn đ&#227; đưa v&#224;o monorepo. N&#243; được d&#249;ng ở đ&#226;u v&#224; v&#236; sao bạn quyết định chia sẻ?</dd>
+    <dt>Đào sâu</dt><dd>Nếu một m&#224;n h&#236;nh cần h&#224;nh vi kh&#225;c, bạn dựa v&#224;o đ&#226;u để sửa phần chung hoặc xử l&#253; ri&#234;ng tại m&#224;n h&#236;nh?</dd>
+    <dt>Gợi ý trả lời trong 45–90 giây</dt>
+    <dd>N&#234;u một component, phần gọi API hoặc style cụ thể. Giải th&#237;ch ranh giới giữa phần chung v&#224; phần ri&#234;ng, c&#249;ng c&#225;ch kiểm tra c&#225;c nơi sử dụng khi chỉnh sửa. <em>[điền chi tiết thực tế]</em></dd>
+  </dl>
+</details>
+<details class="extra">
+  <summary>7. Smart Hub &#183; R&#224; so&#225;t b&#225;o gi&#225; PDF </summary>
+  <dl>
+    <dt>Căn cứ trong CV</dt><dd>Bạn x&#226;y UI xem PDF nguồn cạnh bảng đ&#227; tr&#237;ch xuất v&#224; chỉnh sửa bảng.</dd>
+    <dt>Câu hỏi chính</dt><dd>Bạn triển khai việc đối chiếu PDF với bảng ra sao để người d&#249;ng c&#243; thể ph&#225;t hiện v&#224; sửa gi&#225; trị sai?</dd>
+    <dt>Đào sâu</dt><dd>Khi sửa một &#244;, bạn quản l&#253; gi&#225; trị đang sửa v&#224; kiểm tra đ&#250;ng h&#224;ng, đ&#250;ng &#244; như thế n&#224;o?</dd>
+    <dt>Gợi ý trả lời trong 45–90 giây</dt>
+    <dd>Kể một thao t&#225;c sửa thật. N&#234;u người d&#249;ng thấy g&#236;, gi&#225; trị thay đổi được giữ ở đ&#226;u, l&#250;c n&#224;o UI phản &#225;nh gi&#225; trị mới v&#224; một trường hợp kiểm tra. <em>[điền chi tiết thực tế]</em></dd>
+  </dl>
+</details>
+<details class="extra">
+  <summary>8. PIM &#183; Cấu h&#236;nh schema v&#224; thử tr&#237;ch xuất </summary>
+  <dl>
+    <dt>Căn cứ trong CV</dt><dd>Bạn x&#226;y m&#224;n h&#236;nh React cấu h&#236;nh schema tr&#237;ch xuất web v&#224; thử tr&#237;ch xuất từ PDF hoặc web, c&#243; PDF viewer.</dd>
+    <dt>Câu hỏi chính</dt><dd>Trong một luồng bạn trực tiếp l&#224;m, người d&#249;ng đi từ nhập cấu h&#236;nh hoặc chọn nguồn đến đọc kết quả thử ra sao?</dd>
+    <dt>Đào sâu</dt><dd>Th&#244;ng tin n&#224;o tr&#234;n UI gi&#250;p ph&#226;n biệt cấu h&#236;nh chưa hợp lệ với lần chạy ho&#224;n tất nhưng kết quả rỗng?</dd>
+    <dt>Gợi ý trả lời trong 45–90 giây</dt>
+    <dd>Chọn một nguồn v&#224; một thao t&#225;c. M&#244; tả dữ liệu UI gửi, trạng th&#225;i chờ v&#224; c&#225;ch hiển thị kết quả. Kết bằng một đầu v&#224;o bạn đ&#227; d&#249;ng để kiểm tra. <em>[điền chi tiết thực tế]</em></dd>
+  </dl>
+</details>
+<details class="extra">
+  <summary>9. Smart Exchange &#183; Playwright E2E </summary>
+  <dl>
+    <dt>Căn cứ trong CV</dt><dd>Bạn viết kiểm thử Playwright cho quản l&#253; tổ chức th&#224;nh vi&#234;n.</dd>
+    <dt>Câu hỏi chính</dt><dd>Chọn một test bạn viết. Test bảo vệ h&#224;nh vi nghiệp vụ n&#224;o v&#224; kiểm tra điều g&#236; để x&#225;c nhận h&#224;nh vi đ&#250;ng?</dd>
+    <dt>Đào sâu</dt><dd>Khi test thất bại, bạn kiểm tra g&#236; để khoanh v&#249;ng dữ liệu chuẩn bị, thao t&#225;c kiểm thử hoặc h&#224;nh vi ứng dụng?</dd>
+    <dt>Gợi ý trả lời trong 45–90 giây</dt>
+    <dd>N&#234;u dữ liệu ban đầu, thao t&#225;c, điều kiện kiểm tra v&#224; c&#225;ch đọc lỗi. Giải th&#237;ch v&#236; sao bạn chọn kiểm tra kết quả nghiệp vụ đ&#243;. <em>[điền chi tiết thực tế]</em></dd>
+  </dl>
+</details>
+<details class="extra">
+  <summary>10. Engineering Productivity &#183; QC sang Jest </summary>
+  <dl>
+    <dt>Căn cứ trong CV</dt><dd>Bạn x&#226;y skill Claude Code v&#224; Codex để tạo test case theo định dạng QC rồi chuyển sang Jest.</dd>
+    <dt>Câu hỏi chính</dt><dd>Lấy một test case cụ thể. Bạn kiểm tra Jest được tạo b&#225;m đ&#250;ng đầu v&#224;o v&#224; kết quả mong đợi của QC ra sao?</dd>
+    <dt>Đào sâu</dt><dd>Nếu test xanh nhưng kiểm tra sai điều kiện nghiệp vụ, bạn review phần n&#224;o trước?</dd>
+    <dt>Gợi ý trả lời trong 45–90 giây</dt>
+    <dd>Gh&#233;p từng &#253; quan trọng trong test case QC với dữ liệu chuẩn bị, thao t&#225;c v&#224; điều kiện kiểm tra trong Jest. N&#234;u một điểm bạn trực tiếp x&#225;c nhận hoặc y&#234;u cầu agent sửa. <em>[điền chi tiết thực tế]</em></dd>
+  </dl>
+</details>
+<details class="extra">
+  <summary>11. Attainia &#183; REST API cho ph&#234; duyệt </summary>
+  <dl>
+    <dt>Căn cứ trong CV</dt><dd>Bạn mở rộng REST API cho luồng ph&#234; duyệt, gồm kiểm tra sửa hoặc x&#243;a, thay workflow v&#224; hủy hoặc lưu trữ requisition.</dd>
+    <dt>Câu hỏi chính</dt><dd>Chọn một thao t&#225;c bạn triển khai. Bạn bổ sung điều kiện nghiệp vụ n&#224;o v&#224; kiểm tra bằng c&#225;ch n&#224;o?</dd>
+    <dt>Đào sâu</dt><dd>Đưa hai trường hợp chỉ kh&#225;c nhau ở điều kiện quyết định, một được ph&#233;p v&#224; một bị chặn.</dd>
+    <dt>Gợi ý trả lời trong 45–90 giây</dt>
+    <dd>N&#234;u thao t&#225;c, quy tắc thật v&#224; phần API bạn sửa. D&#249;ng hai đầu v&#224;o để giải th&#237;ch kết quả mong đợi, sau đ&#243; n&#234;u c&#225;ch x&#225;c nhận h&#224;nh vi. <em>[điền chi tiết thực tế]</em></dd>
+  </dl>
+</details>
+<details class="extra">
+  <summary>12. DNA Explorer &#183; Docker Compose </summary>
+  <dl>
+    <dt>Căn cứ trong CV</dt><dd>Bạn đ&#243;ng g&#243;i ứng dụng Node.js v&#224; PostgreSQL bằng Docker Compose.</dd>
+    <dt>Câu hỏi chính</dt><dd>Bạn trực tiếp cấu h&#236;nh phần n&#224;o v&#224; x&#225;c nhận ứng dụng kết nối được PostgreSQL ra sao?</dd>
+    <dt>Đào sâu</dt><dd>Nếu ứng dụng chạy nhưng b&#225;o lỗi kết nối, bạn kiểm tra hai thứ g&#236; trước trong cấu h&#236;nh hoặc log?</dd>
+    <dt>Gợi ý trả lời trong 45–90 giây</dt>
+    <dd>N&#234;u c&#225;c service v&#224; cấu h&#236;nh do bạn l&#224;m. Kể một thao t&#225;c x&#225;c nhận ứng dụng đọc hoặc ghi dữ liệu, rồi giải th&#237;ch thứ tự kiểm tra theo dấu hiệu trong log. <em>[điền chi tiết thực tế]</em></dd>
+  </dl>
+</details>
+<details class="extra">
+  <summary>13. Technical Skills &#183; CI/CD </summary>
+  <dl>
+    <dt>Căn cứ trong CV</dt><dd>CI/CD xuất hiện trong Technical Skills → Testing &amp; DevOps.</dd>
+    <dt>Câu hỏi chính</dt><dd>Bạn d&#249;ng CI/CD ở dự &#225;n n&#224;o v&#224; trực tiếp l&#224;m phần n&#224;o?</dd>
+    <dt>Đào sâu</dt><dd>Sau khi x&#225;c nhận kinh nghiệm, chọn một thay đổi hoặc lỗi bạn trực tiếp tham gia. Bạn l&#224;m g&#236; v&#224; x&#225;c nhận kết quả thế n&#224;o?</dd>
+    <dt>Gợi ý trả lời trong 45–90 giây</dt>
+    <dd>N&#234;u dự &#225;n, phạm vi v&#224; một việc thực hiện. Nếu bạn đọc kết quả pipeline khi review PR, m&#244; tả th&#244;ng tin bạn đọc v&#224; quyết định dựa tr&#234;n đ&#243;. <em>[điền chi tiết thực tế]</em></dd>
+  </dl>
+</details>
+  </section>
+  <section id="thuc-hanh">
+    <h2>C. Bài thực hành 20 phút</h2>
+    <div class="panel">
+      <h3>Hiển thị kết quả tìm sản phẩm bằng ảnh</h3>
+      <p><strong>Căn cứ CV</strong> · Smart Hub, UI Next.js hiển thị polygon nhận diện.</p>
+      <p>Giả sử có trang Next.js, ảnh mẫu cố định và hàm giả lập <code>searchByImage()</code>. Hàm trả về Promise với mỗi kết quả gồm <code>id</code>, <code>name</code> và <code>polygon</code>. Polygon là một danh sách điểm <code>{ x, y }</code> theo tọa độ pixel của ảnh mẫu.</p>
+      <ol>
+        <li>Bấm <strong>Tìm sản phẩm</strong> để gọi hàm, hiện trạng thái đang tải và chặn bấm lặp trong lúc chờ.</li>
+        <li>Hiển thị danh sách. Khi người dùng chọn một mục, vẽ polygon tương ứng trên ảnh.</li>
+        <li>Hiển thị phản hồi khi kết quả rỗng hoặc hàm báo lỗi. Cho phép tìm lại sau lỗi.</li>
+      </ol>
+      <p>Thử với hai kết quả có polygon khác nhau, mảng rỗng và Promise bị reject. Dành 2 phút đọc đề, 13 phút triển khai và 5 phút chạy thử, giải thích một quyết định về trạng thái.</p>
+      <table aria-label="Tiêu chí chấm">
+        <thead><tr><th scope="col">Tiêu chí</th><th scope="col">Điểm</th></tr></thead>
+        <tbody>
+          <tr><td>Gọi đúng hàm, phản hồi khi chờ và chặn bấm lặp.</td><td>2</td></tr>
+          <tr><td>Hiện đúng danh sách. Đổi mục chọn làm polygon đổi đúng.</td><td>3</td></tr>
+          <tr><td>Phản hồi khi rỗng hoặc lỗi. Có thể thử lại sau lỗi.</td><td>2</td></tr>
+          <tr><td>Kết quả và lựa chọn nhất quán khi tìm lại.</td><td>1</td></tr>
+          <tr><td>Thử đủ ba tình huống và giải thích một quyết định về trạng thái.</td><td>2</td></tr>
+          <tr><td><strong>Tổng</strong></td><td><strong>10</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section id="lich-on">
+    <h2>D. Lịch ôn 4 giờ</h2>
+    <div class="panel">
+      <table aria-label="Lịch ôn 4 giờ">
+        <thead><tr><th scope="col">Thời gian</th><th scope="col">Việc cần làm</th></tr></thead>
+        <tbody>
+          <tr><td class="time">00:00–00:25</td><td>Tập giới thiệu. Ghi lại một luồng Smart Hub và một ví dụ ETL ở PIM.</td></tr>
+          <tr><td class="time">00:25–01:40</td><td>Ôn câu 1–5, mỗi câu 15 phút. Trả lời câu chính, câu đào sâu rồi ghi chi tiết còn thiếu.</td></tr>
+          <tr><td class="time">01:40–02:30</td><td>Ôn câu 6–13. Nói lại câu còn mơ hồ về phần trực tiếp làm hoặc cách kiểm tra.</td></tr>
+          <tr><td class="time">02:30–02:50</td><td>Làm bài thực hành đúng 20 phút.</td></tr>
+          <tr><td class="time">02:50–03:00</td><td>Nghỉ.</td></tr>
+          <tr><td class="time">03:00–03:30</td><td>Phỏng vấn thử.</td></tr>
+          <tr><td class="time">03:30–04:00</td><td>Nói lại những câu bị vấp và chỉnh lời giới thiệu nếu cần.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section id="rut-gon">
+    <h2>Nếu chỉ còn 90 phút</h2>
+    <div class="panel">
+      <ol>
+        <li><strong>55 phút</strong> · Ôn câu 1–5.</li>
+        <li><strong>20 phút</strong> · Làm bài thực hành.</li>
+        <li><strong>15 phút</strong> · Nói lại hai câu yếu nhất và phần giới thiệu.</li>
+      </ol>
+      <p>Trong chat, nhắn <strong>“Bắt đầu phỏng vấn thử”</strong> để luyện từng câu. Sau câu trả lời và câu đào sâu, bạn sẽ nhận một điểm làm tốt và một điểm cần sửa trước khi chuyển câu.</p>
+    </div>
+  </section>
+  <footer>
+    <p>Câu hỏi dựa trên CV Software Engineer. Thứ tự ưu tiên đối chiếu với <a href="https://jobsgo.vn/viec-lam/fullstack-developer-mid-level-di-lam-ngay-30112559557.html">tin tuyển dụng Dream Talent trên JobsGO</a>.</p>
+  </footer>
+</main>
+</body>
+</html>

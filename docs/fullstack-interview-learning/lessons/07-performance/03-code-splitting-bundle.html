@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>7.3 Code Splitting, Tree Shaking và Caching — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="7.3" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson is-current" data-lesson-link="7.3" aria-current="page"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 7: Performance Optimization</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 7.3</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 7.3</span>
+        <span class="badge badge-p1">P1</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">45 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="7.3" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Code Splitting, Tree Shaking và Caching</h1>
+      <div class="lesson-summary"><p>Khi màn hình đầu tải quá nhiều JavaScript, phần nào nên bỏ khỏi bundle, phần nào nên hoãn và phần nào nên giữ trong cache? Bài này đi từ module graph lúc build đến request thật trên browser, rồi tới chính sách cache khi deploy. Bạn sẽ có cách kiểm xem một thay đổi giảm byte, giảm CPU hay chỉ chuyển chi phí sang lần bấm đầu tiên.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Phân biệt được code splitting, lazy loading, tree shaking và minification trên một module graph.</li><li>Chỉ ra vì sao bundler giữ dependency hoặc làm rơi CSS khi gặp cấu hình sideEffects sai.</li><li>Chọn được <code>preload</code>, <code>modulepreload</code> hoặc <code>prefetch</code> theo thời điểm tài nguyên được dùng.</li><li>Giải thích được freshness, validation, cache key, <code>Age</code> và điều kiện trả <code>304</code>.</li><li>Đọc được build stats, Network và Coverage để kiểm ngân sách tải đầu lẫn chi phí mở tính năng.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=code-splitting" class="chip chip-link">Code Splitting</a><a href="../../cv-skill-mapping.html?skill=lighthouse" class="chip chip-link">Lighthouse</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="chip chip-link">7.2 Lighthouse và Core Web Vitals</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-bundle"><td>bundle</td><td>/ˈbʌndəl/</td><td>gói mã</td><td>Tài sản đầu ra gom các module hoặc mã runtime</td></tr><tr id="term-chunk"><td>chunk</td><td>/tʃʌŋk/</td><td>phần mã tách</td><td>Nhóm module đầu ra mà runtime có thể tải theo dependency</td></tr><tr id="term-lazy-loading"><td>lazy loading</td><td>/ˈleɪzi ˈloʊdɪŋ/</td><td>nạp khi cần</td><td>Hoãn thời điểm yêu cầu hoặc khởi tạo phần chưa cần</td></tr><tr id="term-tree-shaking"><td>tree shaking</td><td>/ˈtri ˌʃeɪkɪŋ/</td><td>loại mã không dùng</td><td>Phân tích graph để bỏ export và module có thể bỏ an toàn</td></tr><tr id="term-side-effect"><td>side effect</td><td>/ˈsaɪd ɪˌfɛkt/</td><td>tác dụng phụ</td><td>Hành vi xảy ra khi đánh giá module, ví dụ nạp CSS hoặc đăng ký handler</td></tr><tr id="term-minification"><td>minification</td><td>/ˌmɪnɪfɪˈkeɪʃən/</td><td>rút gọn mã</td><td>Giảm mã đầu ra bằng biến đổi và xóa phần thừa trong điều kiện hợp lệ</td></tr><tr id="term-preload"><td>preload</td><td>/ˈpriˌloʊd/</td><td>tải trước tài nguyên cần sớm</td><td>Khởi fetch sớm tài nguyên đã biết của trang hiện tại</td></tr><tr id="term-prefetch"><td>prefetch</td><td>/ˈpriˌfɛtʃ/</td><td>tải dự đoán</td><td>Gợi ý tải tài nguyên có khả năng dùng sau</td></tr><tr id="term-freshness"><td>freshness</td><td>/ˈfrɛʃnəs/</td><td>độ tươi cache</td><td>Thời hạn response có thể được dùng theo quy tắc freshness</td></tr><tr id="term-revalidation"><td>revalidation</td><td>/riˌvæləˈdeɪʃən/</td><td>tái xác thực</td><td>Hỏi server xem representation lưu trong cache còn dùng được không</td></tr><tr id="term-content-hash"><td>content hash</td><td>/ˈkɑntɛnt hæʃ/</td><td>mã băm nội dung</td><td>Thành phần tên file đổi khi nội dung build tương ứng đổi</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-ba-thao-tac-tac-dong-o-ba-thoi-diem">WHAT: Ba thao tác tác động ở ba thời điểm</h3>
+<p>Code splitting chia mã đầu ra thành nhiều chunk, ví dụ một phần chung và một phần cho tính năng xuất báo cáo. Lazy loading dời thời điểm yêu cầu phần đó tới lúc cần. Có thể tách chunk mà vẫn tải nó ngay khi khởi động. Tree shaking bỏ phần mã bundler xác định không cần giữ. Trong webpack, để tree shaking hiệu quả cần giữ cú pháp ESM cho phân tích <code>import</code> và <code>export</code>, có cấu hình hoặc metadata <code>sideEffects</code> đúng để bỏ an toàn cả module/subtree, và chạy tối ưu production. Phân tích export chưa dùng vẫn có thể hoạt động khi thiếu khai báo <code>sideEffects</code>. Không nên gắn <code>false</code> bừa: câu đó cho phép bỏ module chỉ được import vì hiệu ứng khi đánh giá. <a href="https://webpack.js.org/guides/tree-shaking/" target="_blank" rel="noopener noreferrer">webpack, Tree Shaking</a>, <a href="https://webpack.js.org/guides/code-splitting/" target="_blank" rel="noopener noreferrer">webpack, Code Splitting</a></p>
+<h3 id="why-byte-dau-vao-va-cpu-co-quan-he-nhung-can-do-rieng">WHY: Byte đầu vào và CPU có quan hệ nhưng cần đo riêng</h3>
+<p>Mỗi byte có chi phí truyền, còn JavaScript sau giải nén phải đi qua parse, compile và evaluation khi được dùng. Gzip hoặc Brotli giảm byte qua mạng. Xóa một dependency không dùng có thể giảm cả byte và CPU. Vì vậy, so transferred size trong Network với kích thước decoded và thời gian thực thi trong Performance. Coverage cho biết byte được chạy trong phiên đo hiện tại. Mở thêm các luồng chính trước khi kết luận phần đang đỏ có thể xóa. Nếu cần quy độ trễ về TBT hoặc tương tác thật, xem bài 7.2.</p>
+<h3 id="how-chon-lich-tai-va-hop-dong-cache">HOW: Chọn lịch tải và hợp đồng cache</h3>
+<p>Một <code>import(&quot;./reports.js&quot;)</code> với đường dẫn tĩnh cho bundler thấy ranh giới bất đồng bộ. Giữ lời gọi ở đường dẫn sử dụng nếu muốn hoãn request. <code>preload</code> dùng cho tài nguyên quan trọng sắp dùng trong trang đang tải. Gắn <code>as</code> phù hợp và khớp URL, destination, mode và credentials với consumer, đặc biệt <code>crossorigin</code> cho font. Với ES module, <code>modulepreload</code> có thể fetch, parse và compile để chuẩn bị module map, chưa đánh giá module. <code>prefetch</code> là gợi ý ít gấp hơn cho nhu cầu tương lai, browser có thể bỏ qua hoặc dời tùy điều kiện. <a href="https://html.spec.whatwg.org/multipage/links.html#link-type-preload" target="_blank" rel="noopener noreferrer">HTML Standard, preload</a>, <a href="https://html.spec.whatwg.org/multipage/links.html#link-type-modulepreload" target="_blank" rel="noopener noreferrer">HTML Standard, modulepreload</a>, <a href="https://html.spec.whatwg.org/multipage/links.html#link-type-prefetch" target="_blank" rel="noopener noreferrer">HTML Standard, prefetch</a></p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Tách theo route hoặc tính năng lớn ít dùng. Đo thời gian mở tính năng lần đầu sau khi tách. Nếu thường dùng ngay, cân nhắc tải sớm sau tín hiệu đủ mạnh như focus hay mở menu cha.</li><li>Dùng tên chứa content hash cho tài sản build có thể duy trì nhiều phiên bản. Giữ HTML hoặc manifest đổi thường xuyên có chính sách tái kiểm tra phù hợp.</li><li>Tách thời hạn của browser cache khỏi shared cache khi cần thông qua <code>s-maxage</code>. Với dữ liệu cá nhân, quyết định rõ response được giữ trong private cache hay dùng <code>no-store</code>.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Một barrel có ESM vẫn có thể tree shake. Module có side effect, CJS sau bước transpile hoặc dynamic access có thể làm bundler giữ thêm mã.</li><li><code>no-cache</code> cho phép lưu rồi tái xác thực trước khi dùng lại. <code>no-store</code> yêu cầu cache không lưu response đó. Cơ chế cache của Next.js theo framework xem bài 2.7.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <div class="table-wrap"><table><thead><tr><th>Bước</th><th>Cơ chế</th><th>Điều cần soi</th></tr></thead><tbody><tr><td>1. Build graph</td><td>Bundler phân giải static import và các dynamic import có thể phân tích</td><td>File ở entry nào, import nào kéo phụ thuộc qua ranh giới</td></tr><tr><td>2. Tối ưu</td><td>Phân tích export đã dùng, tác dụng phụ, chia chunk, minify</td><td>CJS, side-effect import và dependency bị lặp giữa chunk</td></tr><tr><td>3. Sinh asset</td><td>Runtime/manifest ánh xạ chunk sang file có thể có hash</td><td>Build cũ còn trỏ tới URL nào sau lần deploy mới</td></tr><tr><td>4. Tìm cache</td><td>Cache xét request method, URI và các request header được chọn qua <code>Vary</code></td><td><code>Vary: Accept-Language</code> giúp phân biệt các representation ngôn ngữ</td></tr><tr><td>5. Kiểm freshness</td><td>Cache so tuổi hiện tại với freshness lifetime</td><td><code>Age</code> phản ánh tuổi do cache tính, gồm cả thời gian đã lưu ở cache trước và độ trễ theo quy tắc RFC</td></tr><tr><td>6. Validate hoặc lấy mới</td><td>Cache có validator như ETag gửi request điều kiện, hoặc tải response mới</td><td>Khi ETag khớp, server có thể trả <code>304</code> không body để cache dùng body đã lưu. Nếu tài nguyên đổi, thường nhận <code>200</code> với body mới</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Response directive</th><th>Tác dụng</th></tr></thead><tbody><tr><td><code>max-age=60</code></td><td>Đặt freshness lifetime 60 giây tính theo tuổi hiện tại của response</td></tr><tr><td><code>s-maxage=300</code></td><td>Với shared cache, đặt lifetime riêng và ưu tiên hơn <code>max-age</code> hoặc <code>Expires</code>. Khi stale, shared cache phải validate trước khi reuse theo ngữ nghĩa shared-cache revalidation</td></tr><tr><td><code>no-cache</code></td><td>Response có thể lưu, nhưng không được dùng lại nếu chưa validate thành công</td></tr><tr><td><code>no-store</code></td><td>Cache không được lưu request/response tương ứng hoặc dùng response đó để thỏa mãn request khác</td></tr><tr><td><code>private</code> / <code>public</code></td><td><code>private</code> chặn shared cache lưu toàn bộ response. <code>public</code> cho phép lưu rõ ràng ở nơi vốn bị cấm lưu theo quy tắc mặc định, vẫn chịu các directive khác</td></tr><tr><td><code>must-revalidate</code></td><td>Khi response stale, phải validate thành công trước khi reuse. Cache mất kết nối không được tự ý trả bản stale</td></tr><tr><td><code>immutable</code></td><td>Trong freshness lifetime, tài nguyên không đổi. Client có thể bỏ bước gửi request điều kiện với bản còn fresh, kể cả reload thông thường theo khuyến nghị RFC</td></tr></tbody></table></div>
+<p><code>If-None-Match</code> so với ETag hiện hành. <code>If-Modified-Since</code> dùng mốc sửa đổi nếu phù hợp, và <code>If-None-Match</code> có ưu tiên khi cả hai cùng có. <code>Vary</code> chọn header request để so biến thể. Ví dụ tài nguyên thay đổi theo nén có thể dùng <code>Vary: Accept-Encoding</code>. <code>stale-while-revalidate</code> có thể cho phép trả bản stale trong khoảng cấu hình và tái xác thực nền, phù hợp dữ liệu chấp nhận cũ tạm thời khi các directive phối hợp cho phép. <a href="https://www.rfc-editor.org/rfc/rfc9111.html" target="_blank" rel="noopener noreferrer">RFC 9111, HTTP Caching</a>, <a href="https://www.rfc-editor.org/rfc/rfc9110.html#name-if-none-match" target="_blank" rel="noopener noreferrer">RFC 9110, If-None-Match</a>, <a href="https://www.rfc-editor.org/rfc/rfc8246.html" target="_blank" rel="noopener noreferrer">RFC 8246, HTTP Immutable Responses</a>, <a href="https://www.rfc-editor.org/rfc/rfc5861.html" target="_blank" rel="noopener noreferrer">RFC 5861</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>ECMAScript quy định cách phân giải và đánh giá module. Cách nhóm chunk, minify, suy export chưa dùng và đọc <code>sideEffects</code> là quyết định của toolchain. HTTP quy định hành vi cache được phép, nhưng CDN có thể có cấu hình cache key và purge riêng. Trong Network, <code>memory cache</code>, <code>disk cache</code>, <code>304</code> và response do service worker phục vụ là các dấu hiệu khác nhau. Xem header và status để phân biệt. Tải lại mạnh hoặc bật Disable cache làm thay đổi điều kiện thí nghiệm. <a href="https://tc39.es/ecma262/multipage/ecmascript-language-scripts-and-modules.html" target="_blank" rel="noopener noreferrer">ECMAScript, Scripts and Modules</a>, <a href="https://www.rfc-editor.org/rfc/rfc9111.html" target="_blank" rel="noopener noreferrer">RFC 9111</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="5"><div class="diagram-head"><figcaption class="diagram-title">Kiểm chi phí của tính năng vừa được tách chunk</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 5</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Build production</span></button><p class="flow-step-desc">Xem module graph và tìm kích thước chunk ban đầu của route.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Mở trang cache lạnh</span></button><p class="flow-step-desc">Dùng Network kiểm tài nguyên nào được yêu cầu trước lần bấm.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Mở tính năng</span></button><p class="flow-step-desc">Xác nhận request đầu tiên cho chunk và xem thời gian tới lúc dùng được.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Thử cache ấm</span></button><p class="flow-step-desc">Bật cache và kiểm lại status, Age, cache key hoặc validator.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Thử qua deploy</span></button><p class="flow-step-desc">Giữ tab cũ rồi kiểm chunk mà runtime phiên bản cũ cần còn tải được.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Build production</div><p class="flow-active-desc" data-flow-active-desc>Xem module graph và tìm kích thước chunk ban đầu của route.</p></div></figure>
+<p>Đọc từng bước theo một build và lưu số nền trước khi đổi cấu hình. Dùng stats của bundler tìm module nào kéo vào entry, Coverage giúp đặt giả thuyết về mã chưa dùng, còn Performance cho biết việc parse hoặc chạy mã thực tế. Khi số request tăng sau split, xem waterfall để tìm chuỗi import lồng nhau trước khi thêm hint tải sớm.</p>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-dynamic-import-bat-dau-luc-feature-duoc-mo">Ví dụ 1: Dynamic import bắt đầu lúc feature được mở</h3>
+<p>Chạy ESM trên Node. Dùng data URL để fixture nằm trong một block. Đây là ví dụ thời điểm import và evaluate, còn việc phát sinh chunk cần bundler.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> source = <span class="tk-str">&#39;console.log(&quot;report evaluated&quot;); export const rows = 12;&#39;</span>;
+<span class="tk-kw">const</span> reportModule = <span class="tk-str">&quot;data:text/javascript,&quot;</span> + <span class="tk-fn">encodeURIComponent</span>(source);
+
+<span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">openReport</span>() {
+  <span class="tk-kw">const</span> report = <span class="tk-kw">await</span> <span class="tk-kw">import</span>(reportModule);
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;rows:&quot;</span>, report.rows);
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;shell ready&quot;</span>);
+<span class="tk-kw">await</span> <span class="tk-fn">openReport</span>();
+<span class="tk-kw">await</span> <span class="tk-fn">openReport</span>();</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">shell ready
+report evaluated
+rows: 12
+rows: 12</code></pre></div>
+<p>Entry có thể làm việc trước khi gọi import. Lần đầu nạp và đánh giá module. Lần sau dùng module đã được đánh giá với cùng URL trong cùng môi trường chạy.</p>
+<p><strong>Lỗi thường gặp</strong> Đưa lời gọi <code>import()</code> lên cấp module rồi kỳ vọng mạng đợi tới lúc bấm.</p>
+<p><strong>Ứng dụng production</strong> Dùng đường dẫn import tĩnh cho bundler và ghi trace một lần tải lạnh để thấy request có đúng sau tín hiệu mở feature.</p>
+<h3 id="vi-du-2-hai-chi-dan-tai-som-phuc-vu-hai-thoi-diem">Ví dụ 2: Hai chỉ dẫn tải sớm phục vụ hai thời điểm</h3>
+<p>Giả sử build có sẵn <code>entry.js</code> là ES module và hai file woff2 đúng các URL bên dưới. Lưu HTML cạnh module và phục vụ qua HTTP. Trang hiện tại dùng font heading. Font thứ hai dành cho một trang tài liệu có thể mở sau.</p>
+<div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;link</span> <span class="tk-prop">rel</span>=<span class="tk-str">&quot;preload&quot;</span> <span class="tk-prop">href</span>=<span class="tk-str">&quot;/heading.woff2&quot;</span> <span class="tk-prop">as</span>=<span class="tk-str">&quot;font&quot;</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;font/woff2&quot;</span> crossorigin&gt;
+<span class="tk-tag">&lt;link</span> <span class="tk-prop">rel</span>=<span class="tk-str">&quot;modulepreload&quot;</span> <span class="tk-prop">href</span>=<span class="tk-str">&quot;/entry.js&quot;</span>&gt;
+<span class="tk-tag">&lt;link</span> <span class="tk-prop">rel</span>=<span class="tk-str">&quot;prefetch&quot;</span> <span class="tk-prop">href</span>=<span class="tk-str">&quot;/docs-font.woff2&quot;</span>&gt;
+<span class="tk-tag">&lt;style</span>&gt;
+  @font-face {
+    font-family: Heading;
+    src: url(<span class="tk-str">&quot;/heading.woff2&quot;</span>) format(<span class="tk-str">&quot;woff2&quot;</span>);
+    font-display: swap;
+  }
+  h1 { font-family: Heading, sans-serif; }
+<span class="tk-tag">&lt;/style</span>&gt;
+<span class="tk-tag">&lt;h1</span>&gt;Báo cáo<span class="tk-tag">&lt;/h1</span>&gt;
+<span class="tk-tag">&lt;script</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;module&quot;</span> <span class="tk-prop">src</span>=<span class="tk-str">&quot;/entry.js&quot;</span>&gt;<span class="tk-tag">&lt;/script</span>&gt;</code></pre></div>
+<p>Network có thể cho thấy font trang hiện tại và module được yêu cầu sớm; font tài liệu xuất hiện nếu browser thực hiện prefetch. Stylesheet tiêu thụ font bằng đúng URL và chế độ CORS của preload. Thẻ script thực hiện việc đánh giá module khi đến lượt.</p>
+<p><strong>Lỗi thường gặp</strong> Đưa mọi chunk vào preload rồi tạo cạnh tranh với ảnh LCP hoặc CSS thật sự cần sớm.</p>
+<p><strong>Ứng dụng production</strong> Xem priority, initiator và thời gian ảnh hoặc font quan trọng kết thúc trước và sau khi thêm hint.</p>
+<h3 id="vi-du-3-validate-html-dung-freshness-dai-cho-asset-co-hash">Ví dụ 3: Validate HTML, dùng freshness dài cho asset có hash</h3>
+<p>Giả sử một server dùng chung URL <code>/</code> cho HTML và đường dẫn mới mỗi lần nội dung asset đổi. Các đoạn HTTP sau lược phần header không liên quan. Response <code>200</code> có body tương ứng.</p>
+<div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">HTTP/1.1</span> <span class="tk-num">200</span> OK
+<span class="tk-prop">Cache-Control</span>: no-cache
+<span class="tk-prop">ETag</span>: &quot;page-v2&quot;
+<span class="tk-prop">Content-Type</span>: text/html; charset=utf-8</code></pre></div>
+<div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">GET</span> / <span class="tk-kw">HTTP/1.1</span>
+<span class="tk-prop">Host</span>: example.test
+<span class="tk-prop">If-None-Match</span>: &quot;page-v2&quot;</code></pre></div>
+<div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">HTTP/1.1</span> <span class="tk-num">304</span> Not Modified
+<span class="tk-prop">Cache-Control</span>: no-cache
+<span class="tk-prop">ETag</span>: &quot;page-v2&quot;</code></pre></div>
+<div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">HTTP/1.1</span> <span class="tk-num">200</span> OK
+<span class="tk-prop">Cache-Control</span>: public, max-age=31536000, immutable
+<span class="tk-prop">Content-Type</span>: text/javascript</code></pre></div>
+<p>Ba block đầu là lần cache lưu HTML, request điều kiện và xác nhận tiếp tục dùng body đã lưu. Block cuối là response cho asset như <code>/app.a81d7.js</code>. HTML có thể đổi sang URL mới mà asset cũ vẫn có hợp đồng bất biến.</p>
+<p><strong>Lỗi thường gặp</strong> Gắn TTL một năm và <code>immutable</code> cho cả đường dẫn HTML cố định hoặc asset sẽ bị ghi đè cùng URL.</p>
+<p><strong>Ứng dụng production</strong> Cấu hình TTL theo loại tài sản và thử tải qua hai phiên bản. Kiểm tab cũ vẫn tải được chunk của phiên bản trước.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Kỹ thuật</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Tách theo route hoặc tính năng</td><td>Giảm mã khởi động, định vị nhóm phụ thuộc dễ</td><td>Có thể thêm request và độ trễ mở lần đầu</td><td>Luồng xuất báo cáo hoặc trình chỉnh sửa ít mở</td></tr><tr><td>Tách vendor dùng chung</td><td>Có thể dùng lại asset ổn định qua route và deploy</td><td>Chunk dùng chung quá lớn có thể kéo mã chưa cần vào route nhẹ</td><td>Nhiều entry thực sự dùng cùng dependency</td></tr><tr><td>Tree shaking + minification</td><td>Giảm lượng mã đầu ra thực tế</td><td>Phụ thuộc cấu trúc ESM, khả năng phân tích và metadata side effect</td><td>Package tiện ích có nhiều export độc lập</td></tr><tr><td>Preload / prefetch</td><td>Có thể che thời gian tải của tài nguyên dùng sớm hoặc ở lượt sau</td><td>Sai hint gây tải dư, cạnh tranh băng thông hoặc lệch request</td><td>Font đầu trang hoặc tính năng kế có xác suất mở cao</td></tr><tr><td>Freshness dài cho asset có hash</td><td>Nhiều lượt dùng lại không cần round trip</td><td>Deploy phải giữ khả năng phục vụ URL cũ trong thời gian hỗ trợ</td><td>Tài sản build tĩnh được đặt tên theo nội dung</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Code splitting là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">code-splitting</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Code splitting là chia mã build ra thành nhiều chunk. Ví dụ trang đầu chỉ cần shell, còn tính năng xuất báo cáo nằm ở chunk có thể tải sau.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Bundler có thể tạo chunk theo dynamic import, nhiều entry hoặc cấu hình shared chunks. Chunk phụ vẫn có thể được tải ngay nếu entry cần nó. <strong>Bẫy follow-up.</strong> Tăng số chunk quá mức có thể thêm request và waterfall; mở Network để kiểm thời điểm từng chunk.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Lazy loading là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">code-splitting</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Lazy loading là dời việc nạp tới khi người dùng hoặc màn hình cần tới phần đó. Tôi thường đặt lời gọi tải trong đường mở tính năng và chuẩn bị trạng thái chờ, lỗi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>import()</code> trả Promise. Code ở cấp module có thể gọi nó ngay khi trang khởi động nên chunk vẫn tải sớm. Giữ lời gọi ở event hoặc điều kiện cần dùng. <strong>Bẫy follow-up.</strong> Một người có thể bấm nhiều lần trong lúc tải; phần điều khiển UI vẫn cần chủ động tránh nhiều thao tác trùng nhau.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Tree shaking là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">code-splitting</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Bundler phân tích import và export để bỏ mã không dùng mà vẫn giữ hành vi. Tôi kiểm toolchain còn ESM và khai báo side effects đúng, rồi mở output production để thấy phần nào đã bỏ.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Trong webpack, <code>usedExports</code> đánh dấu export đang dùng để tối ưu tiếp. <code>sideEffects</code> cho phép bỏ cả module khi phù hợp. Nếu transpiler hạ toàn bộ ESM thành CommonJS trước bundling, mất nhiều thông tin phân tích tĩnh. <strong>Bẫy follow-up.</strong> <code>import &quot;./theme.css&quot;</code> có tác dụng phụ dù không lấy export nào.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Preload khác prefetch thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">code-splitting</span><span class="chip chip-sm">lighthouse</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Preload dành cho tài nguyên trang hiện tại cần sớm. Prefetch gợi ý một tài nguyên có thể cần ở lần dùng sau và browser được chọn tải lúc thuận tiện.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Preload chỉ chuẩn bị fetch, consumer vẫn phải sử dụng tài nguyên theo đúng URL và thuộc tính request. Với ESM, dùng <code>modulepreload</code> khi muốn chuẩn bị module map. <strong>Bẫy follow-up.</strong> Hint prefetch không cam kết tài nguyên còn dùng được ở lượt sau, vì còn tùy phân vùng cache, response và browser.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Cache-Control no-cache khác no-store thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">code-splitting</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>No-cache có thể lưu response rồi hỏi lại server trước khi dùng. No-store yêu cầu cache không lưu response đó. Với HTML luôn cần kiểm có bản mới, tôi có thể dùng no-cache và ETag.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu validator khớp, server trả <code>304</code>, client dùng lại body đang có và vẫn trả giá cho một round trip. <strong>Bẫy follow-up.</strong> Thêm no-store vào response mới không thay thế thao tác purge một bản cũ mà cache vẫn đang xem là fresh.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Webpack chỉ dùng một hàm nhưng vẫn kéo cả thư viện, bạn xem gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">code-splitting</span><span class="chip chip-sm">lighthouse</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi mở build stats để xem file entry nào được resolve và nguyên nhân module được giữ. Tôi kiểm package đã đưa vào ESM hay CJS, rồi xem chỗ import có truy cập export theo tên tĩnh hay không.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu có nhiều entry package, so browser entry bundler thực sự chọn. Tìm top-level side effects hoặc dependency bị entry khác giữ. <strong>Bẫy follow-up.</strong> Đổi từ named import sang đường dẫn con chỉ hợp lệ nếu package public export đường dẫn đó và build vẫn đúng hành vi.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Vì sao tab cũ mở báo cáo lỗi ngay sau deploy?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">code-splitting</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi xem URL chunk bị lỗi có thuộc build cũ không. Tab đang mở vẫn giữ runtime cũ, nên khi mở báo cáo nó yêu cầu file hash cũ. Nếu deploy đã xóa file ấy thì request có thể trả 404.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Phục vụ asset cũ đủ lâu hoặc triển khai theo phiên bản có thể cùng tồn tại. Với UI lỗi tải chunk, cho người dùng cập nhật trang có chủ đích và giữ công việc chưa lưu. <strong>Bẫy follow-up.</strong> Chỉ retry cùng URL sẽ không giúp khi asset đã biến mất.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">CDN trả bản fresh trong khi browser lại tái xác thực sớm hơn, vì sao?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">code-splitting</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ kiểm <code>s-maxage</code> và <code>max-age</code>. Shared cache có thể dùng lifetime riêng, còn browser dùng quy tắc private cache. Cũng cần nhìn <code>Age</code> vì response có thể đã nằm ở cache trước đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với <code>max-age=30, s-maxage=120</code>, một response đã có tuổi 45 giây có thể stale ở browser và vẫn fresh theo lifetime của CDN. Hành vi request cụ thể còn phụ thuộc request directive và validator. <strong>Bẫy follow-up.</strong> Bộ đếm tuổi không tự quay về 0 chỉ vì browser nhận response từ CDN.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Tách chunk làm trang đầu nhẹ nhưng lần bấm đầu chậm, xử lý sao?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">code-splitting</span><span class="chip chip-sm">lighthouse</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi đo thời gian từ lúc bấm tới khi feature dùng được, rồi xem waterfall, parse và khởi tạo. Nếu tính năng gần như luôn được dùng, tôi thử tải từ sớm hơn ở một tín hiệu hợp lý và đo lại cả trang đầu.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Có thể phân biệt chunk UI vỏ với dependency nặng của bước sâu hơn, hoặc bắt đầu một import khi người dùng focus nút mở. <strong>Bẫy follow-up.</strong> Hover không có trên mọi thiết bị và có thể kích hoạt tải thừa. Giữ click làm đường tải chính nếu hint không chạy.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Header Vary có giúp sửa cache dùng nhầm ngôn ngữ không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">code-splitting</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Có, nếu response cùng URL thực sự được chọn theo <code>Accept-Language</code> và các cache tôn trọng <code>Vary</code>. Tôi cũng kiểm cấu hình CDN để chắc cách chọn biến thể khớp origin.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Cache so header đã dùng cho response lưu với request mới. Nếu toàn bộ ngôn ngữ nằm trên URL riêng, URI tự phân biệt các bản. <strong>Bẫy follow-up.</strong> Dùng header nhiều giá trị làm variant có thể giảm tỉ lệ hit. URL locale hoặc chuẩn hóa ở một lớp có hợp đồng rõ giúp giới hạn số biến thể.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Chunk xuất CSV tải từ lúc mở trang dù chưa bấm nút</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">performance</span>
+              
+              <span class="chip chip-sm">code-splitting</span><span class="chip chip-sm">lighthouse</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một trang có nút xuất CSV. Nhóm đã dùng dynamic import nhưng vẫn thấy request chunk trong lượt tải đầu.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Network có request module xuất CSV trước khi người dùng bấm. Lần bấm đầu thường lấy module đã tải.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Lời gọi <code>import()</code> chạy ngay ở đầu entry và lưu Promise. Việc <code>await</code> trong handler chỉ quyết định lúc lấy kết quả Promise.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Lưu mỗi entry sau thành <code>main.js</code> riêng khi thử. Tạo <code>csv.js</code> cạnh nó với <code>export const toCsv = rows =&gt; rows.join(&quot;\n&quot;);</code>. Tạo HTML có <code>&lt;button id=&quot;export&quot;&gt;Xuất&lt;/button&gt;</code> rồi <code>&lt;script type=&quot;module&quot; src=&quot;./main.js&quot;&gt;&lt;/script&gt;</code>. Chạy <code>python -m http.server 8000</code> trong thư mục thử. Mở qua localhost, record cả trước và sau khi bấm. Kết quả console vẫn là hai dòng A, B. Thử source modules để thấy lịch request hoặc build production bằng webpack để thấy lịch request chunk.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Mở request <code>csv.js</code> hoặc chunk tương ứng, xem Initiator và mốc request so với mốc bấm trong trace.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Network với cache lạnh, Performance và build stats nếu có bundler.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dời biểu thức gọi import vào handler. Giữ nguyên xử lý lỗi và phép dựng CSV.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> csv = <span class="tk-kw">import</span>(<span class="tk-str">&quot;./csv.js&quot;</span>);
+document.<span class="tk-fn">querySelector</span>(<span class="tk-str">&quot;#export&quot;</span>).onclick = <span class="tk-kw">async</span> () =&gt; {
+  <span class="tk-kw">try</span> {
+    <span class="tk-kw">const</span> { toCsv } = <span class="tk-kw">await</span> csv;
+    console.<span class="tk-fn">log</span>(<span class="tk-fn">toCsv</span>([<span class="tk-str">&quot;A&quot;</span>, <span class="tk-str">&quot;B&quot;</span>]));
+  } <span class="tk-kw">catch</span> (error) {
+    console.<span class="tk-fn">error</span>(<span class="tk-str">&quot;Không nạp được tính năng xuất&quot;</span>, error);
+  }
+};</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js">document.<span class="tk-fn">querySelector</span>(<span class="tk-str">&quot;#export&quot;</span>).onclick = <span class="tk-kw">async</span> () =&gt; {
+  <span class="tk-kw">try</span> {
+    <span class="tk-kw">const</span> { toCsv } = <span class="tk-kw">await</span> <span class="tk-kw">import</span>(<span class="tk-str">&quot;./csv.js&quot;</span>);
+    console.<span class="tk-fn">log</span>(<span class="tk-fn">toCsv</span>([<span class="tk-str">&quot;A&quot;</span>, <span class="tk-str">&quot;B&quot;</span>]));
+  } <span class="tk-kw">catch</span> (error) {
+    console.<span class="tk-fn">error</span>(<span class="tk-str">&quot;Không nạp được tính năng xuất&quot;</span>, error);
+  }
+};</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Lượt tải đầu nhẹ hơn nếu người dùng không xuất CSV. Lần bấm đầu chờ chunk. Khi feature nặng, UI cần hiện trạng thái chờ và kiểm thời gian lần mở đầu.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm cả waterfall trước click và luồng mở feature với cache lạnh. Thử đường lỗi tải chunk để chắc người dùng thấy thông báo.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ mở Initiator để xem ai bắt đầu request. Dynamic import ở đầu file vẫn chạy ngay. Tôi đưa lời gọi về lúc bấm và đo cả tải đầu lẫn lần bấm đầu.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Bản production mất viền vì package khai báo CSS là module thuần</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">code-splitting</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một workspace dùng webpack 5 thêm <code>sideEffects: false</code> vào package để bỏ mã không dùng. Entry import CSS chỉ để áp style.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Build production chạy được nhưng card mất viền. File CSS tồn tại và dự định áp cho cả màn hình.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Webpack được báo mọi module trong package đều không có hiệu ứng khi đánh giá. CSS import không cung cấp export được dùng nên có thể bị bỏ.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Tạo project thử với <code>npm install --save-dev webpack@5 webpack-cli css-loader style-loader</code>. Giữ trường <code>sideEffects</code> như mẫu tương ứng trong <code>package.json</code>. Đặt <code>import &quot;./theme.css&quot;;</code> trong <code>index.js</code>, và <code>.card { border: 3px solid red; }</code> trong <code>theme.css</code>. Tạo <code>webpack.config.cjs</code> bên dưới. Chạy <code>npx webpack</code>, mở HTML có <code>&lt;div class=&quot;card&quot;&gt;Thử&lt;/div&gt;&lt;script src=&quot;./dist/main.js&quot;&gt;&lt;/script&gt;</code>. Chạy lại cùng lệnh sau khi đổi metadata.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So style thật ở Elements và output production. Tìm selector <code>.card</code> trong bundle hoặc dùng stats để xem module CSS có được kéo vào entry không.</p></div>
+<div class="case-field"><h4>Tools</h4><p>webpack 5 production, DevTools Elements và output build.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đánh dấu file CSS có side effect. Các module còn lại của fixture có thể giữ hợp đồng thuần. Cấu hình build dùng chung như sau.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">module</span>.exports = {
+  mode: <span class="tk-str">&quot;production&quot;</span>,
+  entry: <span class="tk-str">&quot;./index.js&quot;</span>,
+  <span class="tk-kw">module</span>: {
+    rules: [{ test: /\.css$/, use: [<span class="tk-str">&quot;style-loader&quot;</span>, <span class="tk-str">&quot;css-loader&quot;</span>] }],
+  },
+};</code></pre></div></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">json</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-json">{
+  <span class="tk-prop">&quot;sideEffects&quot;</span>: <span class="tk-kw">false</span>
+}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">json</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-json">{
+  <span class="tk-prop">&quot;sideEffects&quot;</span>: [<span class="tk-str">&quot;**/*.css&quot;</span>]
+}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Giữ các CSS module được dùng vì side effect. Nếu package còn polyfill, đăng ký custom element hoặc mã khởi tạo toàn cục, liệt kê cả module đó. Ngược lại, đánh dấu mọi file có side effect có thể làm mất cơ hội bỏ cả module.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Chạy test smoke trên build production với một component có style. Review metadata cùng các import chỉ để chạy effect.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm CSS có trong output production hay đã bị lược bỏ. Ở đây package nói mọi module đều thuần, nhưng CSS được nạp chính vì tác dụng phụ. Tôi khai báo đúng CSS rồi build lại cùng fixture.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Font tải hai lần dù cùng đường dẫn</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">performance</span>
+              
+              <span class="chip chip-sm">lighthouse</span><span class="chip chip-sm">code-splitting</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một landing page thêm preload cho font đầu trang và dùng đúng URL đó trong @font-face.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Browser có thể tải font hai lần, hoặc báo preload không được dùng trong lúc tài nguyên font vẫn được yêu cầu.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Preload thiếu <code>crossorigin</code> nên chế độ request không khớp fetch font từ CSS. Cùng URL vẫn chưa đủ để tiêu thụ entry preload.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Đặt file woff2 hợp lệ tên <code>heading.woff2</code> cạnh HTML, phục vụ qua localhost bằng <code>python -m http.server 8000</code>. Mở bằng Chrome với cache lạnh, lọc Network theo tên file và xem Console. Thử lại cùng cấu hình sau khi thêm thuộc tính.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Kiểm URL, initiator và thông báo credentials mode mismatch. Cùng origin vẫn cần khớp mode cho font preload.</p></div>
+<div class="case-field"><h4>Tools</h4><p>DevTools Network, Console và Rendered Fonts để kiểm đúng font được dùng.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dùng <code>crossorigin</code> trên preload để khớp anonymous CORS của request font trong fixture.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;link</span> <span class="tk-prop">rel</span>=<span class="tk-str">&quot;preload&quot;</span> <span class="tk-prop">as</span>=<span class="tk-str">&quot;font&quot;</span> <span class="tk-prop">href</span>=<span class="tk-str">&quot;./heading.woff2&quot;</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;font/woff2&quot;</span>&gt;
+<span class="tk-tag">&lt;style</span>&gt;
+  @font-face { font-family: Heading; src: url(<span class="tk-str">&quot;./heading.woff2&quot;</span>) format(<span class="tk-str">&quot;woff2&quot;</span>); }
+  h1 { font-family: Heading, sans-serif; }
+<span class="tk-tag">&lt;/style</span>&gt;
+<span class="tk-tag">&lt;h1</span>&gt;Revenue report<span class="tk-tag">&lt;/h1</span>&gt;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;link</span> <span class="tk-prop">rel</span>=<span class="tk-str">&quot;preload&quot;</span> <span class="tk-prop">as</span>=<span class="tk-str">&quot;font&quot;</span> <span class="tk-prop">href</span>=<span class="tk-str">&quot;./heading.woff2&quot;</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;font/woff2&quot;</span> crossorigin&gt;
+<span class="tk-tag">&lt;style</span>&gt;
+  @font-face { font-family: Heading; src: url(<span class="tk-str">&quot;./heading.woff2&quot;</span>) format(<span class="tk-str">&quot;woff2&quot;</span>); }
+  h1 { font-family: Heading, sans-serif; }
+<span class="tk-tag">&lt;/style</span>&gt;
+<span class="tk-tag">&lt;h1</span>&gt;Revenue report<span class="tk-tag">&lt;/h1</span>&gt;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Preload giúp font được phát hiện sớm nhưng dùng băng thông ở đầu trang. Chỉ giữ nếu đo thấy lợi ích. Font ở origin khác còn cần response CORS phù hợp.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Thử cache lạnh, kiểm font thực tế đã render và xác nhận cảnh báo preload biến mất với build production.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ nhìn initiator ở hai request và kiểm kiểu credentials. Ở đây URL đúng nhưng preload không cùng mode với CSS font. Thêm crossorigin rồi tải lạnh lại để kiểm.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Tệp cấu hình URL cố định vẫn trả cờ của lần triển khai trước</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">deployment</span>
+              
+              <span class="chip chip-sm">code-splitting</span><span class="chip chip-sm">lighthouse</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Shell lấy cờ công khai từ <code>/flags.json</code> ở mỗi lần mở màn hình. Server thay nội dung file tại cùng URL khi bật tính năng.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Cùng thời điểm, lần mở sau trên cache ấm vẫn thấy cờ cũ. Một profile sạch thấy cờ mới.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>max-age=3600</code> làm response cũ còn fresh. Browser có quyền dùng lại nó mà không gọi server. Sự cố tái hiện ngay cả khi server đã đổi ETag.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Lưu mỗi block thành <code>flags.mjs</code> và chạy riêng. Mở <code>http://127.0.0.1:8123/</code>, bấm «Đọc» rồi «Bật» rồi «Đọc». Để Disable cache tắt. Bản trước có thể giữ <code>false</code> ở lần đọc cuối do cache còn fresh; bản sau xác thực rồi hiện <code>true</code>. Đọc thêm một lần khi cờ chưa đổi để kiểm <code>304</code>. Dùng profile sạch hoặc xóa site data giữa hai bản để bỏ response TTL cũ.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So response của request đầu và sau khi server đổi cờ. Xem Network có bắn request điều kiện không và ETag nào đã được gửi.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js, browser DevTools Network và Console. Server demo chỉ bind loopback.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đặt <code>no-cache</code> và giữ ETag cho tài nguyên thay đổi cùng URL. Các nút dùng fetch mặc định để quan sát browser cache.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { createServer } <span class="tk-kw">from</span> <span class="tk-str">&quot;node:http&quot;</span>;
+
+<span class="tk-kw">let</span> enabled = <span class="tk-kw">false</span>;
+<span class="tk-fn">createServer</span>((req, res) =&gt; {
+  <span class="tk-kw">if</span> (req.url === <span class="tk-str">&quot;/enable&quot;</span> &amp;&amp; req.method === <span class="tk-str">&quot;POST&quot;</span>) {
+    enabled = <span class="tk-kw">true</span>;
+    res.<span class="tk-fn">writeHead</span>(<span class="tk-num">204</span>, { <span class="tk-str">&quot;Cache-Control&quot;</span>: <span class="tk-str">&quot;no-store&quot;</span> }).<span class="tk-fn">end</span>();
+  } <span class="tk-kw">else</span> <span class="tk-kw">if</span> (req.url === <span class="tk-str">&quot;/flags.json&quot;</span>) {
+    <span class="tk-kw">const</span> tag = enabled ? <span class="tk-str">&#39;&quot;on&quot;&#39;</span> : <span class="tk-str">&#39;&quot;off&quot;&#39;</span>;
+    <span class="tk-kw">const</span> headers = { <span class="tk-str">&quot;Cache-Control&quot;</span>: <span class="tk-str">&quot;public, max-age=3600&quot;</span>, <span class="tk-type">ETag</span>: tag };
+    <span class="tk-kw">if</span> (req.headers[<span class="tk-str">&quot;if-none-match&quot;</span>] === tag) {
+      res.<span class="tk-fn">writeHead</span>(<span class="tk-num">304</span>, headers).<span class="tk-fn">end</span>();
+    } <span class="tk-kw">else</span> {
+      res.<span class="tk-fn">writeHead</span>(<span class="tk-num">200</span>, { ...headers, <span class="tk-str">&quot;Content-Type&quot;</span>: <span class="tk-str">&quot;application/json&quot;</span> });
+      res.<span class="tk-fn">end</span>(JSON.<span class="tk-fn">stringify</span>({ enabled }));
+    }
+  } <span class="tk-kw">else</span> {
+    res.<span class="tk-fn">writeHead</span>(<span class="tk-num">200</span>, { <span class="tk-str">&quot;Content-Type&quot;</span>: <span class="tk-str">&quot;text/html; charset=utf-8&quot;</span> }).<span class="tk-fn">end</span>(
+      <span class="tk-str">&#39;&lt;button onclick=&quot;fetch(\&#39;/flags.json\&#39;).then(r=&gt;r.json()).then(console.log)&quot;&gt;Đọc&lt;/button&gt;&#39;</span> +
+      <span class="tk-str">&#39;&lt;button onclick=&quot;fetch(\&#39;/enable\&#39;,{method:\&#39;POST\&#39;}).then(()=&gt;console.log(\&#39;đã bật\&#39;))&quot;&gt;Bật&lt;/button&gt;&#39;</span>,
+    );
+  }
+}).<span class="tk-fn">listen</span>(<span class="tk-num">8123</span>, <span class="tk-str">&quot;127.0.0.1&quot;</span>);</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { createServer } <span class="tk-kw">from</span> <span class="tk-str">&quot;node:http&quot;</span>;
+
+<span class="tk-kw">let</span> enabled = <span class="tk-kw">false</span>;
+<span class="tk-fn">createServer</span>((req, res) =&gt; {
+  <span class="tk-kw">if</span> (req.url === <span class="tk-str">&quot;/enable&quot;</span> &amp;&amp; req.method === <span class="tk-str">&quot;POST&quot;</span>) {
+    enabled = <span class="tk-kw">true</span>;
+    res.<span class="tk-fn">writeHead</span>(<span class="tk-num">204</span>, { <span class="tk-str">&quot;Cache-Control&quot;</span>: <span class="tk-str">&quot;no-store&quot;</span> }).<span class="tk-fn">end</span>();
+  } <span class="tk-kw">else</span> <span class="tk-kw">if</span> (req.url === <span class="tk-str">&quot;/flags.json&quot;</span>) {
+    <span class="tk-kw">const</span> tag = enabled ? <span class="tk-str">&#39;&quot;on&quot;&#39;</span> : <span class="tk-str">&#39;&quot;off&quot;&#39;</span>;
+    <span class="tk-kw">const</span> headers = { <span class="tk-str">&quot;Cache-Control&quot;</span>: <span class="tk-str">&quot;no-cache&quot;</span>, <span class="tk-type">ETag</span>: tag };
+    <span class="tk-kw">if</span> (req.headers[<span class="tk-str">&quot;if-none-match&quot;</span>] === tag) {
+      res.<span class="tk-fn">writeHead</span>(<span class="tk-num">304</span>, headers).<span class="tk-fn">end</span>();
+    } <span class="tk-kw">else</span> {
+      res.<span class="tk-fn">writeHead</span>(<span class="tk-num">200</span>, { ...headers, <span class="tk-str">&quot;Content-Type&quot;</span>: <span class="tk-str">&quot;application/json&quot;</span> });
+      res.<span class="tk-fn">end</span>(JSON.<span class="tk-fn">stringify</span>({ enabled }));
+    }
+  } <span class="tk-kw">else</span> {
+    res.<span class="tk-fn">writeHead</span>(<span class="tk-num">200</span>, { <span class="tk-str">&quot;Content-Type&quot;</span>: <span class="tk-str">&quot;text/html; charset=utf-8&quot;</span> }).<span class="tk-fn">end</span>(
+      <span class="tk-str">&#39;&lt;button onclick=&quot;fetch(\&#39;/flags.json\&#39;).then(r=&gt;r.json()).then(console.log)&quot;&gt;Đọc&lt;/button&gt;&#39;</span> +
+      <span class="tk-str">&#39;&lt;button onclick=&quot;fetch(\&#39;/enable\&#39;,{method:\&#39;POST\&#39;}).then(()=&gt;console.log(\&#39;đã bật\&#39;))&quot;&gt;Bật&lt;/button&gt;&#39;</span>,
+    );
+  }
+}).<span class="tk-fn">listen</span>(<span class="tk-num">8123</span>, <span class="tk-str">&quot;127.0.0.1&quot;</span>);</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Mỗi lần dùng lại cần round trip. Conditional request có thể tiết kiệm body. Với bản cũ TTL dài đã tới client, chuyển sang URL mới giúp lần deploy sửa dùng cache key mới. Fixture chỉ so validator đơn do chính browser tạo, server thật cần xử lý cú pháp điều kiện đầy đủ.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Thử cả client đã có response cũ và client sạch khi đổi policy. Duy trì bảng header theo loại tài nguyên và kiểm qua lớp CDN nếu có.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu profile sạch thấy cờ mới, tôi kiểm riêng lượt cache ấm. Ở đây URL giữ nguyên và bản cũ còn fresh nên chưa có request. Tôi cho tài nguyên validate bằng ETag và xử lý riêng bản cũ đã phát hành khi rollout.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Code Splitting</td><td>Technical Skills</td><td>-</td><td>Có trong danh sách kỹ năng.</td><td>Chỉ có trong Technical Skills</td><td>Kiến thức bổ trợ phỏng vấn về chunk theo route, thời điểm tải và xử lý khi deploy.</td></tr><tr><td>Lighthouse</td><td>Technical Skills</td><td>-</td><td>Có trong danh sách kỹ năng.</td><td>Chỉ có trong Technical Skills</td><td>Kiến thức bổ trợ phỏng vấn về so build trước sau và truy chi phí về Network, Coverage, Performance.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">When would you split a feature into a separate chunk?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào bạn tách một tính năng sang chunk riêng?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would split a large feature that users rarely open. I would check the first load and the wait after the first click.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ tách một tính năng lớn ít người mở. Tôi sẽ kiểm tra lần tải trang đầu và thời gian chờ sau lần bấm đầu tiên.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>split /splɪt/ tách, rarely /ˈrɛrli/ hiếm khi</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>That users rarely open</code> bổ nghĩa cho <code>feature</code>.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">Why can a dynamic import still fetch a chunk at startup?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao dynamic import vẫn có thể tải chunk ngay lúc khởi động?</p></div><div class="en-field"><strong>Answer:</strong> <p>The fetch can start as soon as the app calls <code>import()</code>. I would move the call into the action that needs the module.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Fetch có thể bắt đầu ngay khi app gọi <code>import()</code>. Tôi sẽ đưa lời gọi vào thao tác cần module đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>startup /ˈstɑrtˌʌp/ lúc khởi động, fetch /fɛtʃ/ lấy tài nguyên</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>As soon as</code> diễn tả hai việc nối nhau ngay khi sự kiện đầu xảy ra.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">What should a bundler know about CSS imports?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bundler cần biết điều gì về các import CSS?</p></div><div class="en-field"><strong>Answer:</strong> <p>A CSS import can change the page style. The bundler needs to know this before it removes an unused module.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Import CSS có thể thay đổi kiểu của trang. Bundler cần biết điều đó trước khi bỏ module không có export được dùng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>style /staɪl/ kiểu trình bày, unused /ʌnˈjuzd/ không được dùng</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Can + động từ nguyên mẫu</code> nêu một khả năng.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">Why would you preload a font and prefetch a later resource?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao bạn preload font và prefetch tài nguyên dùng sau?</p></div><div class="en-field"><strong>Answer:</strong> <p>The current page needs the font soon. A later page may need the other resource, so I can let the browser fetch it when it has time.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Trang hiện tại cần font sớm. Trang sau có thể cần tài nguyên kia, nên tôi để browser tải nó khi thuận tiện.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>current /ˈkɝənt/ hiện tại, later /ˈleɪtɚ/ sau</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>May need</code> diễn tả nhu cầu có thể xảy ra.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">What does a 304 response let the browser do?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Response 304 cho phép browser làm gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>It lets the browser use the body it already has. The browser still makes a request to check the saved response.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó cho browser dùng body đã giữ. Browser vẫn gửi request để kiểm tra response đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>body /ˈbɑdi/ thân phản hồi, saved /seɪvd/ đã lưu</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Let + tân ngữ + động từ nguyên mẫu</code> diễn tả cho phép.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">Why should a hashed asset keep its old URL after a deployment?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao asset có hash cần giữ URL phiên bản cũ sau khi triển khai?</p></div><div class="en-field"><strong>Answer:</strong> <p>An open tab can still ask for an old chunk. I would keep that file available so the tab can load the feature.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tab đang mở vẫn có thể yêu cầu chunk cũ. Tôi sẽ giữ file sẵn sàng để tab tải được tính năng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>deployment /dɪˈplɔɪmənt/ lần triển khai, available /əˈveɪləbəl/ có sẵn</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>So + mệnh đề</code> diễn tả kết quả mong muốn.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Splitting tạo ranh giới chunk, lazy loading chọn lúc nạp, tree shaking bỏ phần giữ lại là không cần thiết và an toàn để bỏ.</li><li>ESM tĩnh giúp bundler phân tích. Metadata side effect cần phản ánh CSS, polyfill và mã đăng ký chạy ở cấp module.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Preload phục vụ tài nguyên cần sớm của trang hiện tại. Modulepreload chuẩn bị module ESM. Prefetch là gợi ý dự đoán nhu cầu sau.</li><li>Cache xét freshness từ tuổi response và chính sách phù hợp cho private/shared cache. ETag hỗ trợ tái xác thực khi có request điều kiện.</li><li>Đặt content hash vào URL asset để phiên bản mới có cache key mới. Runtime của tab cũ vẫn có thể giữ URL phiên bản cũ.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Kỳ vọng <code>await</code> trong handler quyết định thời điểm import dù Promise đã được tạo ở startup.</li><li>Coi Coverage trong một lượt đo là danh sách mã có thể xóa.</li><li>Dùng TTL dài cho URL có thể bị ghi đè hoặc quên so request mode giữa preload và consumer.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Dùng build stats để tìm chủ sở hữu module. Kiểm waterfall trang đầu và lần mở feature với cache lạnh.</li><li>Kiểm policy qua cả lượt đầu, lượt cache ấm và lượt qua deploy mới. Giữ phép thử tab cũ với chunk chưa nạp.</li><li>Giữ nhu cầu giao diện và tính đúng của response khi tối ưu transferred size, CPU và khả năng tái sử dụng.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Module graph, dynamic import, ESM, sideEffects, content hash, preload, prefetch, ETag, Age, Vary, conditional request.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu kích thước tải đầu giảm còn TBT đứng yên, bạn dùng trace tìm chi phí nào?</li><li>Nếu CDN vẫn trả response cũ dù origin vừa đổi header, cache key và tuổi của bản đang giữ là gì?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 7.3:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="7.3" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 7: Performance Optimization</span>
+              <span data-part-progress-text="7">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="7" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">7.2 — Lighthouse và Core Web Vitals</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/07-performance/04-data-visualization.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">7.4 — Data Visualization: amCharts 5 và ApexCharts</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

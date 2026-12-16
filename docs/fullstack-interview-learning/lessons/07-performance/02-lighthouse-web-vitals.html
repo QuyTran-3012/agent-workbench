@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>7.2 Lighthouse và Core Web Vitals — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="7.2" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson is-current" data-lesson-link="7.2" aria-current="page"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 7: Performance Optimization</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 7.2</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 7.2</span>
+        <span class="badge badge-p1">P1</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">45 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="7.2" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Lighthouse và Core Web Vitals</h1>
+      <div class="lesson-summary"><p>Khi Lighthouse cho điểm cao nhưng người dùng vẫn báo trang chậm, bạn sẽ tin số nào và mở trace ở đâu? Bài này giải thích LCP, INP, CLS và cách đi từ tín hiệu ngoài thực tế tới một nguyên nhân đo được. Các bài tập giữ cố định đầu vào để phân biệt tải tài nguyên, chờ main thread và dịch chuyển nội dung.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Nêu đúng ba Core Web Vitals, cách đọc p75 và ngưỡng tốt của từng chỉ số.</li><li>Phân biệt Lighthouse navigation, trace tương tác và dữ liệu field từ CrUX hoặc RUM.</li><li>Tách được bốn pha LCP ảnh và ba pha của một tương tác chậm.</li><li>Tính thử phần blocking của long task và điểm CLS theo session window.</li><li>Lần từ một metric trên báo cáo tới đoạn code hoặc request cần kiểm chứng.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=lighthouse" class="chip chip-link">Lighthouse</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="chip chip-link">7.1 Browser Rendering Pipeline</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-audit"><td>audit</td><td>/ˈɔdɪt/</td><td>phép kiểm</td><td>Kiểm một điều kiện hoặc vấn đề hiệu năng trong lần chạy</td></tr><tr id="term-field-data"><td>field data</td><td>/fild ˈdeɪtə/</td><td>dữ liệu thực tế</td><td>Số đo từ lượt truy cập trên thiết bị và mạng thật</td></tr><tr id="term-lab-data"><td>lab data</td><td>/læb ˈdeɪtə/</td><td>dữ liệu thử nghiệm</td><td>Số đo dưới điều kiện thử có thể kiểm soát</td></tr><tr id="term-percentile"><td>percentile</td><td>/pɚˈsɛntaɪl/</td><td>phân vị</td><td>Vị trí trong phân bố kết quả, chẳng hạn p75</td></tr><tr id="term-candidate"><td>candidate</td><td>/ˈkændəˌdeɪt/</td><td>phần tử ứng viên</td><td>Nội dung đủ điều kiện có thể trở thành LCP ở thời điểm đó</td></tr><tr id="term-input-delay"><td>input delay</td><td>/ˈɪnˌpʊt dɪˈleɪ/</td><td>độ trễ trước xử lý</td><td>Khoảng từ input tới lúc callback bắt đầu xử lý</td></tr><tr id="term-presentation-delay"><td>presentation delay</td><td>/ˌprɛzənˈteɪʃən dɪˈleɪ/</td><td>độ trễ hiển thị</td><td>Khoảng từ khi xử lý event xong đến cơ hội trình bày frame tương ứng</td></tr><tr id="term-blocking-time"><td>blocking time</td><td>/ˈblɑkɪŋ taɪm/</td><td>thời gian chặn</td><td>Phần thời gian vượt 50 ms của long task trong cửa sổ TBT</td></tr><tr id="term-layout-shift"><td>layout shift</td><td>/ˈleɪˌaʊt ʃɪft/</td><td>dịch chuyển bố cục</td><td>Hộp nhìn thấy đổi vị trí giữa các frame theo quy tắc Layout Instability</td></tr><tr id="term-profiling"><td>profiling</td><td>/ˈproʊˌfaɪlɪŋ/</td><td>đo và phân tích hiệu năng</td><td>Dùng trace xác định pha, thao tác và hàm gây chi phí</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-doc-dung-pham-vi-cua-moi-chi-so">WHAT: Đọc đúng phạm vi của mỗi chỉ số</h3>
+<p>LCP đo thời điểm nội dung lớn nhất đủ điều kiện trong viewport được vẽ, tính từ lúc bắt đầu điều hướng. Ứng viên có thể là khối chữ hoặc ảnh, và có thể đổi khi nội dung lớn hơn xuất hiện. Việc báo ứng viên mới dừng sau tương tác đủ điều kiện như click, nhấn phím hoặc cuộn. INP đánh giá độ trễ của click, tap và thao tác bàn phím trong vòng đời lượt xem trang. CLS lấy tổng điểm của cụm dịch chuyển bất ngờ có điểm cao nhất. INP chính thức thay FID ngày 12/3/2024. FID đo độ trễ trước xử lý của tương tác đủ điều kiện đầu tiên. INP xét thêm thời gian xử lý và chờ frame, trên nhiều tương tác. <a href="https://web.dev/articles/lcp" target="_blank" rel="noopener noreferrer">Largest Contentful Paint</a>, <a href="https://web.dev/articles/inp" target="_blank" rel="noopener noreferrer">Interaction to Next Paint</a>, <a href="https://web.dev/blog/inp-cwv-march-12" target="_blank" rel="noopener noreferrer">Thông báo thay FID</a></p>
+<div class="table-wrap"><table><thead><tr><th>Metric</th><th>Tốt tại p75</th><th>Kém tại p75</th><th>Câu hỏi đầu tiên</th></tr></thead><tbody><tr><td>LCP</td><td>≤ 2,5 giây</td><td>&gt; 4 giây</td><td>Phần tử nào là ứng viên cuối, thời gian mất ở pha nào?</td></tr><tr><td>INP</td><td>≤ 200 ms</td><td>&gt; 500 ms</td><td>Tương tác nào chậm và nằm ở input, xử lý hay trình bày?</td></tr><tr><td>CLS</td><td>≤ 0,1</td><td>&gt; 0,25</td><td>Khối nào đổi vị trí và khối nào gây dịch chuyển?</td></tr></tbody></table></div>
+<p>Đọc p75 theo các lượt xem có số đo hợp lệ, thường tách mobile và desktop. Với INP, trước hết tính INP cho từng lượt có tương tác đủ điều kiện, sau đó mới lấy p75 giữa các lượt. Một lượt không tương tác có thể không có giá trị INP.</p>
+<h3 id="why-diem-lab-va-trai-nghiem-thuc-te-co-the-lech">WHY: Điểm lab và trải nghiệm thực tế có thể lệch</h3>
+<p>Lighthouse navigation audit chạy một kịch bản tải có điều kiện đo cụ thể. Nó cho LCP, CLS quan sát được lúc đo và TBT để chẩn đoán main thread. Lighthouse navigation không đo INP. TBT là chỉ dấu lab để tìm nguy cơ chặn xử lý, không quy đổi ra INP. Trace có thao tác thật trong DevTools có thể đo độ trễ tương tác ở local. Field gồm phân bố thiết bị, mạng, cache và hành vi thật. CrUX lấy dữ liệu Chrome đủ điều kiện, thường báo cửa sổ 28 ngày và có thể thiếu dữ liệu ở URL ít lượt truy cập. RUM do ứng dụng thu có thể gắn metric với route và phiên bản đã triển khai. <a href="https://web.dev/articles/vitals#measure_web_vitals" target="_blank" rel="noopener noreferrer">Web Vitals, các công cụ đo</a>, <a href="https://developer.chrome.com/docs/crux/methodology" target="_blank" rel="noopener noreferrer">CrUX methodology</a></p>
+<h3 id="how-chon-trace-theo-gia-thuyet">HOW: Chọn trace theo giả thuyết</h3>
+<p>Nếu ảnh LCP bắt đầu tải muộn, mở Network và xem initiator, thời điểm request và priority. Nếu ảnh đã tải xong sớm, tìm việc ảnh bị ẩn, độ trễ giải mã hoặc main thread bận trước lúc hiện. Nếu INP chậm, record đúng thao tác và xem track Interactions cùng Main. Nếu CLS cao, mở cụm Layout Shifts, lần vùng bị đẩy rồi tìm phần tử thêm vào hoặc đổi cỡ phía trước nó. Cơ chế layout và paint xem bài 7.1.</p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng Lighthouse để tái hiện và kiểm regression tải trang, giữ điều kiện test giống nhau và chạy lại vài lần.</li><li>Dùng Performance trace để tìm đường gọi và thời điểm công việc chạy. Dùng CrUX hoặc RUM để xác nhận ảnh hưởng tới nhóm người dùng sau triển khai.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Lighthouse score là điểm tổng hợp có trọng số của bài đo. Ngưỡng Core Web Vitals áp dụng cho từng metric. Khi điểm tổng đổi, xem metric thành phần nào thay đổi.</li><li>Một shift xảy ra ngay sau input phù hợp có thể bị loại qua <code>hadRecentInput</code> trong cửa sổ 500 ms. Cuộn và di chuột không cho miễn trừ này, và phản hồi đến muộn vẫn có thể đẩy nội dung vào cụm CLS. <a href="https://wicg.github.io/layout-instability/" target="_blank" rel="noopener noreferrer">Layout Instability API</a></li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Với một ảnh LCP cần tải qua mạng, hãy căn các mốc trên cùng trục thời gian. Phân rã dưới đây là mô hình chẩn đoán của Chrome/web.dev.</p>
+<div class="table-wrap"><table><thead><tr><th>Pha</th><th>Từ đâu đến đâu</th><th>Việc cần kiểm</th></tr></thead><tbody><tr><td>TTFB</td><td>Bắt đầu điều hướng tới byte phản hồi đầu tiên của tài liệu</td><td>Redirect, kết nối, tiến độ xử lý ở server</td></tr><tr><td>Resource load delay</td><td>Từ TTFB tới lúc bắt đầu tải tài nguyên LCP</td><td>Browser đã thấy URL qua HTML chưa, có chờ CSS/JS hay delay do priority không</td></tr><tr><td>Resource load duration</td><td>Từ bắt đầu tới kết thúc tải tài nguyên</td><td>Kích thước biến thể ảnh, đường truyền, cache</td></tr><tr><td>Element render delay</td><td>Từ lúc tài nguyên tải xong tới khi phần tử được render</td><td>Ảnh còn ẩn, CSS, decode, công việc main thread trước paint</td></tr></tbody></table></div>
+<p>Khi ứng viên là khối chữ không có resource LCP riêng, tập trung TTFB và khoảng trước khi khối chữ được render. Khi tài nguyên được preload trước cả khi có byte HTML, các mốc có thể chồng lên nhau. Dùng breakdown của công cụ với cùng một quy ước, tránh tự cộng trùng phần thời gian. <a href="https://web.dev/articles/optimize-lcp" target="_blank" rel="noopener noreferrer">Optimize LCP</a></p>
+<p>Với Event Timing, <code>processingStart - startTime</code> là input delay của entry. <code>processingEnd - processingStart</code> là thời gian xử lý event. Phần còn lại của <code>duration</code> xấp xỉ presentation delay vì duration được lượng tử hóa theo mốc 8 ms. Một thao tác có thể sinh nhiều event cùng <code>interactionId</code>. Giá trị độ trễ của thao tác lấy duration lớn nhất trong nhóm. Với ít hơn 50 tương tác, INP thường lấy tương tác chậm nhất. Với mỗi 50 tương tác, bỏ qua một tương tác chậm nhất khi chọn giá trị đại diện. Đây là bước trong từng lượt xem, trước khi tính phân vị giữa các lượt. <a href="https://web.dev/articles/inp" target="_blank" rel="noopener noreferrer">Interaction to Next Paint</a>, <a href="https://w3c.github.io/event-timing/" target="_blank" rel="noopener noreferrer">Event Timing</a></p>
+<p>CLS tính điểm mỗi shift bằng impact fraction nhân distance fraction. Impact fraction dựa trên diện tích hợp vùng hộp bị tác động trong viewport. Distance fraction dùng quãng dịch chuyển lớn nhất theo trục tương ứng chia cho kích thước lớn hơn của viewport. Gom các shift hợp lệ có khoảng cách liên tiếp dưới 1 giây, trong một cửa sổ kéo dài tối đa 5 giây. Giữ điểm của cửa sổ cao nhất. <a href="https://web.dev/articles/cls" target="_blank" rel="noopener noreferrer">Cumulative Layout Shift</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Các ví dụ số bên dưới đưa sẵn mốc và điểm thành phần để học phép tính. Dữ liệu thật còn phụ thuộc quy tắc chọn LCP, sự kiện đủ điều kiện, visibility, vòng đời trang và hỗ trợ API của browser. Lighthouse dùng trace và chế độ throttling cụ thể. Thư viện <code>web-vitals</code> xử lý nhiều chi tiết vòng đời khi thu RUM từ trình duyệt có API phù hợp. Dữ liệu JavaScript ở top frame cũng có thể thiếu các tín hiệu trong iframe mà browser thấy. <a href="https://developer.chrome.com/docs/lighthouse/performance/lighthouse-total-blocking-time" target="_blank" rel="noopener noreferrer">Chrome, TBT trong Lighthouse</a>, <a href="https://github.com/GoogleChrome/web-vitals" target="_blank" rel="noopener noreferrer">GoogleChrome/web-vitals</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="5"><div class="diagram-head"><figcaption class="diagram-title">Từ p75 xấu tới một thay đổi kiểm được</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 5</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Chọn nhóm truy cập</span></button><p class="flow-step-desc">Chọn route và nhóm thiết bị có field p75 tăng.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Tái hiện đúng luồng</span></button><p class="flow-step-desc">Dùng build production với dữ liệu và bước thao tác tương tự.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Đọc trace</span></button><p class="flow-step-desc">Chọn ứng viên LCP, tương tác chậm hoặc cụm layout shift.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Sửa một nguyên nhân</span></button><p class="flow-step-desc">Đổi đúng một yếu tố rồi ghi lại cùng kịch bản.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Xác minh sau phát hành</span></button><p class="flow-step-desc">So field p75 của cùng nhóm qua cửa sổ đủ dữ liệu.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Chọn nhóm truy cập</div><p class="flow-active-desc" data-flow-active-desc>Chọn route và nhóm thiết bị có field p75 tăng.</p></div></figure>
+<p>Đọc từ trên xuống. Field cho biết chọn luồng nào. Trace dùng để kiểm tra giả thuyết trong điều kiện bạn kiểm soát được. Với biến động lab, giữ cùng chế độ CPU, mạng, viewport, cache và dữ liệu. Trong Main, dùng Bottom-up để tìm hàm chiếm nhiều self time rồi dùng Call tree để xem hàm được gọi từ đường nào. Một flame chart rộng cho biết thời lượng, còn root cause có thể nằm ở lần gọi từ parent.</p>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-phan-ra-mot-lcp-anh-do-fixture-cung-cap">Ví dụ 1: Phân rã một LCP ảnh do fixture cung cấp</h3>
+<p>Tất cả giá trị là mili giây tính từ đầu điều hướng, theo thứ tự và không chồng nhau.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> milestones = {
+  responseStart: <span class="tk-num">450</span>,
+  imageStart: <span class="tk-num">1200</span>,
+  imageEnd: <span class="tk-num">1600</span>,
+  lcp: <span class="tk-num">2800</span>,
+};
+
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;TTFB:&quot;</span>, milestones.responseStart);
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;load delay:&quot;</span>, milestones.imageStart - milestones.responseStart);
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;load duration:&quot;</span>, milestones.imageEnd - milestones.imageStart);
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;render delay:&quot;</span>, milestones.lcp - milestones.imageEnd);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">TTFB: 450
+load delay: 750
+load duration: 400
+render delay: 1200</code></pre></div>
+<p>Tách bốn khoảng liền nhau. Ảnh tải mất 400 ms, còn ảnh đã tải xong mà vẫn chờ 1.200 ms. Trace cần cho biết khoảng chờ đó nằm ở điều kiện hiện ảnh hay công việc dựng frame.</p>
+<p><strong>Lỗi thường gặp</strong> Chỉ giảm dung lượng ảnh. Nếu UI vẫn giữ ảnh ẩn tới một mốc cố định thì phần tiết kiệm có thể chuyển sang render delay.</p>
+<p><strong>Ứng dụng production</strong> Đo lại mốc request và mốc hiện ảnh sau từng thay đổi để thấy pha nào thực sự giảm.</p>
+<h3 id="vi-du-2-tinh-tbt-cho-ba-task-nam-tron-trong-cua-so-do">Ví dụ 2: Tính TBT cho ba task nằm trọn trong cửa sổ đo</h3>
+<p>Giả sử tất cả task được tính đã nằm sau FCP và trước TTI trong lượt Lighthouse.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> tasks = [<span class="tk-num">30</span>, <span class="tk-num">70</span>, <span class="tk-num">120</span>];
+<span class="tk-kw">const</span> blocking = tasks.<span class="tk-fn">map</span>((duration) =&gt; <span class="tk-type">Math</span>.<span class="tk-fn">max</span>(<span class="tk-num">0</span>, duration - <span class="tk-num">50</span>));
+console.<span class="tk-fn">log</span>(blocking.<span class="tk-fn">join</span>(<span class="tk-str">&quot; &quot;</span>));
+console.<span class="tk-fn">log</span>(blocking.<span class="tk-fn">reduce</span>((sum, part) =&gt; sum + part, <span class="tk-num">0</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">0 20 70
+90</code></pre></div>
+<p>Task 30 ms không đóng góp. Hai task còn lại đóng góp phần vượt mốc 50 ms, tổng 90 ms. Ví dụ bỏ qua xử lý task giao cắt biên cửa sổ đo.</p>
+<p><strong>Lỗi thường gặp</strong> Cộng toàn bộ 190 ms của hai long task. TBT cộng phần vượt 50 ms được tính trong cửa sổ.</p>
+<p><strong>Ứng dụng production</strong> Nếu navigation có TBT cao, chọn task dài rồi xem nó bắt đầu từ parse script, đánh giá module hay công việc khởi tạo app.</p>
+<h3 id="vi-du-3-xem-cac-event-co-cung-interactionid">Ví dụ 3: Xem các event có cùng interactionId</h3>
+<p>Mở HTML trong Chrome, bấm nút thật một lần và xem console. Vòng chờ chỉ dùng để tạo handler nặng có chủ đích.</p>
+<div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;button</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;apply&quot;</span>&gt;Áp dụng<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;script</span>&gt;
+  document.querySelector(<span class="tk-str">&quot;#apply&quot;</span>).<span class="tk-prop">onclick</span> = (event) =&gt; {
+    const <span class="tk-prop">until</span> = performance.now() + 90;
+    while (performance.now() &lt; until) {}
+    <span class="tk-prop">event.currentTarget.textContent</span> = <span class="tk-str">&quot;Đã áp dụng&quot;</span>;
+  };
+  new PerformanceObserver((list) =&gt; {
+    for (const entry of list.getEntries()) {
+      if (!entry.interactionId) continue;
+      console.log(entry.interactionId, entry.name, entry.duration);
+    }
+  }).observe({ type: <span class="tk-str">&quot;event&quot;</span>, durationThreshold: 16, buffered: true });
+<span class="tk-tag">&lt;/script</span>&gt;</code></pre></div>
+<p>Console sẽ có entry <code>click</code> với một ID và duration phụ thuộc lần chạy. Nếu có thêm entry của cùng thao tác, xem ID chung và lấy duration lớn nhất khi phân tích nhóm. Ngưỡng observer lọc entry ngắn. Ví dụ là probe cục bộ, dùng <code>web-vitals</code> khi muốn thu INP theo vòng đời.</p>
+<p><strong>Lỗi thường gặp</strong> Gọi <code>button.click()</code> để giả lập tương tác thực rồi đợi Event Timing giống hệt thao tác chuột từ người dùng.</p>
+<p><strong>Ứng dụng production</strong> Dùng ID và thời điểm để nối các event trong một trace khi một click có nhiều callback.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Công cụ</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Lighthouse navigation</td><td>Lặp lại được phép tải và cho audit gợi ý nguyên nhân</td><td>Chỉ quan sát kịch bản đo. TBT có thể thấp dù một tương tác muộn rất chậm</td><td>So build mới với build cũ khi khởi động</td></tr><tr><td>DevTools Performance</td><td>Xem network, main thread, tương tác và layout shift trên cùng timeline</td><td>Ghi một số lượt cục bộ, kết quả tùy môi trường và cách thao tác</td><td>Xác định handler hoặc request cần sửa</td></tr><tr><td>CrUX</td><td>Cho p75 trên dữ liệu người dùng đủ điều kiện</td><td>Cửa sổ gộp dài, có thể chỉ có số của origin hoặc thiếu dữ liệu</td><td>Theo dõi tình trạng ngoài thực tế và tách mobile/desktop</td></tr><tr><td>RUM ứng dụng</td><td>Gắn dữ liệu với route, phiên bản hoặc nhóm thao tác</td><td>Cần lấy mẫu, kiểm coverage và giới hạn dữ liệu thu</td><td>Tìm luồng gây INP cao trong một ứng dụng nhiều màn hình</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Core Web Vitals là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">lighthouse</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Đó là ba chỉ số về tải nội dung, phản hồi tương tác và ổn định bố cục. Mốc tốt tại p75 là LCP tối đa 2,5 giây, INP tối đa 200 mili giây và CLS tối đa 0,1.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Tôi đọc phân vị theo nhóm thiết bị và tìm route có vấn đề. Một trung bình chung của mọi lượt có thể che nhóm mobile chậm. <strong>Bẫy follow-up.</strong> INP của một lượt có nhiều thao tác đã qua bước chọn tương tác đại diện, khác với p75 của các lượt.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">LCP là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">lighthouse</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>LCP cho biết nội dung lớn nhất đủ điều kiện trong viewport xuất hiện khi nào, tính từ đầu điều hướng. Tôi sẽ mở trace xem phần tử nào được chọn cuối cùng trước khi tìm cách sửa.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Trình duyệt có thể ghi nhiều ứng viên khi nội dung lớn dần xuất hiện. Đổi kích thước nội dung hoặc kích thước viewport có thể chuyển ứng viên sang phần tử khác. <strong>Bẫy follow-up.</strong> FCP chỉ cần nội dung đầu tiên đủ điều kiện, nên dòng chữ nhỏ có thể hiện rất sớm trong khi ảnh chính làm LCP vẫn trễ.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">INP là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">lighthouse</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>INP đo phản hồi của click, chạm và thao tác phím, từ input đến cơ hội hiện frame tiếp theo. Nó xem các tương tác trong suốt lượt sử dụng và thay FID từ tháng 3 năm 2024.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Một số event của cùng cử chỉ có chung interaction ID. Độ trễ thao tác lấy entry dài nhất. Với lượt dài, quy tắc bỏ một giá trị cao nhất cho mỗi 50 thao tác giảm ảnh hưởng của một lần giật cá biệt. <strong>Bẫy follow-up.</strong> INP có thể kết thúc khi spinner hiện, dù tác vụ mạng còn chạy.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">CLS là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">lighthouse</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>CLS đo mức dịch chuyển bất ngờ của nội dung đang nhìn thấy. Nó lấy tổng của cụm dịch chuyển có điểm cao nhất. Nếu CLS cao, tôi sẽ tìm các vùng chưa chừa chỗ cho nội dung đến sau.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Mỗi shift xét phần viewport bị ảnh hưởng và quãng dịch chuyển. Dịch chuyển sau tải đầu vẫn có thể đóng góp khi nằm trong vòng đời đo. <strong>Bẫy follow-up.</strong> Dòng dịch chuyển được highlight có thể là nạn nhân. Banner vừa chèn ở phía trên mới là thứ cần sửa.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Lighthouse có đo được INP không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">lighthouse</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Lighthouse navigation không đo INP. Nó cho TBT để tìm chỗ main thread bị chặn trong lúc tải. Muốn điều tra INP, tôi sẽ lấy tín hiệu field rồi ghi trace với đúng click hoặc thao tác bàn phím.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Hai bản có cùng TBT vẫn có thể xử lý khác nhau khi người dùng mở dialog sau tải. TBT cộng phần vượt 50 ms của task trong cửa sổ đo, không cần input. <strong>Bẫy follow-up.</strong> DevTools đo độ trễ của tương tác local trong trace. Một vài lần đo local chưa đại diện cho phân bố p75 của field.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Ảnh LCP đã tải xong mà trang vẫn chưa hiện, bạn xem gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">lighthouse</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ xem khoảng từ cuối request đến mốc LCP. Nếu app còn giữ ảnh ẩn hoặc main thread đang bận, tôi mở trace Main và đối chiếu với lúc ảnh bắt đầu hiện.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>So Network với screenshots và điểm cập nhật DOM trong trace. Thử bỏ riêng điều kiện hiển thị để kiểm giả thuyết. <strong>Bẫy follow-up.</strong> Giảm bytes ảnh vẫn có thể hữu ích cho mạng, nhưng nếu phần tử chỉ được hiện sau một tín hiệu cố định, LCP có thể đứng yên.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Click bắt đầu muộn nhưng handler chạy nhanh, bottleneck ở đâu?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">lighthouse</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ kiểm input delay. Click có thể đến đúng lúc main thread đang chạy một task khác, nên handler phải chờ. Tôi sẽ lần ngược trace trước điểm handler bắt đầu.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>So <code>startTime</code> với <code>processingStart</code> trên entry và xem task chặn ngay trước đó. Thử giảm hoặc chia task chặn rồi record lại. <strong>Bẫy follow-up.</strong> Nếu handler bắt đầu sớm nhưng paint muộn, cần tìm phần xử lý và presentation delay, ví dụ layout lớn sau callback.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Vì sao CLS field tăng khi Lighthouse vẫn cho 0?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">lighthouse</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ tìm luồng xảy ra sau thời điểm Lighthouse kết thúc, ví dụ người dùng cuộn tới widget tải muộn. Nếu field chỉ có số ở origin, tôi kiểm lại route trước khi kết luận trang này gây tăng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Lab có thể thiếu banner theo tài khoản, mạng chậm hoặc nội dung được chèn muộn. Record thao tác và chờ đúng thời điểm trong tab Performance. <strong>Bẫy follow-up.</strong> Việc nạp widget do cuộn vẫn có thể tính CLS vì cuộn không kích hoạt loại trừ recent input như click đủ điều kiện.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Hai lượt chạy Lighthouse lệch điểm, bạn so thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">lighthouse</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi giữ cùng build và dữ liệu, cùng Chrome, cấu hình throttling và trạng thái cache. Sau đó chạy vài lần, so metric thành phần và mở một trace xấu để tìm lý do.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Loại bớt nhiễu từ extension, tab nền và server đang warm up. Nếu thay build, giữ nguyên kịch bản và ghi một kết quả đại diện như median của các lượt lab. <strong>Bẫy follow-up.</strong> Median của các lượt lab phục vụ việc so build, còn ngưỡng tốt CWV dùng p75 của field theo thiết bị.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Làm spinner hiện nhanh hơn có thể cải thiện INP mà tác vụ vẫn lâu không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">lighthouse</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Có. Nếu browser trình bày được spinner sớm, lần bấm có phản hồi nhìn thấy sớm hơn. Tôi vẫn đo riêng thời gian xong việc để biết người dùng phải chờ kết quả bao lâu.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Đặt text hoặc spinner rồi chạy ngay một việc đồng bộ dài trong cùng task có thể làm cả hai cập nhật chỉ hiện chung ở frame sau. Tách công việc hoặc đưa tính toán phù hợp sang worker giúp main thread có cơ hội trình bày. <strong>Bẫy follow-up.</strong> Đưa công việc vào microtask cũng có thể giữ main thread bận trước lượt render.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Tiêu đề chính bị giữ ẩn tới khi phần bổ trợ sẵn sàng</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">performance</span>
+              
+              <span class="chip chip-sm">lighthouse</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Trang kết quả cần hiện tiêu đề ngay. Một lớp khởi tạo dùng cùng mốc sẵn sàng cho cả tiêu đề tĩnh và thông báo bổ trợ.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Trang hiện dòng trạng thái nhỏ trước. Heading lớn xuất hiện sau khoảng 1,5 giây và trở thành ứng viên LCP trên fixture nếu không có input sớm.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Heading có thuộc tính <code>hidden</code>, nên nó chưa thể được render dù HTML đã đến. Timer mô phỏng phần bổ trợ sẵn sàng và chỉ khi đó mới bỏ ẩn heading.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Mở mỗi HTML trong tab Chrome đang hiển thị. Ghi trace Performance khi reload, chờ qua mốc thông báo sẵn sàng và không tương tác. So mốc heading hiện trên screenshots với marker LCP.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Xem phần tử LCP, xác nhận tiêu đề có trong response ban đầu và tìm thao tác đổi <code>hidden</code>. So thời gian hiện tiêu đề với mark <code>extras-ready</code>.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Chrome DevTools Performance, screenshots, Elements và Lighthouse navigation để kiểm lại lúc tải.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Bỏ riêng trạng thái ẩn ban đầu khỏi nội dung tĩnh. Giữ thời điểm báo phần bổ trợ sẵn sàng.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;h1</span> hidden <span class="tk-prop">id</span>=<span class="tk-str">&quot;title&quot;</span> <span class="tk-prop">style</span>=<span class="tk-str">&quot;font-size:56px&quot;</span>&gt;Bảng kết quả hôm nay<span class="tk-tag">&lt;/h1</span>&gt;
+<span class="tk-tag">&lt;small</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;status&quot;</span>&gt;Đang tải dữ liệu bổ trợ<span class="tk-tag">&lt;/small</span>&gt;
+<span class="tk-tag">&lt;script</span>&gt;
+  setTimeout(() =&gt; {
+    document.querySelector(<span class="tk-str">&quot;#title&quot;</span>).<span class="tk-prop">hidden</span> = false;
+    document.querySelector(<span class="tk-str">&quot;#status&quot;</span>).<span class="tk-prop">textContent</span> = <span class="tk-str">&quot;Dữ liệu bổ trợ đã sẵn sàng&quot;</span>;
+    performance.mark(<span class="tk-str">&quot;extras-ready&quot;</span>);
+  }, 1500);
+<span class="tk-tag">&lt;/script</span>&gt;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;h1</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;title&quot;</span> <span class="tk-prop">style</span>=<span class="tk-str">&quot;font-size:56px&quot;</span>&gt;Bảng kết quả hôm nay<span class="tk-tag">&lt;/h1</span>&gt;
+<span class="tk-tag">&lt;small</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;status&quot;</span>&gt;Đang tải dữ liệu bổ trợ<span class="tk-tag">&lt;/small</span>&gt;
+<span class="tk-tag">&lt;script</span>&gt;
+  setTimeout(() =&gt; {
+    document.querySelector(<span class="tk-str">&quot;#title&quot;</span>).<span class="tk-prop">hidden</span> = false;
+    document.querySelector(<span class="tk-str">&quot;#status&quot;</span>).<span class="tk-prop">textContent</span> = <span class="tk-str">&quot;Dữ liệu bổ trợ đã sẵn sàng&quot;</span>;
+    performance.mark(<span class="tk-str">&quot;extras-ready&quot;</span>);
+  }, 1500);
+<span class="tk-tag">&lt;/script</span>&gt;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Có thể hiện tiêu đề tĩnh sớm. Nếu tiêu đề phụ thuộc dữ liệu đến sau, cần chỗ giữ bố cục ổn định và trạng thái tải đúng với dữ liệu thật.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Thử điều kiện dữ liệu đến chậm và kiểm nội dung tĩnh hiện từ frame đầu có thể.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu heading đã có trong HTML nhưng LCP vẫn trễ, tôi sẽ xem lúc nào nó hết bị ẩn. Ở đây nó chờ một tác vụ không liên quan. Tôi cho heading hiện trước và đo lại mốc xuất hiện, giữ nguyên luồng tải bổ trợ.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Tác vụ tính báo cáo giữ main thread sau lần bấm</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">performance</span>
+              
+              <span class="chip chip-sm">lighthouse</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Người dùng bấm tính báo cáo, trang đổi trạng thái ngay rồi chạy một phép tính CPU thuần.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Nhãn «Đang tính» chỉ xuất hiện rất ngắn hoặc không thấy được. Trace cho thấy click mất nhiều thời gian trong script.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Đoạn tính chạy đồng bộ trên main thread ngay sau lần ghi trạng thái. Browser không có cơ hội trình bày frame trong lúc task đó đang chạy.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Lưu hai file JS dùng chung như ở phần Solution. Phục vụ cả thư mục thử bằng <code>python -m http.server 8000</code> rồi mở từng HTML qua localhost. Bấm một lần, record Performance trên cùng mức CPU throttle. So phần xử lý trên Main và xác nhận kết quả cuối giống nhau.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Mở call stack của click và tìm <code>calculate</code>. Sau sửa kiểm công việc chuyển sang worker track và UI có cơ hội hiện trạng thái chờ.</p></div>
+<div class="case-field"><h4>Tools</h4><p>DevTools Performance, Interactions và Main. Với bản worker, mở thêm worker track.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đặt phép tính dùng chung trong <code>report-math.js</code>. Bản trước gọi trực tiếp và bản sau chạy cùng hàm trong dedicated worker.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">export</span> <span class="tk-kw">function</span> <span class="tk-fn">calculate</span>() {
+  <span class="tk-kw">let</span> result = <span class="tk-num">0</span>;
+  <span class="tk-kw">for</span> (<span class="tk-kw">let</span> i = <span class="tk-num">0</span>; i &lt; <span class="tk-num">60000000</span>; i++) result += <span class="tk-type">Math</span>.<span class="tk-fn">sqrt</span>(i);
+  <span class="tk-kw">return</span> <span class="tk-type">Math</span>.<span class="tk-fn">round</span>(result);
+}</code></pre></div>
+<p>Đặt phần chuyển tiếp thông điệp của worker trong <code>report-worker.js</code>.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { calculate } <span class="tk-kw">from</span> <span class="tk-str">&quot;./report-math.js&quot;</span>;
+
+self.onmessage = () =&gt; self.<span class="tk-fn">postMessage</span>(<span class="tk-fn">calculate</span>());</code></pre></div></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;button</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;run&quot;</span>&gt;Tính báo cáo<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;output</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;status&quot;</span>&gt;<span class="tk-tag">&lt;/output</span>&gt;
+<span class="tk-tag">&lt;script</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;module&quot;</span>&gt;
+  import { calculate } from <span class="tk-str">&quot;./report-math.js&quot;</span>;
+
+  const <span class="tk-prop">button</span> = document.querySelector(<span class="tk-str">&quot;#run&quot;</span>);
+  const <span class="tk-prop">result</span> = document.querySelector(<span class="tk-str">&quot;#status&quot;</span>);
+  function showResult(value) {
+    <span class="tk-prop">result.textContent</span> = value;
+    <span class="tk-prop">button.disabled</span> = false;
+  }
+  <span class="tk-prop">button.onclick</span> = () =&gt; {
+    <span class="tk-prop">button.disabled</span> = true;
+    <span class="tk-prop">result.textContent</span> = <span class="tk-str">&quot;Đang tính…&quot;</span>;
+    showResult(calculate());
+  };
+<span class="tk-tag">&lt;/script</span>&gt;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;button</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;run&quot;</span>&gt;Tính báo cáo<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;output</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;status&quot;</span>&gt;<span class="tk-tag">&lt;/output</span>&gt;
+<span class="tk-tag">&lt;script</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;module&quot;</span>&gt;
+  const <span class="tk-prop">button</span> = document.querySelector(<span class="tk-str">&quot;#run&quot;</span>);
+  const <span class="tk-prop">result</span> = document.querySelector(<span class="tk-str">&quot;#status&quot;</span>);
+  function showResult(value) {
+    <span class="tk-prop">result.textContent</span> = value;
+    <span class="tk-prop">button.disabled</span> = false;
+  }
+  const <span class="tk-prop">worker</span> = new Worker(<span class="tk-str">&quot;./report-worker.js&quot;</span>, { type: <span class="tk-str">&quot;module&quot;</span> });
+  <span class="tk-prop">worker.onmessage</span> = (event) =&gt; showResult(event.data);
+  <span class="tk-prop">worker.onerror</span> = () =&gt; showResult(<span class="tk-str">&quot;Không tính được báo cáo&quot;</span>);
+  <span class="tk-prop">button.onclick</span> = () =&gt; {
+    <span class="tk-prop">button.disabled</span> = true;
+    <span class="tk-prop">result.textContent</span> = <span class="tk-str">&quot;Đang tính…&quot;</span>;
+    worker.postMessage(null);
+  };
+<span class="tk-tag">&lt;/script</span>&gt;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Worker thêm chi phí khởi tạo và truyền dữ liệu. Với đầu vào lớn, cần đo structured clone hoặc dùng buffer chuyển quyền sở hữu nếu phù hợp. Worker có thể giúp phản hồi sớm dù tổng thời gian hoàn tất không giảm.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Đo cả thời gian phản hồi nút lẫn thời gian ra số liệu. Khi ghép vào view có vòng đời riêng, xử lý lỗi và dừng worker khi view bị gỡ.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem click đang chờ trước handler hay bị kẹt bên trong. Ở đây phép tính nằm trong handler và giữ main thread. Tôi chuyển đúng phép tính sang worker, rồi so tương tác và kết quả cuối trên cùng đầu vào.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Widget tải muộn đẩy nút tiếp tục xuống dưới</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">rendering</span>
+              
+              <span class="chip chip-sm">lighthouse</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Trang đăng ký có widget phụ nằm phía trên nút tiếp tục. Widget chỉ có nội dung sau khi nhận dữ liệu.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Đang nhìn nút thì nút tụt xuống 96 px. Trace có Layout Shift sau lần render đầu.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Slot widget ban đầu cao 0. Khi thêm nội dung cao 96 px vào normal flow, nút phía sau đổi vị trí giữa hai frame.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Mở từng block trên viewport đủ thấy cả nút và widget, không click trước khi widget hiện. Record reload khoảng hai giây. So vị trí nút và track Layout Shifts.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Chọn shift và xem phần tử bị tác động. Kiểm chiều cao slot trước và sau khi timer chạy để tìm nguyên nhân ở phía trên nút.</p></div>
+<div class="case-field"><h4>Tools</h4><p>DevTools Performance, Layout Shifts và Elements.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dành trước chiều cao theo hợp đồng kích thước widget của fixture. Widget vẫn dùng cùng thời điểm và nội dung.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;div</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;slot&quot;</span>&gt;<span class="tk-tag">&lt;/div</span>&gt;
+<span class="tk-tag">&lt;button</span>&gt;Tiếp tục<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;script</span>&gt;
+  setTimeout(() =&gt; {
+    document.querySelector(<span class="tk-str">&quot;#slot&quot;</span>).<span class="tk-prop">innerHTML</span> =
+      <span class="tk-str">&#39;&lt;div style=&quot;height:96px;background:#eef&quot;&gt;Giờ hỗ trợ&lt;/div&gt;&#39;</span>;
+  }, 1200);
+<span class="tk-tag">&lt;/script</span>&gt;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;div</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;slot&quot;</span> <span class="tk-prop">style</span>=<span class="tk-str">&quot;min-height:96px&quot;</span>&gt;<span class="tk-tag">&lt;/div</span>&gt;
+<span class="tk-tag">&lt;button</span>&gt;Tiếp tục<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;script</span>&gt;
+  setTimeout(() =&gt; {
+    document.querySelector(<span class="tk-str">&quot;#slot&quot;</span>).<span class="tk-prop">innerHTML</span> =
+      <span class="tk-str">&#39;&lt;div style=&quot;height:96px;background:#eef&quot;&gt;Giờ hỗ trợ&lt;/div&gt;&#39;</span>;
+  }, 1200);
+<span class="tk-tag">&lt;/script</span>&gt;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Giữ slot khiến trang có khoảng chờ trước khi nội dung đến. Nếu chiều cao tùy breakpoint, tính trước kích thước theo từng breakpoint. Việc thu gọn slot muộn khi request lỗi cũng có thể gây shift.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Thử cả request chậm và lỗi. Xem tọa độ nút trước và sau khi widget kết thúc trong mỗi viewport hỗ trợ.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi xem phần tử bị đẩy rồi tìm thứ vừa chiếm thêm chỗ trước nó. Slot này biết trước chiều cao widget, nên tôi dành sẵn chỗ và xác nhận nút giữ nguyên vị trí cả khi dữ liệu đến chậm.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Báo cáo CLS cộng nhầm các cụm dịch chuyển cách xa nhau</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">performance</span>
+              
+              <span class="chip chip-sm">lighthouse</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một màn hình nội bộ tự tổng hợp các entry layout shift đã lọc recent input. Dữ liệu tái hiện gồm bốn entry theo thứ tự thời gian.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Báo cáo ghi <code>0.18</code> dù cụm xấu nhất chỉ có điểm <code>0.11</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Bộ tổng hợp cộng mọi shift trong vòng đời. Khoảng cách từ mốc 900 ms đến 2500 ms vượt điều kiện của một session window.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai block trên Node. Cụm đầu có điểm <code>0.03 + 0.04</code>, cụm sau có điểm <code>0.06 + 0.05</code>. So tổng cả lượt với điểm lấy theo cụm.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>In start và last timestamp của mỗi cụm. Kiểm hai biên 1 giây giữa các entry và 5 giây từ entry đầu của cụm.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js và trace Layout Shifts để đối chiếu timestamp của fixture khi chuyển sang trình duyệt.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Reset cửa sổ khi một trong hai giới hạn bị vượt theo điều kiện của phép đo. Giữ điểm cực đại để trả về.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> shifts = [[<span class="tk-num">300</span>, <span class="tk-num">0.03</span>], [<span class="tk-num">900</span>, <span class="tk-num">0.04</span>], [<span class="tk-num">2500</span>, <span class="tk-num">0.06</span>], [<span class="tk-num">2800</span>, <span class="tk-num">0.05</span>]];
+
+<span class="tk-kw">function</span> <span class="tk-fn">score</span>(shifts) {
+  <span class="tk-kw">return</span> shifts.<span class="tk-fn">reduce</span>((sum, [, value]) =&gt; sum + value, <span class="tk-num">0</span>);
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">score</span>(shifts).<span class="tk-fn">toFixed</span>(<span class="tk-num">2</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">0.18</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> shifts = [[<span class="tk-num">300</span>, <span class="tk-num">0.03</span>], [<span class="tk-num">900</span>, <span class="tk-num">0.04</span>], [<span class="tk-num">2500</span>, <span class="tk-num">0.06</span>], [<span class="tk-num">2800</span>, <span class="tk-num">0.05</span>]];
+
+<span class="tk-kw">function</span> <span class="tk-fn">score</span>(shifts) {
+  <span class="tk-kw">let</span> start = -<span class="tk-type">Infinity</span>;
+  <span class="tk-kw">let</span> last = -<span class="tk-type">Infinity</span>;
+  <span class="tk-kw">let</span> sum = <span class="tk-num">0</span>;
+  <span class="tk-kw">let</span> largest = <span class="tk-num">0</span>;
+  <span class="tk-kw">for</span> (<span class="tk-kw">const</span> [time, value] <span class="tk-kw">of</span> shifts) {
+    <span class="tk-kw">if</span> (time - last &gt;= <span class="tk-num">1000</span> || time - start &gt;= <span class="tk-num">5000</span>) {
+      start = time;
+      sum = <span class="tk-num">0</span>;
+    }
+    last = time;
+    sum += value;
+    largest = <span class="tk-type">Math</span>.<span class="tk-fn">max</span>(largest, sum);
+  }
+  <span class="tk-kw">return</span> largest;
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">score</span>(shifts).<span class="tk-fn">toFixed</span>(<span class="tk-num">2</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">0.11</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Tổng tích lũy vẫn có thể được giữ như chỉ số nội bộ riêng nếu muốn theo dõi nhiều lần giật rải rác. Để báo CLS, dùng phép đo chuẩn và xử lý đầy đủ vòng đời, chẳng hạn qua <code>web-vitals</code>.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm một cụm, hai cụm cách xa, các entry sát biên và trường hợp có recent input ở bước lọc.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm cách báo cáo gom các entry. Hai cụm này cách nhau quá một giây nên CLS lấy cụm xấu hơn. Tôi so mốc trong trace với phép tính và dùng bộ thu chuẩn khi triển khai.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Lighthouse</td><td>Technical Skills</td><td>-</td><td>CV liệt kê Lighthouse trong Technical Skills.</td><td>Chỉ có trong Technical Skills</td><td>Kiến thức bổ trợ phỏng vấn về tái hiện một lần tải, đọc trace và xác nhận tác động bằng field data.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">What is a good LCP at the 75th percentile?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>LCP tốt ở phân vị 75 là bao nhiêu?</p></div><div class="en-field"><strong>Answer:</strong> <p>A good LCP is 2.5 seconds or less at the 75th percentile. I would look at mobile and desktop results separately.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>LCP tốt là 2,5 giây trở xuống tại p75. Tôi sẽ xem riêng kết quả mobile và desktop.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>percentile /pɚˈsɛntaɪl/ phân vị, separately /ˈsɛpərətli/ riêng rẽ</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Or less</code> theo sau một số để diễn tả giới hạn tối đa.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">Where would you look for slow interactions after page load?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ tìm tương tác chậm sau khi tải trang ở đâu?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would check field data to find the slow flow. Then I would repeat the action in a DevTools trace.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ xem dữ liệu thực tế để tìm luồng chậm. Sau đó tôi tái hiện thao tác trong trace DevTools.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>flow /floʊ/ luồng thao tác, repeat /rɪˈpit/ lặp lại</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>To find</code> nêu mục đích của việc xem dữ liệu.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">Why can a fast handler still have a slow interaction?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao handler chạy nhanh mà tương tác vẫn chậm?</p></div><div class="en-field"><strong>Answer:</strong> <p>The input can wait behind another task. The browser may also need time to show the next frame.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Input có thể phải chờ một task khác. Trình duyệt cũng có thể cần thêm thời gian để hiện frame tiếp theo.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>handler /ˈhændlər/ hàm xử lý, wait /weɪt/ chờ</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>May</code> diễn tả khả năng có thể xảy ra.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">How do you keep a late widget from moving a button?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Làm sao để widget đến muộn không đẩy một nút lệch vị trí?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would reserve space for the widget. When the content arrives, it fills the space and the button stays in place.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ chừa chỗ cho widget. Khi nội dung đến, nó lấp chỗ đó và nút giữ nguyên vị trí.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>reserve /rɪˈzɝv/ chừa, arrive /əˈraɪv/ đến</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>When + hiện tại đơn</code> mô tả lúc bước kế tiếp diễn ra.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">What does Total Blocking Time add up?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Total Blocking Time cộng những phần nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>It adds the part of each long task above 50 milliseconds in the test window. These tasks can keep the main thread busy.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó cộng phần vượt 50 mili giây của từng long task trong cửa sổ đo. Những task này có thể giữ main thread bận.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>above /əˈbʌv/ vượt, window /ˈwɪndoʊ/ cửa sổ đo</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Each</code> đi với danh từ số ít như <code>each long task</code>.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">Can an image finish downloading before it becomes the LCP element?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Ảnh có thể tải xong trước khi trở thành phần tử LCP không?</p></div><div class="en-field"><strong>Answer:</strong> <p>Yes. The image can wait for CSS or JavaScript before the browser shows it. I would compare the end of the request with the LCP time.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Có. Ảnh có thể chờ CSS hoặc JavaScript trước khi trình duyệt hiện nó. Tôi sẽ so thời điểm request kết thúc với mốc LCP.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>finish /ˈfɪnɪʃ/ hoàn tất, request /rɪˈkwɛst/ yêu cầu</p></div><div class="en-field"><strong>Grammar:</strong> <p>Sau <code>before</code> có thể dùng một mệnh đề như <code>before the browser shows it</code>.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Mốc tốt tại p75 là LCP ≤ 2,5 giây, INP ≤ 200 ms và CLS ≤ 0,1. Tách nhóm mobile và desktop.</li><li>INP thay FID từ tháng 3/2024. Lighthouse navigation dùng TBT để chẩn đoán main thread lúc tải.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>LCP ảnh gồm TTFB, resource load delay, resource load duration và element render delay trong breakdown thông thường.</li><li>Tách input delay, processing và presentation delay. Nhóm event có cùng interaction ID khi phân tích một thao tác.</li><li>CLS giữ tổng lớn nhất trong một cụm. Các điểm liền nhau cách dưới 1 giây và cửa sổ có giới hạn 5 giây.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Đọc một lần đo Lighthouse rồi suy ra p75 trên người dùng thật.</li><li>Tìm cách giảm handler khi phần chậm nằm ở task trước handler hoặc lượt trình bày frame.</li><li>Sửa phần tử bị đẩy trong trace CLS khi nguyên nhân là khối mới chèn ở phía trước.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Giữ kịch bản lab, nguồn dữ liệu và trạng thái cache ổn định khi so hai build.</li><li>Lần mốc theo trace để chọn thay đổi. Sau triển khai, đọc lại field theo cùng nhóm và khoảng thời gian có đủ mẫu.</li><li>Với hành động dài, xác nhận cả phản hồi nhìn thấy lẫn lúc kết quả hoàn tất.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Lab, field, p75, LCP candidate, TTFB, TBT, interaction ID, input delay, presentation delay, session window.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu ảnh tải nhanh hơn mà LCP đứng yên, bốn pha thay đổi ra sao khi app vẫn chờ mới cho hiện?</li><li>Nếu RUM có ít lượt đo INP hơn LCP, kiểm điều kiện tương tác và coverage thế nào trước khi so p75?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 7.2:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="7.2" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 7: Performance Optimization</span>
+              <span data-part-progress-text="7">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="7" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/07-performance/01-browser-rendering.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">7.1 — Browser Rendering Pipeline</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">7.3 — Code Splitting, Tree Shaking và Caching</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

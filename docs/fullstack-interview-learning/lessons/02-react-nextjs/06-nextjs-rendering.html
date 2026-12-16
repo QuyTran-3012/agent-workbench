@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2.6 Next.js Rendering: CSR, SSR, SSG, ISR, RSC — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="2.6" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson is-current" data-lesson-link="2.6" aria-current="page"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (11)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (7)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 2: React &amp; Next.js</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 2.6</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 2.6</span>
+        <span class="badge badge-p0">P0</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">50 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="2.6" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Next.js Rendering: CSR, SSR, SSG, ISR, RSC</h1>
+      <div class="lesson-summary"><p>Khi mở một URL Next.js, nội dung đã có từ lúc build, phải dựng theo request, hay chỉ xuất hiện sau khi JavaScript chạy? Bài này dùng App Router để phân biệt CSR, SSR, SSG, ISR và vai trò của React Server Components. CV có minh chứng dùng Next.js ở Smart Hub. Các quyết định rendering dưới đây là kiến thức phỏng vấn và có ví dụ riêng để kiểm chứng.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Xác định được môi trường và thời điểm tạo nội dung chính của một route từ code và dấu vết Network.</li><li>Chọn được CSR, SSR, SSG hoặc ISR theo độ mới, điều kiện truy cập và chi phí dựng trang.</li><li>Mô tả được vai trò riêng của HTML, RSC Payload và JavaScript ở lần tải đầu.</li><li>Dự đoán được các lượt đọc trên một timeline ISR có lần tạo lại thất bại.</li><li>Dời được một phép đọc chậm vào đúng phía của ranh giới Suspense để gửi shell sớm.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=nextjs" class="chip chip-link">Next.js</a><a href="../../cv-skill-mapping.html?skill=rsc" class="chip chip-link">React Server Components</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="chip chip-link">2.1 React Internals: Fiber, Reconciliation, Commit</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-client-side-rendering"><td>client-side rendering</td><td>/ˈklaɪənt ˌsaɪd ˈrɛndərɪŋ/</td><td>dựng phía trình duyệt</td><td>JavaScript trên browser tạo phần giao diện đang xét</td></tr><tr id="term-server-side-rendering"><td>server-side rendering</td><td>/ˈsɝvɚ ˌsaɪd ˈrɛndərɪŋ/</td><td>dựng phía server</td><td>Trong bài này là dựng HTML theo request cho lần tải tài liệu</td></tr><tr id="term-static-generation"><td>static generation</td><td>/ˈstætɪk ˌdʒɛnəˈreɪʃən/</td><td>tạo trang tĩnh</td><td>Chuẩn bị kết quả render để dùng lại cho nhiều lượt đọc</td></tr><tr id="term-incremental-regeneration"><td>incremental regeneration</td><td>/ˌɪnkrəˈmɛntəl riˌdʒɛnəˈreɪʃən/</td><td>tạo lại từng phần</td><td>Tạo lại kết quả tĩnh theo route sau build</td></tr><tr id="term-prerender"><td>prerender</td><td>/priˈrɛndɚ/</td><td>dựng trước</td><td>Tạo kết quả trước lượt truy cập đang xét</td></tr><tr id="term-payload"><td>payload</td><td>/ˈpeɪˌloʊd/</td><td>tải dữ liệu</td><td>RSC Payload mang kết quả server render, tham chiếu module và props</td></tr><tr id="term-streaming"><td>streaming</td><td>/ˈstrimɪŋ/</td><td>truyền theo luồng</td><td>Response gửi được từng phần khi công việc tương ứng hoàn tất</td></tr><tr id="term-shell"><td>shell</td><td>/ʃɛl/</td><td>khung trang</td><td>Phần giao diện sẵn sàng gửi trước các vùng còn chờ</td></tr><tr id="term-fallback"><td>fallback</td><td>/ˈfɔlˌbæk/</td><td>giao diện tạm</td><td>Nội dung của Suspense trong lúc vùng con đang chờ</td></tr><tr id="term-stale"><td>stale</td><td>/steɪl/</td><td>đã cũ</td><td>Bản cache đã đến ngưỡng cần làm mới</td></tr><tr id="term-revalidation"><td>revalidation</td><td>/riˌvæləˈdeɪʃən/</td><td>kiểm tra và làm mới</td><td>Cho phép tạo lại nội dung theo thời gian hoặc sau một sự kiện</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-theo-doi-noi-dung-chinh-qua-ba-quyet-dinh">WHAT: Theo dõi nội dung chính qua ba quyết định</h3>
+<p>CSR, SSR, SSG và ISR mô tả <strong>nơi và thời điểm</strong> dựng phần nội dung đang bàn. Với CSR, browser chạy JavaScript để dựng nội dung, có thể sau khi tự gọi API. Với SSR theo nghĩa dùng trong bài, server dựng HTML theo request. Với SSG, build tạo sẵn kết quả để phục vụ nhiều lượt tải. ISR phục vụ kết quả tĩnh và cho phép tạo lại từng route sau build. Một URL có thể kết hợp nhiều cơ chế. Ví dụ trang bài viết được dựng tĩnh, nút lưu có handler ở browser, còn khung xem trước lấy dữ liệu sau khi người dùng mở.</p>
+<p>RSC mô tả <strong>component nào thực thi ở đâu</strong> và React chuyển kết quả của phần chạy trên server qua ranh giới thế nào. Trong App Router, <code>page</code> và <code>layout</code> là Server Components theo mặc định. Một Server Component có thể chạy lúc build, khi tái tạo route hoặc theo request. Phần tương tác được dựng từ Client Components. Ở lần tải tài liệu đầu tiên của App Router, Next.js cũng dùng Client Components để tạo HTML phía server nếu phần đó tham gia prerender. <a href="https://nextjs.org/docs/app/getting-started/server-and-client-components" target="_blank" rel="noopener noreferrer">Next.js, Server and Client Components</a></p>
+<h3 id="why-moi-cach-dung-dua-chi-phi-ve-mot-cho-khac">WHY: Mỗi cách dựng đưa chi phí về một chỗ khác</h3>
+<ul><li>CSR dời công việc sang thiết bị người dùng. Nếu browser chỉ phát hiện request dữ liệu sau khi tải và chạy bundle, đường đến nội dung có thêm một lượt mạng. Đo mục tiêu người dùng thực sự cần thấy, vì spinner xuất hiện sớm vẫn có thể đi cùng nội dung đến muộn.</li><li>SSR cho server dùng cookie hoặc dữ liệu theo request ngay khi dựng. TTFB có thể tăng nếu phần cần cho HTML đầu tiên phải chờ nguồn chậm. Streaming có thể gửi shell trước khi vùng dữ liệu hoàn tất.</li><li>SSG dời việc dựng sang build và cho máy chủ hoặc CDN phục vụ kết quả đã tạo. Cần kiểm tra thời gian build theo số URL và cách xuất bản nội dung mới.</li><li>ISR chuyển một phần công việc sang lượt truy cập sau build. Người xem có thể nhận bản cũ khi quá trình tạo bản mới đang chạy. Chọn cơ chế theo độ cũ mà nghiệp vụ chấp nhận được.</li></ul>
+<h3 id="how-chon-diem-lay-du-lieu-va-thoi-diem-tao-html">HOW: Chọn điểm lấy dữ liệu và thời điểm tạo HTML</h3>
+<p>Đầu tiên hỏi kết quả có giống nhau giữa các người xem không. Nếu kết quả phụ thuộc từng request, đọc dữ liệu ở phạm vi request cho vùng tương ứng. Nếu dùng chung được, hỏi dữ liệu có sẵn lúc build không, người dùng chấp nhận nội dung cũ bao lâu và thay đổi nào phải có hiệu lực ngay. Sau khi quyết định thời điểm, giữ code lấy dữ liệu và phép biến đổi thuần server trong Server Component. Chuyển state tương tác, sự kiện và API trình duyệt vào Client Component ở vị trí cần dùng.</p>
+<p>Các ví dụ dùng Next.js 15 App Router, mô hình cache trước Cache Components. Ví dụ cần render theo request dùng <code>connection()</code> hoặc <code>cache: &#39;no-store&#39;</code> rõ ràng. Đọc <code>params</code> của page bằng <code>await</code> từ Next.js 15. Từ Next.js 16, nếu bật <code>cacheComponents: true</code>, phần tĩnh hoặc cached có thể vào shell còn phần runtime được đặt dưới Suspense. Khi bật chế độ này, chuyển các cấu hình segment như <code>revalidate</code> trong ví dụ sang cơ chế <code>&#39;use cache&#39;</code> và <code>cacheLife</code>. Xem bài 2.7 để phân biệt Data Cache với cache của route. <a href="https://nextjs.org/docs/app/guides/upgrading/version-15" target="_blank" rel="noopener noreferrer">Next.js 15 upgrade guide</a>, <a href="https://nextjs.org/docs/app/guides/migrating-to-cache-components" target="_blank" rel="noopener noreferrer">Next.js, Migrating to Cache Components</a></p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng CSR cho phần dùng dữ liệu chỉ có sau thao tác browser, như vùng xem trước tệp do người dùng vừa chọn. Nếu danh sách công khai cần nhìn thấy ngay khi mở URL, cân nhắc tạo danh sách phía server và giữ bộ lọc tương tác phía client.</li><li>Dùng SSR cho giao diện cần dữ liệu mới hoặc phụ thuộc phiên truy cập. Nếu kết quả giống nhau giữa mọi lượt đọc và chấp nhận dùng lại, SSG hoặc ISR giảm công việc theo request.</li><li>Dùng SSG cho tập tài liệu phát hành cùng bản build. Dùng ISR khi thay đổi nội dung độc lập với deploy và có thể chấp nhận cửa sổ stale. Dữ liệu dùng để ra quyết định giao dịch nên được kiểm tra lại ở nguồn có thẩm quyền tại thời điểm xử lý.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Tên <code>[slug]</code> chỉ nói mẫu URL có tham số. <code>generateStaticParams</code> có thể cung cấp các giá trị để prerender lúc build.</li><li>Nút bấm hoạt động trên trang SSG vì trình duyệt có thể hydrate Client Components từ HTML đã dựng sẵn.</li><li>Thời gian <code>revalidate</code> của ISR theo thời gian là ngưỡng cho lượt đọc kích hoạt làm mới. Lúc đồng hồ chạm mốc, có thể chưa có request nào đến.</li><li>RSC và streaming là hai cơ chế khác nhau. <code>await</code> dữ liệu ngay trong page trước khi trả về <code>&lt;Suspense&gt;</code> vẫn có thể làm chậm khung do page tạo.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Lần theo một request tài liệu mới vào trang danh mục có nút lưu và một vùng gợi ý chậm. Giả sử trang có thể chạy theo request và browser chưa tải module của nút.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>App Router và React thực hiện</th><th>Quan sát được</th></tr></thead><tbody><tr><td>1. Xác định route</td><td>Chọn layout và page ứng với URL. Route tĩnh có thể dùng kết quả đã prerender còn route động dựng phần cần thiết ở lượt này.</td><td>Cùng URL nhưng một đường đọc có thể có log render còn đường khác trả từ kết quả đã tạo.</td></tr><tr><td>2. Render RSC</td><td>Chạy Server Components. Payload mang kết quả, tham chiếu tới module client và props qua ranh giới.</td><td>Code chỉ chạy phía server không cần tải vào browser. Dữ liệu đưa vào HTML hoặc payload có thể được browser đọc.</td></tr><tr><td>3. Tạo HTML ban đầu</td><td>Next.js dùng RSC Payload và Client Components để tạo HTML. Suspense có thể cho phép gửi shell và fallback trước khi phần con hoàn tất.</td><td>View Source cho biết response có markup gì. Network có thể thấy byte đến trước khi response kết thúc.</td></tr><tr><td>4. Gắn React vào trang</td><td>Browser hiển thị HTML, React dùng Payload để hợp nhất cây và dùng JavaScript để hydrate vùng client.</td><td>Nút có thể đã nhìn thấy trong khi JavaScript để xử lý click vẫn đang tải.</td></tr><tr><td>5. Điều hướng nội bộ</td><td>App Router dùng RSC Payload cho vùng route cần cập nhật, có thể lấy từ lần prefetch. Client Components render ở browser trong lượt điều hướng này.</td><td>Bấm <code>&lt;Link&gt;</code> thường không tạo request tài liệu HTML mới. Xem cách đọc cache điều hướng ở bài 2.7.</td></tr></tbody></table></div>
+<p>Khi SSR theo request, dữ liệu chậm nằm ngoài mọi boundary phù hợp có thể giữ lại shell. Khi vùng chậm nằm dưới Suspense, server có thể lập tức tạo phần shell đang sẵn sàng, đồng thời tiếp tục phần đã suspend. Nếu đường truyền hoặc tầng trung gian đệm response, browser có thể nhận các đoạn cùng lúc dù code đã đặt boundary đúng. <a href="https://nextjs.org/docs/app/getting-started/linking-and-navigating" target="_blank" rel="noopener noreferrer">Next.js, Linking and Navigating</a>, <a href="https://react.dev/reference/react-dom/server/renderToPipeableStream" target="_blank" rel="noopener noreferrer">React, renderToPipeableStream</a></p>
+<p>Với ISR theo thời gian ở mô hình trước Cache Components, route đã có bản render sẽ phục vụ bản đang lưu. Khi một lượt đọc đến sau ngưỡng, Next.js có thể trả bản cũ trong lúc tạo lại. Thành công thì bản mới thay bản cũ. Nếu quá trình tạo lại ném lỗi, bản tốt gần nhất tiếp tục được phục vụ và các lượt sau có thể kích hoạt thử lại. ISR cần server có khả năng render và lưu kết quả. Khi triển khai nhiều instance, kiểm tra cách nền tảng chia sẻ hoặc làm mới cache giữa chúng. <a href="https://nextjs.org/docs/app/guides/incremental-static-regeneration" target="_blank" rel="noopener noreferrer">Next.js, Incremental Static Regeneration</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Các nhãn CSR, SSR, SSG, ISR giúp vẽ sơ đồ của một phần trang. Một tài liệu thực có thể gồm phần tĩnh, phần stream theo request và phần browser dựng sau tương tác. Bảng trên mô tả trách nhiệm của từng bước. Trong implementation, HTML, dữ liệu RSC và các chunk có thể đan xen trên đường truyền. Cách đóng gói payload và chunk là chi tiết của React và tích hợp Next.js. Dùng API của framework để khai báo ranh giới và dùng trace để đo thời điểm đến của từng phần. <a href="https://react.dev/reference/rsc/server-components" target="_blank" rel="noopener noreferrer">React, Server Components</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-seq" data-diagram="seq"><figcaption class="diagram-title">Một lượt tải trang có vùng gợi ý chậm</figcaption><div class="diagram-scroll"><svg role="img" aria-labelledby="diag-title-seq-5" viewBox="0 0 578 460" width="578" height="460" class="diagram-svg diagram-seq"><title id="diag-title-seq-5">Một lượt tải trang có vùng gợi ý chậm</title><defs><marker id="seq-arrow-5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="diag-arrowhead"/></marker></defs><line x1="82" y1="54" x2="82" y2="406" class="diag-lifeline"/><line x1="295" y1="54" x2="295" y2="406" class="diag-lifeline"/><line x1="486" y1="54" x2="486" y2="406" class="diag-lifeline"/><g class="seq-actor"><rect x="28" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="40" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Browser</tspan></text></g><g class="seq-actor"><rect x="241" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="295" y="40" text-anchor="middle" class="diag-node-text"><tspan x="295" dy="0">Next.js</tspan></text></g><g class="seq-actor"><rect x="422" y="16" width="128" height="38" rx="8" class="diag-node-box"/><text x="486" y="40" text-anchor="middle" class="diag-node-text"><tspan x="486" dy="0">Nguồn dữ liệu</tspan></text></g><g class="seq-msg"><line x1="82" y1="102" x2="291" y2="102" class="diag-arrow" marker-end="url(#seq-arrow-5)"/><rect x="135" y="76" width="107" height="20" rx="4" class="diag-label-bg"/><text x="188.5" y="89" text-anchor="middle" class="diag-edge-text"><tspan x="188.5" dy="0">GET /catalog</tspan></text></g><g class="seq-msg"><line x1="295" y1="150" x2="482" y2="150" class="diag-arrow" marker-end="url(#seq-arrow-5)"/><rect x="312" y="124" width="157" height="20" rx="4" class="diag-label-bg"/><text x="390.5" y="137" text-anchor="middle" class="diag-edge-text"><tspan x="390.5" dy="0">Đọc danh sách gợi ý</tspan></text></g><g class="seq-msg"><line x1="295" y1="198" x2="86" y2="198" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-5)"/><rect x="103" y="172" width="171" height="20" rx="4" class="diag-label-bg"/><text x="188.5" y="185" text-anchor="middle" class="diag-edge-text"><tspan x="188.5" dy="0">HTML shell và fallback</tspan></text></g><g class="seq-msg"><line x1="486" y1="246" x2="299" y2="246" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-5)"/><rect x="338" y="220" width="105" height="20" rx="4" class="diag-label-bg"/><text x="390.5" y="233" text-anchor="middle" class="diag-edge-text"><tspan x="390.5" dy="0">Dữ liệu gợi ý</tspan></text></g><g class="seq-msg"><line x1="295" y1="310" x2="86" y2="310" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-5)"/><rect x="99" y="268" width="179" height="36" rx="4" class="diag-label-bg"/><text x="188.5" y="281" text-anchor="middle" class="diag-edge-text"><tspan x="188.5" dy="0">Phần giao diện gợi ý đã</tspan><tspan x="188.5" dy="16">sẵn sàng</tspan></text></g><g class="seq-note"><rect x="130" y="332" width="319" height="50" rx="6" class="diag-note-box"/><text x="289" y="350" text-anchor="middle" class="diag-note-text"><tspan x="289" dy="0">Browser tải module client và hydrate phần</tspan><tspan x="289" dy="17">cần tương tác.</tspan></text></g><g class="seq-actor"><rect x="28" y="406" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="430" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Browser</tspan></text></g><g class="seq-actor"><rect x="241" y="406" width="108" height="38" rx="8" class="diag-node-box"/><text x="295" y="430" text-anchor="middle" class="diag-node-text"><tspan x="295" dy="0">Next.js</tspan></text></g><g class="seq-actor"><rect x="422" y="406" width="128" height="38" rx="8" class="diag-node-box"/><text x="486" y="430" text-anchor="middle" class="diag-node-text"><tspan x="486" dy="0">Nguồn dữ liệu</tspan></text></g></svg></div></figure>
+<p>Đọc từ trên xuống. Mũi tên trả shell diễn ra trong khi vùng gợi ý vẫn chờ dữ liệu. So ba mốc khi debug là byte đầu, nội dung gợi ý xuất hiện và nút thao tác được. Ba mốc có thể lệch đáng kể trên mạng chậm.</p>
+<p>Trong simulator <strong>Render Strategies &amp; ISR Stale-While-Revalidate</strong>, giữ Network cố định rồi tăng Server time. So <strong>CSR</strong>, <strong>SSR</strong> và <strong>Streaming RSC</strong> ở mốc nội dung thấy được. Ở chế độ <strong>ISR</strong>, để revalidate 5 giây và khoảng cách request 3 giây, gửi bốn request liên tiếp để thấy MISS → HIT → STALE → HIT sau khi tạo lại xong (với Server time mặc định). Mốc FCP trong simulator là ước lượng theo thời điểm nội dung trong mô hình đến, có thể bỏ qua shell hoặc spinner đã vẽ trước đó. Các giả định về RTT, bundle và hydrate dùng để so đường đi, không dùng để dự báo chỉ số của một trang thật.</p>
+      <div class="sim-stack"><div class="sim" data-sim="render-strategy"></div></div>
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <p>Các đoạn TSX chạy từng ví dụ trong một app Next.js 15 App Router có root layout chuẩn và dùng Node runtime. Mỗi đường dẫn chú thích là file của ví dụ. Giữ Cache Components ngoài cấu hình của các ví dụ này.</p>
+<h3 id="vi-du-1-dung-ssg-cho-tap-bai-cong-khai-da-biet">Ví dụ 1: Dựng SSG cho tập bài công khai đã biết</h3>
+<p>Dựng trước các slug trong dữ liệu mẫu, và trả 404 cho URL ngoài tập phát hành.</p>
+<div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-cmt">// app/guide/[slug]/page.tsx</span>
+<span class="tk-kw">const</span> guide = <span class="tk-kw">new</span> <span class="tk-type">Map</span>([
+  [<span class="tk-str">&#39;intro&#39;</span>, <span class="tk-str">&#39;Bắt đầu&#39;</span>],
+  [<span class="tk-str">&#39;install&#39;</span>, <span class="tk-str">&#39;Cài đặt&#39;</span>],
+])
+
+<span class="tk-kw">export</span> <span class="tk-kw">const</span> dynamicParams = <span class="tk-kw">false</span>
+
+<span class="tk-kw">export</span> <span class="tk-kw">function</span> <span class="tk-fn">generateStaticParams</span>() {
+  <span class="tk-kw">return</span> [...guide.<span class="tk-fn">keys</span>()].<span class="tk-fn">map</span>((slug) =&gt; ({ slug }))
+}
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">Page</span>({ params }: {
+  params: <span class="tk-type">Promise</span>&lt;{ slug: <span class="tk-type">string</span> }&gt;
+}) {
+  <span class="tk-kw">const</span> { slug } = <span class="tk-kw">await</span> params
+  <span class="tk-kw">return</span> &lt;h1&gt;{guide.<span class="tk-kw">get</span>(slug)}&lt;/h1&gt;
+}</code></pre></div>
+<p>Chạy <code>npm run build</code> rồi <code>npm run start</code>. <code>/guide/install</code> có HTML chứa <code>Cài đặt</code>. <code>/guide/other</code> trả 404. Lúc build, Next.js gọi <code>generateStaticParams</code>, lấy từng bộ tham số và tạo trước kết quả cho hai URL. Khi truy cập, Next.js dùng bản đã tạo.</p>
+<p><strong>Lỗi thường gặp</strong> Thêm slug vào nguồn bên ngoài sau deploy rồi trông chờ <code>generateStaticParams</code> chạy lại trong ISR.</p>
+<p><strong>Ứng dụng production</strong> Dựng trước tài liệu phát hành theo phiên bản với danh sách URL đã kiểm tra tại build. <a href="https://nextjs.org/docs/app/api-reference/functions/generate-static-params" target="_blank" rel="noopener noreferrer">Next.js, generateStaticParams</a></p>
+<h3 id="vi-du-2-ssr-doc-trang-thai-cua-lan-truy-cap">Ví dụ 2: SSR đọc trạng thái của lần truy cập</h3>
+<p>Trang minh họa hiển thị một mã ngẫu nhiên tạo ở server sau khi request đến. Dùng <code>connection()</code> để ràng buộc thời điểm sinh mã dù page không cần đọc cookie hay query.</p>
+<div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-cmt">// app/request-demo/page.tsx</span>
+<span class="tk-kw">import</span> { randomUUID } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:crypto&#39;</span>
+<span class="tk-kw">import</span> { connection } <span class="tk-kw">from</span> <span class="tk-str">&#39;next/server&#39;</span>
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">Page</span>() {
+  <span class="tk-kw">await</span> <span class="tk-fn">connection</span>()
+  <span class="tk-kw">return</span> &lt;p&gt;Mã lượt dựng: {<span class="tk-fn">randomUUID</span>()}&lt;/p&gt;
+}</code></pre></div>
+<p>Mở trực tiếp <code>/request-demo</code> hai lần ở chế độ production. HTML của từng lượt đã có mã. Hai lần render độc lập tạo hai mã khác nhau với xác suất trùng cực nhỏ. <code>connection()</code> chờ request, sau đó Server Component mới tính giá trị và Next.js có thể đưa giá trị đó vào HTML.</p>
+<p><strong>Lỗi thường gặp</strong> Tạo mã ở cấp module rồi mới gọi <code>connection()</code> trong page. Module đã được đánh giá trước phép tạo mã theo request mà bạn muốn quan sát.</p>
+<p><strong>Ứng dụng production</strong> Khi đọc nguồn dữ liệu cập nhật theo request qua client không phải <code>fetch</code>, buộc điểm đọc thuộc đúng lượt render. Nếu dữ liệu phụ thuộc user, truy vấn theo danh tính và quyền của request đó. <a href="https://nextjs.org/docs/app/api-reference/functions/connection" target="_blank" rel="noopener noreferrer">Next.js, connection</a></p>
+<h3 id="vi-du-3-csr-cho-phan-xem-truoc-tep-cuc-bo">Ví dụ 3: CSR cho phần xem trước tệp cục bộ</h3>
+<p>Tên và kích thước tệp chỉ có khi người dùng chọn tệp trong browser. Dùng cùng state khởi tạo để HTML và lượt render client đầu đều có lời nhắc.</p>
+<div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-cmt">// app/local-preview/page.tsx</span>
+<span class="tk-str">&#39;use client&#39;</span>
+
+<span class="tk-kw">import</span> { useState } <span class="tk-kw">from</span> <span class="tk-str">&#39;react&#39;</span>
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">function</span> <span class="tk-fn">Page</span>() {
+  <span class="tk-kw">const</span> [file, setFile] = useState&lt;<span class="tk-type">File</span> | <span class="tk-kw">null</span>&gt;(<span class="tk-kw">null</span>)
+  <span class="tk-kw">return</span> (
+    &lt;section&gt;
+      &lt;label&gt;
+        <span class="tk-type">Ch</span>ọn tệp
+        &lt;input <span class="tk-kw">type</span>=<span class="tk-str">&quot;file&quot;</span> onChange={(event) =&gt; {
+          <span class="tk-fn">setFile</span>(event.target.files?.[<span class="tk-num">0</span>] ?? <span class="tk-kw">null</span>)
+        }} /&gt;
+      &lt;/label&gt;
+      &lt;p&gt;{file ? <span class="tk-str">`${file.name} (${file.size} byte)`</span> : <span class="tk-str">&#39;Chưa chọn tệp&#39;</span>}&lt;/p&gt;
+    &lt;/section&gt;
+  )
+}</code></pre></div>
+<p>HTML tải đầu có input và <code>Chưa chọn tệp</code>. Sau hydrate, chọn tệp <code>sample.txt</code> có nội dung đúng ba byte. State nhận <code>File</code>, React dựng lại đoạn mô tả và browser hiện <code>sample.txt (3 byte)</code>. Việc xem tên và kích thước không tạo request tải tệp lên.</p>
+<p><strong>Lỗi thường gặp</strong> Cho rằng <code>&#39;use client&#39;</code> khiến toàn bộ route trả HTML rỗng. Phần CSR trong ví dụ là đoạn kết quả phụ thuộc thao tác với input.</p>
+<p><strong>Ứng dụng production</strong> Cho người dùng xem thông tin tệp cục bộ trước bước upload. Khi có upload thật, server vẫn kiểm tra quyền và xác thực dữ liệu tệp.</p>
+<h3 id="vi-du-4-timeline-isr-khi-lan-tao-lai-dau-tien-that-bai">Ví dụ 4: Timeline ISR khi lần tạo lại đầu tiên thất bại</h3>
+<p>Mô phỏng một route đã prerender ở giây 0. Mỗi lần tạo lại mất hai giây, ngưỡng là năm giây. Nguồn thất bại ở lần làm mới đầu tiên. Đây là mô hình Node độc lập để dự đoán bản được đọc.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">let</span> entry = { version: <span class="tk-num">1</span>, builtAt: <span class="tk-num">0</span> };
+<span class="tk-kw">let</span> pending = <span class="tk-kw">null</span>;
+<span class="tk-kw">let</span> attempts = <span class="tk-num">0</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">visit</span>(now) {
+  <span class="tk-kw">if</span> (pending &amp;&amp; now &gt;= pending.doneAt) {
+    <span class="tk-kw">if</span> (pending.ok) {
+      entry = { version: entry.version + <span class="tk-num">1</span>, builtAt: pending.doneAt };
+    }
+    pending = <span class="tk-kw">null</span>;
+  }
+
+  <span class="tk-kw">if</span> (now - entry.builtAt &lt; <span class="tk-num">5</span>) <span class="tk-kw">return</span> <span class="tk-str">`${now} fresh v${entry.version}`</span>;
+  <span class="tk-kw">if</span> (!pending) {
+    attempts += <span class="tk-num">1</span>;
+    pending = { doneAt: now + <span class="tk-num">2</span>, ok: attempts &gt; <span class="tk-num">1</span> };
+  }
+  <span class="tk-kw">return</span> <span class="tk-str">`${now} stale v${entry.version}`</span>;
+}
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> second <span class="tk-kw">of</span> [<span class="tk-num">2</span>, <span class="tk-num">6</span>, <span class="tk-num">7</span>, <span class="tk-num">9</span>, <span class="tk-num">12</span>]) console.<span class="tk-fn">log</span>(<span class="tk-fn">visit</span>(second));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">2 fresh v1
+6 stale v1
+7 stale v1
+9 stale v1
+12 fresh v2</code></pre></div>
+<p>Lượt 6 bắt đầu tạo lại. Lượt 7 còn trong thời gian chờ nên vẫn đọc v1. Lần tạo lại kết thúc với lỗi ở giây 8. Lượt 9 vẫn đọc v1 và lên lịch thử lại. Từ giây 11 có v2, nên lượt 12 đọc bản mới. Mô hình áp dụng kết quả job ở đầu lượt đọc kế tiếp để tránh timer thật. Next.js thực tế quản lý job, lưu cache và retry theo implementation cùng hạ tầng triển khai.</p>
+<p><strong>Lỗi thường gặp</strong> Hứa rằng dữ liệu chỉ cũ tối đa đúng năm giây. Còn phải tính thời điểm request tới, thời gian dựng lại, lỗi nguồn và các tầng cache khác.</p>
+<p><strong>Ứng dụng production</strong> Kiểm thử một lần tạo lại thất bại sau khi đã có bản tốt, rồi kiểm tra khả năng phục hồi khi nguồn hoạt động trở lại.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cách dựng nội dung chính</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Trường hợp dùng</th></tr></thead><tbody><tr><td>CSR sau tải tài liệu</td><td>Dùng state và API browser ngay trong giao diện tương tác</td><td>Nội dung có thể chờ bundle rồi mới đến request dữ liệu</td><td>Xem trước tệp cục bộ hoặc chi tiết chỉ mở theo thao tác</td></tr><tr><td>SSR theo request</td><td>Có thể đưa dữ liệu theo request vào HTML đầu</td><td>Tốn compute theo lượt dựng, nguồn chậm có thể kéo dài thời gian đợi</td><td>Trang cần dữ liệu luôn được đọc theo lượt truy cập</td></tr><tr><td>SSG lúc build</td><td>Kết quả đã dựng để phục vụ nhiều lượt đọc</td><td>Chi phí build tăng theo số trang, nội dung cập nhật theo build</td><td>Tài liệu phát hành theo phiên bản</td></tr><tr><td>ISR</td><td>Dùng lại kết quả tĩnh, thay từng route mà không build lại mọi trang</td><td>Dữ liệu có thể stale, cần quan sát lần tái tạo và nơi lưu cache</td><td>Trang danh mục hoặc bài viết chấp nhận độ trễ xuất bản</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Phạm vi cần quyết định</th><th>Phương án</th><th>Chi phí cần kiểm tra</th></tr></thead><tbody><tr><td>Xử lý dữ liệu và biến đổi lớn</td><td>Tính trong Server Component, truyền kết quả đã thu gọn</td><td>Compute phía server và số byte trong RSC Payload</td></tr><tr><td>Tương tác trên danh sách</td><td>Đặt state trong Client Component nhỏ near nút hoặc vùng điều khiển</td><td>JavaScript cần tải, hydrate và số props qua ranh giới</td></tr><tr><td>Nguồn chậm trong trang tổng hợp</td><td>Đặt phép đọc trong component con dưới Suspense</td><td>Fallback, độ dịch chuyển bố cục và buffering qua proxy</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (11)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">CSR là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nextjs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>CSR là để JavaScript trong trình duyệt dựng phần UI đang nói tới. Ví dụ khi tôi chọn một tệp, browser có đối tượng <code>File</code> rồi React mới hiện tên tệp. Khung trang có thể đã hiện từ trước.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu cần dữ liệu từ API, browser phải tới được đoạn code gửi request trước khi nhận và vẽ nội dung. Đo khoảng cách giữa lúc tài liệu về và lúc request đó bắt đầu để nhận ra waterfall. <strong>Bẫy follow-up.</strong> HTML có từ server vẫn có thể chứa một vùng CSR. Hãy nói rõ đang phân tích cả tài liệu hay một widget.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">SSR là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nextjs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Với Next.js, khi nói SSR theo request, tôi hiểu là server dựng HTML cho lượt tải đó. Cách này cho phép đưa dữ liệu của request vào ngay lần mở trang. Browser vẫn cần JavaScript để hydrate các vùng tương tác.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Server có thể đọc dữ liệu trước khi gửi markup, hoặc gửi shell trước và stream vùng chậm. Phân biệt byte HTML đầu tiên với lúc đoạn dữ liệu quan trọng đã xuất hiện. <strong>Bẫy follow-up.</strong> App Router điều hướng bằng RSC Payload trong lượt chuyển trang nội bộ. Đo với một lần mở URL mới nếu mục tiêu là kiểm tra HTML ban đầu.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">SSG là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nextjs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>SSG tạo sẵn kết quả trang lúc build để nhiều người có thể dùng lại. Với route có <code>[slug]</code>, tôi cung cấp danh sách slug cần build qua <code>generateStaticParams</code>.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Chi phí lấy dữ liệu và render được đưa về build. Một bản phát hành tài liệu có thể dùng kết quả cố định để mọi độc giả thấy cùng một nội dung. <strong>Bẫy follow-up.</strong> Trang dựng tĩnh vẫn có thể có nút tương tác, vì JavaScript của Client Component có thể hydrate HTML đó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">ISR là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nextjs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>ISR cho dùng lại bản trang đã dựng và cập nhật từng route sau build. Với revalidate theo thời gian, lượt đọc đến sau ngưỡng có thể nhận bản cũ trong lúc Next.js tạo bản mới.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với bản đã cache, ngưỡng quyết định khi nào một lượt đọc đủ điều kiện khởi động lần tạo lại. Nếu không có lượt đọc, cũng chưa có lần tạo lại theo cơ chế đó. <strong>Bẫy follow-up.</strong> Nếu việc tạo lại ném lỗi, Next.js giữ bản đã tạo thành công trước đó. Thời gian revalidate vì vậy chưa đủ để cam kết SLA về độ mới. <a href="https://nextjs.org/docs/app/guides/incremental-static-regeneration" target="_blank" rel="noopener noreferrer">Next.js, Incremental Static Regeneration</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">React Server Components là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rsc</span><span class="chip chip-sm">nextjs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Đó là component chạy trong môi trường server của React. Nó có thể đọc dữ liệu ở server rồi gửi kết quả của cây xuống qua RSC Payload. Code của component đó không cần chạy trong browser.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Payload biểu diễn kết quả render của Server Components, các vị trí Client Component cùng tham chiếu module và props. Next.js còn tạo HTML ở lần tải tài liệu đầu. <strong>Bẫy follow-up.</strong> Một Server Component có thể chạy ngay lúc build. Muốn kết luận nó có chạy mỗi request hay không, kiểm tra cách route lấy dữ liệu và có prerender hay không. <a href="https://react.dev/reference/rsc/server-components" target="_blank" rel="noopener noreferrer">React, Server Components</a>, <a href="https://nextjs.org/docs/app/getting-started/server-and-client-components" target="_blank" rel="noopener noreferrer">Next.js, Server and Client Components</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Vì sao View Source có cả chữ của nút mang chỉ thị use client?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nextjs</span><span class="chip chip-sm">rsc</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Next.js có thể chạy Client Component trên server để dựng HTML đầu tiên. Browser hiện nút từ HTML đó rồi tải JavaScript để React gắn phần tương tác. Tôi sẽ kiểm tra riêng hai mốc đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>&#39;use client&#39;</code> khai báo ranh giới module cho phần client của app RSC. Nó không yêu cầu bỏ SSR. Logic truy cập browser trong render vẫn có thể lỗi lúc dựng HTML. <strong>Bẫy follow-up.</strong> Nếu chủ động dùng <code>next/dynamic</code> với <code>{ ssr: false }</code> trong Client Component, subtree được nạp theo cách đó là ngoại lệ. Xem bài 2.7 cho lỗi sai khác ở lượt hydrate. <a href="https://nextjs.org/docs/app/guides/lazy-loading" target="_blank" rel="noopener noreferrer">Next.js, Lazy Loading</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Một trang công khai phải phản ánh việc gỡ bài ngay, nên chọn gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nextjs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ hỏi “ngay” áp dụng cho lượt mở mới hay cả tab đang mở. Với lượt mở mới, tôi ưu tiên kiểm tra trạng thái xuất bản theo request nếu hệ thống chưa có cơ chế thu hồi nhất quán ở mọi tầng cache.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Một TTL ISR và quy trình tạo lại nền vẫn có cửa sổ stale. Invalidation theo sự kiện giảm cửa sổ, nhưng phải xác định phạm vi cache cần thu hồi và chính sách của CDN. <strong>Bẫy follow-up.</strong> SSR theo request tự nó không thay nội dung đã gửi vào tab đang mở. Yêu cầu đó cần thêm cơ chế cập nhật ở client và yêu cầu bảo mật phải được thực thi tại nguồn dữ liệu.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Thêm Suspense nhưng TTFB vẫn tăng theo thời gian truy vấn, bạn tìm gì trước?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nextjs</span><span class="chip chip-sm">rsc</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ tìm dòng <code>await</code> thực sự chặn page tạo shell. Nếu page chờ dữ liệu rồi mới trả boundary thì fallback chưa có để gửi. Tôi đưa phép chờ vào component con rồi đo lại response.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>So <code>curl -N</code> gọi server trực tiếp với cùng request qua proxy để kiểm tra buffering. Đo thời điểm nhận marker của shell và marker của nội dung chậm. <strong>Bẫy follow-up.</strong> Một layout cha cũng có thể đang chờ trước khi boundary bên dưới được dựng, dù page đã được tách đúng.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Khi đổi một slug trong CMS, ISR có gọi lại generateStaticParams không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nextjs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Không. Next.js dùng <code>generateStaticParams</code> để lấy tham số khi tạo trước ở build. Việc tạo lại một trang đã có URL không quét lại danh sách slug từ CMS.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với Next.js 15 ở mô hình trước Cache Components, khi <code>dynamicParams = false</code>, slug ngoài tập đã tạo trước trả 404. Nếu chấp nhận URL mới ở runtime, đặt chính sách cho các param chưa liệt kê và kiểm tra dữ liệu tồn tại trong page. <strong>Bẫy follow-up.</strong> Cho phép param mới cũng đồng nghĩa request đầu vào param hợp lệ đó có thể phải chờ render. <a href="https://nextjs.org/docs/app/api-reference/functions/generate-static-params" target="_blank" rel="noopener noreferrer">Next.js, generateStaticParams</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Trang SSR có HTML nhanh nhưng nút phản hồi muộn, bạn đo ở đâu?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nextjs</span><span class="chip chip-sm">rsc</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ so lúc nút xuất hiện với lúc JavaScript của nó tải và chạy xong. Nếu HTML đến nhanh mà main thread bận xử lý bundle hoặc hydrate, tối ưu truy vấn server chưa xử lý được đoạn chậm đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Trong Performance, xem các long task sau khi markup đã hiển thị. Trong Network, xem module tương ứng và thứ tự tải. Giữ phần tĩnh của cây trên server có thể giảm code client phải tải cho trang. <strong>Bẫy follow-up.</strong> Lần quay lại bằng <code>&lt;Link&gt;</code> có thể tái sử dụng JS đã tải. Đo cold load riêng với điều hướng sau đó. Xem bài 2.5 cho performance sau khi React đã hoạt động.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q11" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q11</span>
+            <span class="qa-title">Có thể dùng static export cho một trang ISR không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nextjs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu deploy dạng <code>output: &#39;export&#39;</code>, tôi có file được tạo ở build để phục vụ trực tiếp. ISR cần runtime của Next.js có thể render và ghi lại cache khi cần. Tôi sẽ chọn môi trường triển khai theo yêu cầu cập nhật đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với static export, quy trình xuất bản có thể dùng build mới khi dữ liệu đổi. Với ISR chạy nhiều instance, kiểm tra cache nằm ở đâu và chính sách giữa các instance. <strong>Bẫy follow-up.</strong> Đưa HTML ra CDN không tự cung cấp khả năng tạo lại route. CDN cần kết hợp với origin có runtime phù hợp nếu muốn ISR. <a href="https://nextjs.org/docs/app/guides/incremental-static-regeneration#caveats" target="_blank" rel="noopener noreferrer">Next.js, ISR caveats</a></p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Trang hiển thị tồn kho đứng yên theo lần nạp module</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">nextjs</span><span class="chip chip-sm">rsc</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một trang nội bộ đọc số tồn kho từ tệp fixture trong app Next.js 15. Trang đã dùng <code>connection()</code> để dựng theo request.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Mở trang thấy <code>12</code>. Sau khi thay tệp thành <code>9</code>, mở lại bằng request tài liệu mới trên cùng một server vẫn thấy <code>12</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Promise đọc tệp được tạo ở cấp module. Mỗi lượt render gọi <code>await</code> trên cùng một Promise đã có kết quả tại instance đang phục vụ. <code>connection()</code> chỉ ràng buộc code bên dưới trong page.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Đặt code vào <code>app/inventory/page.tsx</code>. Tạo <code>stock-demo.txt</code> chứa <code>12</code> ở thư mục app trước khi build, chạy <code>npm run build</code> rồi <code>npm run start</code>. Mở <code>/inventory</code>, sửa tệp thành <code>9</code> và gọi URL lại bằng <code>curl</code>. Giữ server đang chạy suốt hai lần đọc. Lặp phép thử sau khi thay phiên bản code.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Ghi log một lần ở phép đọc tệp và một lần khi page render. Sau hai request, so số lần xuất hiện của hai marker.</p></div>
+<div class="case-field"><h4>Tools</h4><p><code>curl</code>, terminal của server và timestamp chỉnh sửa tệp fixture. Dùng request tài liệu trực tiếp để loại tác động của cache điều hướng.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Tạo Promise đọc tệp sau <code>await connection()</code> trong mỗi lượt render.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-kw">import</span> { readFile } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:fs/promises&#39;</span>
+<span class="tk-kw">import</span> { connection } <span class="tk-kw">from</span> <span class="tk-str">&#39;next/server&#39;</span>
+
+<span class="tk-kw">const</span> stock = <span class="tk-fn">readFile</span>(<span class="tk-str">&#39;stock-demo.txt&#39;</span>, <span class="tk-str">&#39;utf8&#39;</span>)
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">Page</span>() {
+  <span class="tk-kw">await</span> <span class="tk-fn">connection</span>()
+  <span class="tk-kw">return</span> &lt;p&gt;Tồn kho: {(<span class="tk-kw">await</span> stock).<span class="tk-fn">trim</span>()}&lt;/p&gt;
+}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-kw">import</span> { readFile } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:fs/promises&#39;</span>
+<span class="tk-kw">import</span> { connection } <span class="tk-kw">from</span> <span class="tk-str">&#39;next/server&#39;</span>
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">Page</span>() {
+  <span class="tk-kw">await</span> <span class="tk-fn">connection</span>()
+  <span class="tk-kw">const</span> stock = <span class="tk-fn">readFile</span>(<span class="tk-str">&#39;stock-demo.txt&#39;</span>, <span class="tk-str">&#39;utf8&#39;</span>)
+  <span class="tk-kw">return</span> &lt;p&gt;Tồn kho: {(<span class="tk-kw">await</span> stock).<span class="tk-fn">trim</span>()}&lt;/p&gt;
+}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Mỗi request giờ chịu chi phí I/O của nguồn. Nếu một phần dữ liệu có thể dùng chung, tách phần ấy khỏi phép đọc tồn kho và đặt chính sách riêng.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Trong kiểm thử production local, đổi dữ liệu nguồn giữa hai request mà giữ process. Kiểm tra các Promise đọc dữ liệu có tuổi đời theo đúng yêu cầu độ mới.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu page thực sự chạy lại mà số vẫn đứng yên, tôi sẽ tìm chỗ Promise được tạo. Trong ví dụ này, request thứ hai chờ cùng Promise đã đọc <code>12</code>. Tôi chuyển thao tác đọc vào page sau <code>connection()</code> rồi thử đổi tệp khi server vẫn chạy.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Bài vừa xuất bản trả 404 dù nguồn đã có tệp</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">rendering</span>
+              
+              <span class="chip chip-sm">nextjs</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Site hướng dẫn dùng Next.js 15, prerender các bài phổ biến nhưng cần cho người đọc mở được bài mới sau khi xuất bản.</p></div>
+<div class="case-field"><h4>Symptom</h4><p><code>/handbook/intro</code> hoạt động. <code>/handbook/setup</code> trả 404 sau khi tệp của bài <code>setup</code> đã xuất hiện.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>dynamicParams = false</code> giới hạn các giá trị được phục vụ ở tập trả về từ <code>generateStaticParams</code>. <code>setup</code> nằm ngoài tập nên page không đọc đến tệp của nó.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Lưu một bản bên dưới vào <code>app/handbook/[slug]/page.tsx</code>. Tạo <code>intro.txt</code> ở thư mục app và giữ <code>setup.txt</code> vắng mặt khi build. Sau <code>npm run build</code> và <code>npm run start</code>, tạo <code>setup.txt</code> chứa <code>Cài đặt</code>. Gọi <code>/handbook/setup</code> trực tiếp lần đầu, rồi gọi <code>/handbook/missing</code>. Bản sửa hiện <code>Cài đặt</code> cho URL đầu và vẫn hiện trạng thái không tìm thấy cho URL thứ hai.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Thêm marker lúc page nhận <code>slug</code>. Xác nhận handler của page chưa chạy với <code>setup</code> ở bản lỗi, rồi đối chiếu tên slug với dữ liệu build.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Log <code>next build</code>, <code>curl</code> và log của Node.js. Với trang stream, giao diện not-found có thể được gửi sau khi mã HTTP đã được xác định. <a href="https://nextjs.org/docs/app/api-reference/file-conventions/not-found" target="_blank" rel="noopener noreferrer">Next.js, not-found.js</a></p></div>
+<div class="case-field"><h4>Solution</h4><p>Cho phép tham số ngoài tập dựng trước. Giữ kiểm tra slug và kiểm tra tệp trong page.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-kw">import</span> { readFile } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:fs/promises&#39;</span>
+<span class="tk-kw">import</span> { notFound } <span class="tk-kw">from</span> <span class="tk-str">&#39;next/navigation&#39;</span>
+
+<span class="tk-kw">export</span> <span class="tk-kw">const</span> dynamic = <span class="tk-str">&#39;force-static&#39;</span>
+<span class="tk-kw">export</span> <span class="tk-kw">const</span> dynamicParams = <span class="tk-kw">false</span>
+
+<span class="tk-kw">export</span> <span class="tk-kw">function</span> <span class="tk-fn">generateStaticParams</span>() {
+  <span class="tk-kw">return</span> [{ slug: <span class="tk-str">&#39;intro&#39;</span> }]
+}
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">Page</span>({ params }: {
+  params: <span class="tk-type">Promise</span>&lt;{ slug: <span class="tk-type">string</span> }&gt;
+}) {
+  <span class="tk-kw">const</span> { slug } = <span class="tk-kw">await</span> params
+  <span class="tk-kw">if</span> (!/^[a-z0-<span class="tk-num">9</span>-]+$/.<span class="tk-fn">test</span>(slug)) <span class="tk-fn">notFound</span>()
+
+  <span class="tk-kw">const</span> text = <span class="tk-kw">await</span> <span class="tk-fn">readFile</span>(<span class="tk-str">`${slug}.txt`</span>, <span class="tk-str">&#39;utf8&#39;</span>).<span class="tk-kw">catch</span>((error) =&gt; {
+    <span class="tk-kw">if</span> (error.code === <span class="tk-str">&#39;ENOENT&#39;</span>) <span class="tk-fn">notFound</span>()
+    <span class="tk-kw">throw</span> error
+  })
+  <span class="tk-kw">return</span> &lt;h1&gt;{text.<span class="tk-fn">trim</span>()}&lt;/h1&gt;
+}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-kw">import</span> { readFile } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:fs/promises&#39;</span>
+<span class="tk-kw">import</span> { notFound } <span class="tk-kw">from</span> <span class="tk-str">&#39;next/navigation&#39;</span>
+
+<span class="tk-kw">export</span> <span class="tk-kw">const</span> dynamic = <span class="tk-str">&#39;force-static&#39;</span>
+<span class="tk-kw">export</span> <span class="tk-kw">const</span> dynamicParams = <span class="tk-kw">true</span>
+
+<span class="tk-kw">export</span> <span class="tk-kw">function</span> <span class="tk-fn">generateStaticParams</span>() {
+  <span class="tk-kw">return</span> [{ slug: <span class="tk-str">&#39;intro&#39;</span> }]
+}
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">Page</span>({ params }: {
+  params: <span class="tk-type">Promise</span>&lt;{ slug: <span class="tk-type">string</span> }&gt;
+}) {
+  <span class="tk-kw">const</span> { slug } = <span class="tk-kw">await</span> params
+  <span class="tk-kw">if</span> (!/^[a-z0-<span class="tk-num">9</span>-]+$/.<span class="tk-fn">test</span>(slug)) <span class="tk-fn">notFound</span>()
+
+  <span class="tk-kw">const</span> text = <span class="tk-kw">await</span> <span class="tk-fn">readFile</span>(<span class="tk-str">`${slug}.txt`</span>, <span class="tk-str">&#39;utf8&#39;</span>).<span class="tk-kw">catch</span>((error) =&gt; {
+    <span class="tk-kw">if</span> (error.code === <span class="tk-str">&#39;ENOENT&#39;</span>) <span class="tk-fn">notFound</span>()
+    <span class="tk-kw">throw</span> error
+  })
+  <span class="tk-kw">return</span> &lt;h1&gt;{text.<span class="tk-fn">trim</span>()}&lt;/h1&gt;
+}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Lượt đầu vào một slug mới phải dựng kết quả. Nếu URL từng bị truy cập khi bài chưa xuất bản hoặc bài còn có thể thay đổi, luồng xuất bản cần tính cả invalidation của path đó.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Trong kiểm thử sau build, tạo một slug mới rồi gọi trực tiếp URL. Kiểm tra thêm một slug thực sự vắng mặt và một lần nguồn đọc bị lỗi.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem <code>setup</code> bị chặn ở router hay page tự gọi <code>notFound()</code>. Ở đây <code>dynamicParams = false</code> chặn nó trước bước đọc tệp. Tôi cho phép slug mới được dựng khi có request rồi xác nhận slug không tồn tại vẫn ra trang not-found.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Một lần lỗi nguồn thay trang ISR tốt bằng thông báo tạm</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">nextjs</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một route thông báo dùng ISR theo thời gian trong Next.js 15. Trang đã có nội dung hợp lệ từ build. Nguồn fixture tạm thời không đọc được khi tái tạo.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Lượt sau ngưỡng có thể vẫn thấy nội dung tốt. Sau khi lần tái tạo chạy xong, các lượt tiếp theo lại thấy <code>Tạm thời chưa có thông báo</code> trong HTML dù đó chỉ là trạng thái lỗi tạm.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>catch</code> biến lỗi đọc nguồn thành dữ liệu hợp lệ. Render hoàn tất, nên Next.js có thể lưu thông báo tạm như kết quả ISR thành công.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Đặt code vào <code>app/notice/page.tsx</code>. Tạo <code>notice-demo.txt</code> chứa <code>Lịch mở cửa đã xác nhận</code>, rồi build và start. Đổi tên tệp khi server đang chạy, chờ quá năm giây và gọi <code>/notice</code> để kích hoạt tạo lại. Gọi lại sau khi job kết thúc. Với bản sau sửa, bản tốt vẫn được phục vụ và server ghi lỗi khi thử tạo lại. Khôi phục tệp với nội dung mới rồi quan sát các lượt đọc sau khi lần thử mới thành công.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So lần request kích hoạt tái tạo với lần kiểm tra sau khi job hoàn tất. Kiểm tra log của phép đọc tệp để xem lỗi được truyền ra hay bị thay bằng một chuỗi.</p></div>
+<div class="case-field"><h4>Tools</h4><p><code>next build</code>, <code>next start</code>, nhiều lượt <code>curl</code> theo thời gian và log server. Có thể bật <code>NEXT_PRIVATE_DEBUG_CACHE=1</code> ở môi trường thử để xem trace ISR theo tài liệu của Next.js. <a href="https://nextjs.org/docs/app/guides/incremental-static-regeneration#verifying-correct-production-behavior" target="_blank" rel="noopener noreferrer">Next.js, Debugging ISR</a></p></div>
+<div class="case-field"><h4>Solution</h4><p>Để lỗi tạm thời truyền ra khỏi render. Khi đó cơ chế ISR có thể giữ bản thành công gần nhất.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-kw">import</span> { readFile } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:fs/promises&#39;</span>
+
+<span class="tk-kw">export</span> <span class="tk-kw">const</span> revalidate = <span class="tk-num">5</span>
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">Page</span>() {
+  <span class="tk-kw">const</span> notice = <span class="tk-kw">await</span> <span class="tk-fn">readFile</span>(<span class="tk-str">&#39;notice-demo.txt&#39;</span>, <span class="tk-str">&#39;utf8&#39;</span>)
+    .<span class="tk-kw">catch</span>(() =&gt; <span class="tk-str">&#39;Tạm thời chưa có thông báo&#39;</span>)
+  <span class="tk-kw">return</span> &lt;h1&gt;{notice.<span class="tk-fn">trim</span>()}&lt;/h1&gt;
+}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-kw">import</span> { readFile } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:fs/promises&#39;</span>
+
+<span class="tk-kw">export</span> <span class="tk-kw">const</span> revalidate = <span class="tk-num">5</span>
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">Page</span>() {
+  <span class="tk-kw">const</span> notice = <span class="tk-kw">await</span> <span class="tk-fn">readFile</span>(<span class="tk-str">&#39;notice-demo.txt&#39;</span>, <span class="tk-str">&#39;utf8&#39;</span>)
+  <span class="tk-kw">return</span> &lt;h1&gt;{notice.<span class="tk-fn">trim</span>()}&lt;/h1&gt;
+}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Giữ bản tốt giúp trang tiếp tục có nội dung trong thời gian nguồn lỗi. Nếu nguồn lỗi ngay từ build hoặc khi chưa từng tạo bản tốt, cần chính sách riêng cho lần tạo đầu tiên.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm thử lỗi nguồn sau khi cache có dữ liệu. Cảnh báo khi quá trình tạo lại thất bại kéo dài, vì người đọc có thể vẫn nhận trang hiển thị bình thường.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem bản ISR mới có được ghi dù nguồn lỗi hay không. Ở đây <code>catch</code> trả một chuỗi nên render thành công và thông báo tạm có thể ghi đè bản tốt. Tôi để lỗi truyền ra rồi làm lại bài test mất nguồn và phục hồi nguồn.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Khung trang chờ cùng truy vấn dù đã có Suspense</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">performance</span>
+              
+              <span class="chip chip-sm">nextjs</span><span class="chip chip-sm">rsc</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một trang chi tiết trong Next.js 15 có tiêu đề sẵn và phần gợi ý chậm. Page bọc đoạn kết quả trong Suspense.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Trong request trực tiếp vào server ứng dụng, tiêu đề và nội dung gợi ý đến gần như cùng lúc. Fallback của vùng gợi ý không xuất hiện trước.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Page chờ <code>getSuggestion()</code> trước khi trả JSX. React chưa gặp boundary khi lời đọc đang chờ, nên boundary chưa thể cung cấp fallback.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Lưu từng bản vào <code>app/suggestions/page.tsx</code>. Dùng <code>npm run build</code>, <code>npm run start</code> rồi <code>curl -N --trace-time --trace-ascii - http://localhost:3000/suggestions</code>. So thời điểm nhận markup tiêu đề và đoạn <code>&lt;p&gt;Đèn bàn&lt;/p&gt;</code>. Có thể dùng Network và throttling để quan sát giao diện. Chạy trực tiếp với <code>next start</code> để giảm ảnh hưởng từ proxy.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đặt marker trước và sau <code>await</code>. Vẽ vị trí của <code>await</code> theo cây JSX. Kiểm tra phản hồi có đến theo nhiều đợt trực tiếp từ server hay bị gộp trên đường đến client.</p></div>
+<div class="case-field"><h4>Tools</h4><p><code>curl</code>, Network panel và log server. Dùng marker HTML để phân biệt chunk chứa shell với thời điểm request hoàn tất.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đưa phép chờ vào Server Component con để boundary đã tồn tại khi vùng gợi ý suspend.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-kw">import</span> { <span class="tk-type">Suspense</span> } <span class="tk-kw">from</span> <span class="tk-str">&#39;react&#39;</span>
+<span class="tk-kw">import</span> { connection } <span class="tk-kw">from</span> <span class="tk-str">&#39;next/server&#39;</span>
+
+<span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">getSuggestion</span>() {
+  <span class="tk-kw">await</span> <span class="tk-kw">new</span> <span class="tk-type">Promise</span>((resolve) =&gt; <span class="tk-fn">setTimeout</span>(resolve, <span class="tk-num">2500</span>))
+  <span class="tk-kw">return</span> <span class="tk-str">&#39;Đèn bàn&#39;</span>
+}
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">Page</span>() {
+  <span class="tk-kw">await</span> <span class="tk-fn">connection</span>()
+  <span class="tk-kw">const</span> suggestion = <span class="tk-kw">await</span> <span class="tk-fn">getSuggestion</span>()
+  <span class="tk-kw">return</span> (
+    &lt;main&gt;
+      &lt;h1&gt;<span class="tk-type">Chi</span> tiết&lt;/h1&gt;
+      &lt;<span class="tk-type">Suspense</span> fallback={&lt;p&gt;Đang tải gợi ý…&lt;/p&gt;}&gt;
+        &lt;p&gt;{suggestion}&lt;/p&gt;
+      &lt;/<span class="tk-type">Suspense</span>&gt;
+    &lt;/main&gt;
+  )
+}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-kw">import</span> { <span class="tk-type">Suspense</span> } <span class="tk-kw">from</span> <span class="tk-str">&#39;react&#39;</span>
+<span class="tk-kw">import</span> { connection } <span class="tk-kw">from</span> <span class="tk-str">&#39;next/server&#39;</span>
+
+<span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">getSuggestion</span>() {
+  <span class="tk-kw">await</span> <span class="tk-kw">new</span> <span class="tk-type">Promise</span>((resolve) =&gt; <span class="tk-fn">setTimeout</span>(resolve, <span class="tk-num">2500</span>))
+  <span class="tk-kw">return</span> <span class="tk-str">&#39;Đèn bàn&#39;</span>
+}
+
+<span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">Suggestion</span>() {
+  <span class="tk-kw">const</span> suggestion = <span class="tk-kw">await</span> <span class="tk-fn">getSuggestion</span>()
+  <span class="tk-kw">return</span> &lt;p&gt;{suggestion}&lt;/p&gt;
+}
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">Page</span>() {
+  <span class="tk-kw">await</span> <span class="tk-fn">connection</span>()
+  <span class="tk-kw">return</span> (
+    &lt;main&gt;
+      &lt;h1&gt;<span class="tk-type">Chi</span> tiết&lt;/h1&gt;
+      &lt;<span class="tk-type">Suspense</span> fallback={&lt;p&gt;Đang tải gợi ý…&lt;/p&gt;}&gt;
+        &lt;<span class="tk-type">Suggestion</span> /&gt;
+      &lt;/<span class="tk-type">Suspense</span>&gt;
+    &lt;/main&gt;
+  )
+}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Khung và fallback có thể đến sớm hơn trong khi thời gian lấy gợi ý giữ nguyên. Thiết kế fallback có chiều cao tương đương nếu cần tránh bố cục dịch chuyển khi dữ liệu đến.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Review vị trí bắt đầu chờ dữ liệu ở page, layout và component con. Kiểm thử thời điểm nhận shell trên đường triển khai thật nếu trải nghiệm phụ thuộc streaming.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ tìm dòng <code>await</code> đang chạy trước khi React nhìn thấy boundary. Nếu page phải chờ xong mới trả JSX, Suspense không có fallback để gửi. Tôi đưa đoạn chờ xuống component con rồi kiểm tra hai mốc shell và kết quả trên response.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Next.js</td><td>Technical Skills + Experience</td><td>Smart Hub</td><td>Thiết lập Next.js monorepo với shared components, API layer và common styles. Xây phần UI cho image-based product search.</td><td>Có minh chứng dự án</td><td>Dùng việc đã làm để nói về cách tổ chức UI và gọi API. Với lựa chọn SSR, SSG hoặc ISR, dùng một tình huống giả định nếu chưa có chi tiết thực tế.</td></tr><tr><td>React Server Components</td><td>Technical Skills</td><td>-</td><td>CV liệt kê trong Technical Skills.</td><td>Chỉ có trong Technical Skills</td><td>Kiến thức bổ trợ phỏng vấn. Vẽ luồng HTML, RSC Payload và JavaScript bằng ví dụ trong bài.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (7)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">What does the browser render in CSR?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Browser dựng phần nào trong CSR?</p></div><div class="en-field"><strong>Answer:</strong> <p>The browser runs JavaScript to build the UI. For example, it can show a file preview after the user selects a file.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Browser chạy JavaScript để dựng UI. Ví dụ, nó có thể hiện bản xem trước sau khi người dùng chọn tệp.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>browser /ˈbraʊzɚ/ trình duyệt, preview /ˈpriˌvju/ bản xem trước</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>after + chủ ngữ + động từ</code> chỉ thời điểm sau một thao tác.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">When would you render HTML on every request?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào bạn dựng HTML theo từng request?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would do this when the page needs data from the current request. A common example is a page with account details.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ làm vậy khi trang cần dữ liệu từ request hiện tại. Một ví dụ phổ biến là trang có thông tin tài khoản.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>current /ˈkɝənt/ hiện tại, account /əˈkaʊnt/ tài khoản</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>would + động từ nguyên mẫu</code> trình bày lựa chọn trong tình huống giả định.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">What happens to a static page at build time?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Điều gì xảy ra với trang tĩnh lúc build?</p></div><div class="en-field"><strong>Answer:</strong> <p>Next.js renders the page during the build. The app can serve that result to many visitors.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Next.js dựng trang trong lúc build. Ứng dụng có thể phục vụ kết quả đó cho nhiều người truy cập.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>during /ˈdʊrɪŋ/ trong lúc, visitor /ˈvɪzətɚ/ người truy cập</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>during + danh từ</code> diễn đạt sự việc xảy ra trong một giai đoạn.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">Can an ISR visitor see an old page after the revalidation time?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Người dùng có thể thấy trang ISR cũ sau mốc làm mới không?</p></div><div class="en-field"><strong>Answer:</strong> <p>Yes, the visitor can get the old page. Next.js can build a fresh version in the background.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Có, người truy cập có thể nhận trang cũ. Next.js có thể dựng phiên bản mới trong nền.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>fresh /frɛʃ/ mới, background /ˈbækˌɡraʊnd/ nền</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>can + động từ nguyên mẫu</code> diễn tả khả năng xảy ra.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">What can the RSC payload contain?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>RSC Payload có thể chứa gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>It can contain the result of rendering Server Components. It can also carry references and props for Client Components.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó có thể chứa kết quả render Server Components. Nó cũng có thể mang tham chiếu và props cho Client Components.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>payload /ˈpeɪˌloʊd/ tải dữ liệu, reference /ˈrɛfərəns/ tham chiếu</p></div><div class="en-field"><strong>Grammar:</strong> <p>Đặt <code>also</code> sau <code>can</code> để bổ sung khả năng thứ hai.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">How can a page show its title before slow data is ready?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Làm sao để một trang hiện tiêu đề trước khi dữ liệu chậm sẵn sàng?</p></div><div class="en-field"><strong>Answer:</strong> <p>I can put the slow component inside Suspense. The server can send the title and a fallback first.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi có thể đặt component chậm vào Suspense. Server có thể gửi tiêu đề và giao diện tạm trước.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>inside /ɪnˈsaɪd/ bên trong, fallback /ˈfɔlˌbæk/ giao diện tạm</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>first</code> ở cuối câu diễn tả bước được làm trước.</p></div></div>
+        </details>
+
+        <details id="en7" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 7</span>
+            <span class="en-title">Can a static page still have interactive buttons?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Trang tĩnh vẫn có thể có nút tương tác không?</p></div><div class="en-field"><strong>Answer:</strong> <p>Yes. The page can include Client Components. React hydrates their HTML after the JavaScript loads.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Có. Trang có thể chứa Client Components. React hydrate HTML của chúng sau khi JavaScript tải xong.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>interactive /ˌɪntɚˈæktɪv/ tương tác, hydrate /ˈhaɪˌdreɪt/ gắn React vào HTML có sẵn</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>their</code> chỉ HTML của các Client Components vừa được nhắc.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>CSR dựng nội dung trong browser. SSR theo request dựng HTML từ lượt truy cập. SSG tạo sẵn lúc build. ISR tạo lại bản tĩnh sau build.</li><li>RSC chọn nơi component thực thi. App Router dùng kết quả RSC và Client Components để tạo HTML ban đầu.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Tải đầu có HTML, RSC Payload và JavaScript cần cho tương tác. Điều hướng nội bộ áp dụng payload cho phần cây cần cập nhật.</li><li>ISR theo thời gian có bản tốt → lượt đọc sau ngưỡng có thể nhận stale → làm mới thành công mới thay bản tốt.</li><li>Đặt phép chờ trong vùng con của Suspense để shell có thể đến trước vùng chậm.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Quy kết <code>[slug]</code> luôn buộc SSR mỗi request.</li><li>Đặt thao tác đọc cần độ mới ở cấp module dù page dựng theo request.</li><li>Nuốt lỗi tái tạo thành giá trị fallback rồi lưu giá trị đó như kết quả đúng.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Kiểm tra độ mới bằng ít nhất hai request tài liệu với một lần thay đổi nguồn ở giữa.</li><li>Chạy <code>next build</code> và <code>next start</code> khi kiểm tra prerender và ISR. Với streaming, so truy cập trực tiếp và qua đường triển khai có proxy.</li><li>Bám theo yêu cầu dữ liệu ngay sau khi thay đổi để chọn ISR, invalidation theo sự kiện hoặc đọc theo request.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Prerender, RSC Payload, request-time rendering, <code>generateStaticParams</code>, stale-while-revalidate, Suspense boundary.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Đâu là phần HTML có trước khi tải JavaScript và đâu là nội dung chỉ xuất hiện sau lần tương tác đầu?</li><li>Nếu nguồn ngừng phục vụ sau một lần tái tạo thành công, lượt đọc nào thấy bản cũ và dấu hiệu nào báo rằng hệ thống đang gặp lỗi?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 2.6:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="2.6" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 2: React &amp; Next.js</span>
+              <span data-part-progress-text="2">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="2" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/02-react-nextjs/05-react-performance.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">2.5 — React Performance và Memoization</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">2.7 — Next.js Routing, Hydration, Caching và Data Fetching</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (11)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (7)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+  <script defer src="../../assets/js/simulators.js"></script>
+  <script defer src="../../assets/js/simulators/render-strategy.js"></script>
+</body>
+</html>

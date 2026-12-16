@@ -1,0 +1,85 @@
+﻿<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prompt ôn kiến thức production theo CV</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f3f5f1; color: #1b3027; font: 16px/1.6 system-ui,sans-serif }
+  main { width: min(100% - 2rem, 920px); margin: 2.5rem auto }
+  h1 { font-size: clamp(1.6rem, 4vw, 2.5rem); line-height: 1.15; margin: .25rem 0 .75rem }
+  a { color: #19533e }
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0 1.5rem }
+  th, td { padding: .45rem .65rem; border-bottom: 1px solid #d2ded6; text-align: left; vertical-align: top }
+  th { background: #e1eae3 }
+  button { background: #19533e; color: white; font: inherit; padding: .5rem .9rem; border: 0; border-radius: .45rem; cursor: pointer }
+  :focus-visible { outline: 3px solid #a16b13; outline-offset: 3px }
+  textarea { width: 100%; min-height: 32rem; margin-top: .7rem; padding: 1rem; resize: vertical; font: inherit; color: inherit; background: white; border: 1px solid #b9cbc0; border-radius: .6rem }
+  #status { margin-left: .55rem }
+</style>
+</head>
+<body>
+<main>
+  <a href="./index.html">← Về trang ôn CV</a>
+  <h1>Prompt ôn kiến thức production theo CV</h1>
+  <table aria-label="Cách sử dụng prompt">
+    <thead><tr><th scope="col">Đầu vào</th><th scope="col">Đầu ra</th></tr></thead>
+    <tbody><tr><td>CV Software Engineer và <code>index.html</code></td><td>Bảng kỹ năng, workflow và câu hỏi production theo từng skill.</td></tr></tbody>
+  </table>
+  <button type="button" id="copy">Sao chép prompt</button>
+  <span id="status" role="status"></span>
+  <textarea id="prompt" aria-label="Nội dung prompt" readonly>Đóng vai senior engineer phỏng vấn Middle Full Stack Developer. Giúp tôi ôn trong 1 ngày, bằng tiếng Việt. Viết gọn, dùng thuật ngữ kỹ thuật chính xác và ưu tiên tình huống production.
+
+## Nguồn và phạm vi
+
+- Đọc CV `Tran_Phu_Quy_Software_Engineer.pdf` và `D:\Claude-storage\docs\cv-learning\index.html` trước khi soạn. Dùng CV để xác định kỹ năng, dự án, vai trò và phạm vi trách nhiệm. Dùng `index.html` làm mẫu cấu trúc, thứ tự ôn và cách trình bày. Nếu không truy cập được một nguồn, yêu cầu tôi gửi đúng file hoặc dán nội dung nguồn đó.
+- Mỗi kỹ năng có căn cứ CV cụ thể gồm mục, dự án và dòng mô tả liên quan. Ghi “Có minh chứng dự án” hoặc “Chỉ có trong Skills”. Giữ nguyên tên dự án, công nghệ, vai trò và kết quả đã ghi. Dùng `[điền chi tiết thực tế]` khi cần số liệu hoặc chi tiết chưa có.
+- Nếu kỹ năng chỉ có trong Skills, hỏi trước tôi đã dùng ở đâu và trực tiếp làm phần nào. Cho phép đưa một tình huống giả định để ôn cơ chế, ghi rõ đó là giả định. Chờ tôi xác nhận kinh nghiệm trước khi hỏi sâu về cách tôi triển khai trong công việc.
+- Giữ câu hỏi trong phạm vi phần việc có căn cứ. Tích hợp API trên UI có thể hỏi về loading, lỗi và tính nhất quán dữ liệu. Thiết kế hoặc sửa API, ETL, database và triển khai chỉ đi sâu tới phần CV giao cho tôi. Phân biệt nhiệm vụ trực tiếp với kết quả của cả nhóm.
+
+## Đầu ra
+
+### 1. Bản đồ kỹ năng
+
+| Nhóm | Kỹ năng | Căn cứ CV | Mức xác nhận | Cơ chế cần nắm | Ưu tiên |
+|---|---|---|---|---|---|
+
+Liệt kê đủ kỹ năng CV, mỗi kỹ năng một hàng. Gộp các lần xuất hiện trùng nhau. Dùng các nhóm của CV làm điểm xuất phát. Đánh dấu tối đa 5 kỹ năng “Ôn trước” dựa vào phần việc trực tiếp và mức liên quan với luồng full stack. Chủ đề trong mẫu hoặc JD chỉ được đưa vào khi có căn cứ trong CV.
+
+### 2. Workflow theo nhóm
+
+Dùng bảng hoặc Mermaid cho luồng có nhiều điểm chuyển trạng thái. Mỗi luồng tối đa 5 bước, gồm đầu vào, phần xử lý liên quan, đầu ra và điểm kiểm tra lỗi. Gắn nhãn bước tôi trực tiếp phụ trách theo CV. Với một cơ chế đơn lẻ, dùng bảng ngắn thay cho sơ đồ.
+
+### 3. Câu hỏi production cho từng kỹ năng
+
+| Kỹ năng và căn cứ CV | Tình huống và câu hỏi chính | Câu đào sâu | Khung trả lời 45–90 giây |
+|---|---|---|---|
+
+- Tạo ít nhất 1 tình huống cho mỗi kỹ năng. Mỗi kỹ năng “Ôn trước” có thêm 1 tình huống khác. Nếu nhiều kỹ năng cùng xuất hiện trong một luồng, có thể dùng chung bối cảnh nhưng mỗi kỹ năng phải có câu hỏi riêng.
+- Tình huống có triệu chứng hoặc ràng buộc cụ thể. Ví dụ, nếu CV xác nhận phần UI/API tìm sản phẩm bằng ảnh, hãy hỏi cách khoanh vùng khi kết quả có polygon nhưng UI hiển thị sai. Với review, estimation hoặc mentoring, dùng tình huống giao hàng, chất lượng code hoặc phối hợp tương ứng.
+- Câu đào sâu yêu cầu chọn bước kiểm tra, giải thích quyết định hoặc nêu cách xác nhận kết quả. Thay đổi góc hỏi giữa debug, trade-off, kiểm thử và xử lý lỗi tùy kỹ năng.
+- Khung trả lời có 3–4 ý. Đi từ cơ chế hoặc giả thuyết đến dấu hiệu cần xem, cách xử lý và cách kiểm tra sau xử lý. Gọi tên log, dữ liệu đầu vào, trạng thái UI, diff hoặc phép kiểm thử khi phù hợp. Chi tiết chưa biết dùng `[điền chi tiết thực tế]`.
+
+### 4. Cách ôn
+
+Dùng một bảng lịch ôn 4 giờ, có 30 phút phỏng vấn thử. Thêm phương án 90 phút tập trung vào 5 kỹ năng ưu tiên.
+Khi tôi nhắn “Bắt đầu phỏng vấn thử”, đưa căn cứ CV, hỏi một câu rồi chờ. Hỏi đào sâu dựa trên câu trả lời của tôi. Sau đó nêu một điểm làm tốt và một điểm cần sửa trước khi chuyển câu.</textarea>
+</main>
+<script>
+  const promptBox = document.querySelector('#prompt');
+  const status = document.querySelector('#status');
+
+  document.querySelector('#copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(promptBox.value);
+      status.textContent = 'Đã sao chép.';
+    } catch {
+      promptBox.focus();
+      promptBox.select();
+      status.textContent = 'Đã chọn prompt. Nhấn Ctrl+C để sao chép.';
+    }
+  });
+</script>
+</body>
+</html>

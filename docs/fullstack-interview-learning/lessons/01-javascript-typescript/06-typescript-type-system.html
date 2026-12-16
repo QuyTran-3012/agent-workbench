@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1.6 TypeScript: Type System, Generic, Narrowing — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="1.6" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson is-current" data-lesson-link="1.6" aria-current="page"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (11)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (7)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 1: JavaScript &amp; TypeScript</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 1.6</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 1.6</span>
+        <span class="badge badge-p0">P0</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">50 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="1.6" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>TypeScript: Type System, Generic, Narrowing</h1>
+      <div class="lesson-summary"><p>Vì sao một response đã được gán kiểu vẫn có thể làm UI lỗi? Bài này theo dấu một giá trị từ lúc compiler kiểm tra kiểu đến lúc JavaScript chạy, rồi dùng generic, utility types và narrowing để viết hợp đồng có thể kiểm chứng. Kinh nghiệm phát triển frontend Vue 3 và TypeScript ở Smart Exchange là điểm xuất phát để giải thích cách kiểm tra dữ liệu giữa UI và API khi phỏng vấn Full Stack.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Dự đoán phép gán nào hợp lệ theo cấu trúc, kể cả khi object literal và biến trung gian có cùng dữ liệu.</li><li>Giải thích kiểu compiler suy ra khi dùng annotation, <code>satisfies</code> và <code>as</code>, đồng thời chỉ ra JavaScript nào thực sự chạy.</li><li>Viết generic giữ liên hệ giữa object, key và kiểu của giá trị được đọc.</li><li>Dùng mapped type và conditional type để suy ra kiểu patch, kiểu trường hoặc một nhánh của union.</li><li>Thu hẹp <code>unknown</code> bằng kiểm tra runtime và dùng <code>never</code> để phát hiện nhánh nghiệp vụ bị bỏ sót.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=typescript" class="chip chip-link">TypeScript</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="chip chip-link">1.4 Object Reference, Prototype và Copy</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-structural-typing"><td>structural typing</td><td>/ˈstrʌktʃərəl ˈtaɪpɪŋ/</td><td>định kiểu theo cấu trúc</td><td>So các thành viên của kiểu khi kiểm tra khả năng gán</td></tr><tr id="term-assignability"><td>assignability</td><td>/əˌsaɪnəˈbɪləti/</td><td>khả năng gán</td><td>Cho biết kiểu nguồn có dùng được ở vị trí đòi kiểu đích hay không</td></tr><tr id="term-type-erasure"><td>type erasure</td><td>/ˈtaɪp ɪˈreɪʃɚ/</td><td>xóa thông tin kiểu</td><td>Khi sinh JavaScript, compiler bỏ các khai báo và biểu thức chỉ dùng để kiểm kiểu</td></tr><tr id="term-type-annotation"><td>type annotation</td><td>/ˈtaɪp ˌænəˈteɪʃən/</td><td>chú thích kiểu</td><td>Khai báo kiểu tại một vị trí như biến, tham số hoặc giá trị trả về</td></tr><tr id="term-type-assertion"><td>type assertion</td><td>/ˈtaɪp əˈsɝʃən/</td><td>khẳng định kiểu</td><td>Chỉ định kiểu mà checker nên dùng cho biểu thức, trong giới hạn của phép assertion</td></tr><tr id="term-type-inference"><td>type inference</td><td>/ˈtaɪp ˈɪnfərəns/</td><td>suy luận kiểu</td><td>Suy ra kiểu từ biểu thức, đối số hoặc ngữ cảnh</td></tr><tr id="term-generic-constraint"><td>generic constraint</td><td>/dʒəˈnɛrɪk kənˈstreɪnt/</td><td>ràng buộc generic</td><td>Giới hạn tập kiểu có thể truyền cho một tham số kiểu</td></tr><tr id="term-mapped-type"><td>mapped type</td><td>/ˈmæpt ˌtaɪp/</td><td>kiểu ánh xạ</td><td>Duyệt tập key để dựng hoặc biến đổi các property trong kiểu</td></tr><tr id="term-conditional-type"><td>conditional type</td><td>/kənˈdɪʃənəl ˌtaɪp/</td><td>kiểu có điều kiện</td><td>Chọn kiểu kết quả dựa trên một phép kiểm kiểu</td></tr><tr id="term-narrowing"><td>narrowing</td><td>/ˈnæroʊɪŋ/</td><td>thu hẹp kiểu</td><td>Suy ra kiểu cụ thể hơn tại một điểm trong luồng chạy</td></tr><tr id="term-type-predicate"><td>type predicate</td><td>/ˈtaɪp ˈprɛdɪkət/</td><td>vị từ kiểu</td><td>Chữ ký <code>value is T</code> cung cấp thông tin thu hẹp cho caller</td></tr><tr id="term-discriminated-union"><td>discriminated union</td><td>/dɪˈskrɪməˌneɪtɪd ˈjunjən/</td><td>union có trường phân biệt</td><td>Các nhánh có chung một key với giá trị literal phân biệt từng nhánh</td></tr><tr id="term-exhaustiveness"><td>exhaustiveness</td><td>/ɪɡˈzɔstɪvnəs/</td><td>tính bao quát</td><td>Mọi thành viên của union đã có nhánh xử lý</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-typescript-kiem-tra-hop-dong-cua-code-javascript">WHAT: TypeScript kiểm tra hợp đồng của code JavaScript</h3>
+<p>TypeScript thêm cú pháp kiểu và phân tích tĩnh vào JavaScript. Ví dụ <code>interface HasId { id: string }</code> nhận cả object thường lẫn instance từ một class có <code>id: string</code> phù hợp. Checker chủ yếu xét cấu trúc của kiểu nguồn so với các thành viên mà kiểu đích yêu cầu. Với thành viên <code>private</code> hoặc <code>protected</code> của class, khả năng tương thích còn phụ thuộc vào nguồn gốc khai báo của thành viên. <a href="https://www.typescriptlang.org/docs/handbook/type-compatibility.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook, Type Compatibility</a></p>
+<p><code>interface</code>, type alias, annotation và tham số kiểu bị xóa khi sinh JavaScript. Các cấu trúc TypeScript có hành vi runtime, chẳng hạn <code>enum</code> thường, có thể sinh JavaScript. Nếu pipeline chỉ chuyển đổi cú pháp, vẫn cần chạy <code>tsc --noEmit</code> để kiểm tra kiểu. <a href="https://www.typescriptlang.org/docs/handbook/2/basic-types.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook, The Basics</a>, <a href="https://www.typescriptlang.org/docs/handbook/enums.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook, Enums</a></p>
+<h3 id="why-cung-mot-hop-dong-can-hai-loai-kiem-tra">WHY: Cùng một hợp đồng cần hai loại kiểm tra</h3>
+<p>Compiler có thể bắt chỗ UI đọc sai trường của một kiểu đã biết. Dữ liệu từ JSON, file hay bộ nhớ trình duyệt chỉ có giá trị cụ thể khi chương trình chạy. Giữ kiểu <code>unknown</code> tại điểm nhận buộc code kiểm tra dữ liệu trước khi đọc trường. Guard hoặc parser phải kiểm các trường thực sự dùng, kể cả khi frontend và backend import cùng một kiểu.</p>
+<h3 id="how-giu-quan-he-giua-cac-kieu-va-thu-hep-theo-nhanh">HOW: Giữ quan hệ giữa các kiểu và thu hẹp theo nhánh</h3>
+<ul><li>Union <code>A | B</code> cho phép giá trị thuộc một trong hai kiểu. Trước khi kiểm tra, thao tác phải hợp lệ với mọi khả năng còn lại. Intersection <code>A &amp; B</code> yêu cầu thỏa cả hai kiểu, có thể tạo ra trường kiểu <code>never</code> nếu hai khai báo trường xung đột.</li><li>Generic cho phép một hàm hoặc kiểu nhận tham số kiểu. Với <code>K extends keyof T</code>, caller chọn một key hợp lệ của <code>T</code>. Khi <code>K</code> là một key cụ thể, <code>T[K]</code> cho kết quả đúng với kiểu của trường đó.</li><li>Utility type biến đổi kiểu đã có. <code>Partial&lt;T&gt;</code> làm các trường cấp ngoài thành tùy chọn. <code>Pick&lt;T, K&gt;</code> giữ các key được chọn, <code>Omit&lt;T, K&gt;</code> bỏ key khỏi kiểu kết quả, còn <code>Record&lt;K, V&gt;</code> gán kiểu giá trị <code>V</code> cho tập key <code>K</code>. <code>Extract</code> và <code>Exclude</code> lọc các thành viên của union theo quan hệ gán. <a href="https://www.typescriptlang.org/docs/handbook/utility-types.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook, Utility Types</a></li><li>Narrowing dùng guard, phép gán và luồng điều khiển để suy ra kiểu tại một điểm. <code>typeof</code>, <code>instanceof</code>, <code>in</code> và so sánh literal cho checker các loại bằng chứng khác nhau. Sau một <code>return</code>, checker chỉ xét các đường còn đi tới câu tiếp theo. <a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook, Narrowing</a></li></ul>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng generic khi chữ ký cần giữ một quan hệ, chẳng hạn kiểu phần tử đi từ đối số vào kết quả. Khi hàm chỉ cần <code>id: string</code> và trả <code>string</code>, nhận trực tiếp <code>{ id: string }</code> thường đủ.</li><li>Dùng union có trường phân biệt khi mỗi trạng thái có dữ liệu riêng. Một object gồm toàn trường tùy chọn phù hợp hơn nếu các trường thực sự độc lập.</li><li>Dùng utility type để dẫn xuất hợp đồng nội bộ. Khi hợp đồng truyền qua mạng có tên trường, mặc định hay cấu trúc riêng, viết mapper hoặc parser cho ranh giới đó.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li><code>value as User</code> có thể làm phép đọc <code>value.name</code> qua kiểm kiểu. Giá trị JavaScript vẫn giữ nguyên, kể cả khi <code>name</code> là số. Assertion thông thường vẫn có giới hạn tương thích, còn <code>as unknown as User</code> có thể đi vòng qua giới hạn đó.</li><li><code>satisfies</code> kiểm biểu thức có gán được cho kiểu đích và giữ kiểu kết quả của biểu thức. Kiểu đích có thể cung cấp contextual typing, nên kiểu suy ra vẫn có thể khác khi bỏ <code>satisfies</code>.</li><li><code>Readonly&lt;T&gt;</code> chặn ghi property cấp ngoài qua kiểu đó. Alias có quyền ghi vẫn có thể sửa cùng object. Muốn phân tích danh tính object và dữ liệu dùng chung, xem bài 1.4.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Giả sử hàm <code>readField&lt;T, K extends keyof T&gt;(row: T, key: K): T[K]</code> nhận <code>{ id: &quot;A7&quot;, retries: 2 }</code> và <code>&quot;retries&quot;</code>. Sau đó caller đưa kết quả vào <code>format(value: string | number)</code>, nơi nhánh <code>typeof value === &quot;number&quot;</code> trả <code>value.toFixed(0)</code> ngay.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Compiler xét gì</th><th>Hệ quả ở ví dụ</th></tr></thead><tbody><tr><td>1. Suy luận tham số kiểu</td><td>Dùng kiểu của đối số làm dữ kiện cho <code>T</code> và <code>K</code></td><td><code>T</code> có <code>id: string</code> và <code>retries: number</code>, <code>K</code> là <code>&quot;retries&quot;</code></td></tr><tr><td>2. Kiểm constraint</td><td><code>keyof T</code> cho tập key <code>&quot;id&quot;</code> hoặc <code>&quot;retries&quot;</code></td><td><code>&quot;retries&quot;</code> hợp lệ, <code>&quot;count&quot;</code> bị từ chối</td></tr><tr><td>3. Tính kiểu kết quả</td><td>Indexed access <code>T[K]</code> lấy kiểu của trường tương ứng</td><td>Kết quả của lời gọi này có kiểu <code>number</code></td></tr><tr><td>4. Theo luồng của <code>format</code></td><td>Bên trong hàm, tham số bắt đầu với kiểu đã khai báo. Guard <code>typeof</code> phân biệt hai nhánh</td><td>Trong nhánh số có thể gọi <code>toFixed</code>. Sau <code>return</code> của nhánh đó, tham số còn kiểu <code>string</code></td></tr><tr><td>5. Sinh và chạy JS</td><td>Compiler bỏ cú pháp kiểu, giữ <code>row[key]</code>, <code>typeof</code> và <code>return</code></td><td>JavaScript đọc trường và thử guard bằng giá trị thật</td></tr></tbody></table></div>
+<p>Compiler tính mapped type và conditional type ở bước kiểm kiểu. Ví dụ <code>type Patch&lt;T&gt; = { [K in keyof T]?: T[K] }</code> thêm dấu <code>?</code> cho từng trường. Với <code>type Remove&lt;T, U&gt; = T extends U ? never : T</code>, <code>Remove&lt;&quot;new&quot; | &quot;done&quot;, &quot;done&quot;&gt;</code> cho <code>&quot;new&quot;</code>. Điều kiện phân phối qua các nhánh vì <code>T</code> đứng trực tiếp bên trái <code>extends</code> và là tham số kiểu. Viết <code>[T] extends [U]</code> để xét union như một khối trong ví dụ này. <a href="https://www.typescriptlang.org/docs/handbook/2/generics.html" target="_blank" rel="noopener noreferrer">TypeScript Handbook, Generics</a>, <a href="https://www.typescriptlang.org/docs/handbook/2/mapped-types.html" target="_blank" rel="noopener noreferrer">Mapped Types</a>, <a href="https://www.typescriptlang.org/docs/handbook/2/conditional-types.html" target="_blank" rel="noopener noreferrer">Conditional Types</a></p>
+<p>Một biến có thể có kiểu quan sát được khác nhau dọc đường chạy. Sau <code>let value: string | number = 1</code>, ở điểm đọc đầu tiên compiler biết <code>value</code> là <code>number</code>. Phép gán <code>value = &quot;ok&quot;</code> vẫn hợp lệ theo kiểu khai báo và điểm đọc kế tiếp thấy <code>string</code>. Nếu hai nhánh gán hai kiểu khác nhau rồi cùng đi đến một điểm, kiểu tại điểm đó có thể trở lại thành union.</p>
+<p>Toán tử <code>in</code> kiểm sự tồn tại của property trên object hoặc chuỗi prototype. Từ TypeScript 4.9, sau khi thu hẹp <code>raw</code> về <code>object</code>, kiểm <code>&quot;name&quot; in raw</code> có thể cho checker kiểu <code>object &amp; Record&lt;&quot;name&quot;, unknown&gt;</code>. Chỗ đọc <code>raw.name</code> khi đó hợp lệ về cú pháp kiểu, còn kiểu của giá trị vẫn là <code>unknown</code> cho đến khi kiểm tiếp. Với một union đã có trường <code>name</code> tùy chọn, thành viên đó có thể còn ở cả hai nhánh vì property có thể hiện diện hoặc vắng mặt. <a href="https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#unlisted-property-narrowing-with-the-in-operator" target="_blank" rel="noopener noreferrer">TypeScript 4.9, Unlisted Property Narrowing</a>, <a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#the-in-operator-narrowing" target="_blank" rel="noopener noreferrer">TypeScript Handbook, <code>in</code> narrowing</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Khi giải bài phỏng vấn, hãy liệt kê các thành viên union rồi gạch những thành viên bị loại trên từng đường. Đây là mô hình cho các ví dụ nhỏ. Checker thực tế phân tích cả phép gán, đường rẽ, đường đi tới điểm sử dụng và thông tin kiểu từ ngữ cảnh. Phạm vi thu hẹp phụ thuộc vào cú pháp và phiên bản compiler. Các ví dụ dùng TypeScript 4.9 trở lên, <code>strict</code> và JavaScript đích ES2022. Ví dụ có thêm tùy chọn compiler sẽ ghi rõ. <a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html#control-flow-analysis" target="_blank" rel="noopener noreferrer">TypeScript Handbook, Control Flow Analysis</a>, <a href="https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html" target="_blank" rel="noopener noreferrer">TypeScript 4.9, <code>satisfies</code> và narrowing với <code>in</code></a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="5"><div class="diagram-head"><figcaption class="diagram-title">Từ JSON tới nhánh hiển thị</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 5</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Nhận unknown</span></button><p class="flow-step-desc">Đọc kết quả parse và giữ kiểu unknown tại ranh giới.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Kiểm tra object</span></button><p class="flow-step-desc">Loại null và các giá trị không phải object trước khi dùng toán tử in.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Kiểm tra trường</span></button><p class="flow-step-desc">So literal của kind và kiểm kiểu của các trường cần đọc trong nhánh tương ứng.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Trả kiểu miền</span></button><p class="flow-step-desc">Tạo kết quả đã kiểm tra hoặc trả lỗi có thông tin về trường sai.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Chọn nhánh hiển thị</span></button><p class="flow-step-desc">Dùng switch theo kind và kiểm tra phần còn lại bằng never.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Nhận unknown</div><p class="flow-active-desc" data-flow-active-desc>Đọc kết quả parse và giữ kiểu unknown tại ranh giới.</p></div></figure>
+<p>Đọc từ trên xuống. Ba bước đầu dùng giá trị thật, kể cả khi payload trông đúng trong editor. Sau bước trả kiểu miền, caller dùng hợp đồng đã kiểm chứng. Khi thêm một trạng thái vào union, xem <code>switch</code> nào còn nhận được trạng thái đó ở nhánh mặc định.</p>
+<p>Trong simulator <strong>TypeScript Control Flow Narrowing</strong>, áp dụng <code>typeof x === &#39;object&#39;</code> và đi theo TRUE. Dự đoán vì sao union vẫn có <code>null</code>. Áp dụng tiếp <code>x === null</code> và đi theo FALSE, rồi thử <code>x.kind === &#39;circle&#39;</code> để tách hai kiểu hình. Reset rồi thử <code>if (x)</code> để thấy <code>string</code> và <code>number</code> còn xuất hiện ở cả hai nhánh vì <code>&quot;&quot;</code> và <code>0</code>. Simulator xét từng guard trên tập kiểu có sẵn. Dùng ví dụ 5 để kiểm tra thêm early return và <code>never</code> bằng compiler.</p>
+      <div class="sim-stack"><div class="sim" data-sim="narrowing"></div></div>
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <p>Chạy từng block <code>ts run</code> như một file độc lập. Để kiểm cả các dòng đánh dấu <code>@ts-expect-error</code>, dùng <code>tsc --noEmit --strict --target ES2022 ten-file.ts</code>. Lệnh báo lỗi nếu dòng kế tiếp không còn gây ra lỗi kiểu. Checker của bài chuyển TypeScript sang JavaScript rồi so output.</p>
+<h3 id="vi-du-1-hai-cach-truyen-cung-mot-cau-truc">Ví dụ 1: Hai cách truyền cùng một cấu trúc</h3>
+<p>Hàm dựng nhãn chỉ cần mã. Thử đưa vào một biến chứa thêm trường và đưa object literal trực tiếp.</p>
+<div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">interface</span> <span class="tk-type">HasId</span> {
+  id: <span class="tk-type">string</span>;
+}
+
+<span class="tk-kw">function</span> <span class="tk-fn">label</span>(row: <span class="tk-type">HasId</span>): <span class="tk-type">string</span> {
+  <span class="tk-kw">return</span> <span class="tk-str">`Row ${row.id}`</span>;
+}
+
+<span class="tk-kw">const</span> stored = { id: <span class="tk-str">&quot;A7&quot;</span>, region: <span class="tk-str">&quot;APAC&quot;</span> };
+console.<span class="tk-fn">log</span>(<span class="tk-fn">label</span>(stored));
+<span class="tk-cmt">// @ts-expect-error Object literal written here has an extra property.</span>
+console.<span class="tk-fn">log</span>(<span class="tk-fn">label</span>({ id: <span class="tk-str">&quot;A7&quot;</span>, region: <span class="tk-str">&quot;APAC&quot;</span> }));
+console.<span class="tk-fn">log</span>(stored.region);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">Row A7
+Row A7
+APAC</code></pre></div>
+<p><code>stored</code> có <code>id</code> đúng kiểu, nên gán được theo cấu trúc. Với literal viết ngay tại nơi gọi, checker còn dùng excess property check và báo <code>region</code> là trường ngoài hợp đồng. Sau khi sinh JavaScript, cả hai lần gọi đều đọc <code>id</code>. Sau lần gọi đầu, object vẫn có <code>region</code>.</p>
+<p><strong>Lỗi thường gặp</strong> Suy từ lỗi ở literal rằng kiểu <code>HasId</code> chỉ chấp nhận object có đúng một key.</p>
+<p><strong>Ứng dụng production</strong> Đặt shape nhỏ ở chữ ký helper. Nếu hợp đồng yêu cầu lọc trường ở runtime, tạo object mới với các trường cần trả.</p>
+<h3 id="vi-du-2-generic-tra-dung-kieu-theo-key">Ví dụ 2: Generic trả đúng kiểu theo key</h3>
+<p>Một helper lấy giá trị từ object phải từ chối key sai và giữ kiểu riêng của từng trường.</p>
+<div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">function</span> readField&lt;T, K <span class="tk-kw">extends</span> <span class="tk-kw">keyof</span> T&gt;(row: T, key: K): T[K] {
+  <span class="tk-kw">return</span> row[key];
+}
+
+<span class="tk-kw">const</span> row = { id: <span class="tk-str">&quot;A7&quot;</span>, retries: <span class="tk-num">2</span> };
+console.<span class="tk-fn">log</span>(<span class="tk-fn">readField</span>(row, <span class="tk-str">&quot;retries&quot;</span>).<span class="tk-fn">toFixed</span>(<span class="tk-num">1</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">readField</span>(row, <span class="tk-str">&quot;id&quot;</span>).<span class="tk-fn">toLowerCase</span>());
+<span class="tk-cmt">// @ts-expect-error The fixture has no such key.</span>
+console.<span class="tk-fn">log</span>(<span class="tk-fn">readField</span>(row, <span class="tk-str">&quot;attempts&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">2.0
+a7
+undefined</code></pre></div>
+<p>Compiler suy ra <code>K</code> riêng tại từng lời gọi rồi tính <code>T[K]</code>. Dòng cuối cố ý vượt qua diagnostic để xem hành vi JS. Object fixture không có <code>attempts</code>, nên phép đọc trả <code>undefined</code>.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng chung kiểu trả về <code>T[keyof T]</code>, khiến hai lời gọi hợp lệ đều trả <code>string | number</code> ở góc nhìn của caller.</p>
+<p><strong>Ứng dụng production</strong> Dùng chữ ký này cho lookup với key đã biết ở compile time. Khi key đến từ URL hoặc storage, xác thực key với tập key thực tế trước khi gọi.</p>
+<h3 id="vi-du-3-dan-xuat-hop-dong-patch-va-loc-union">Ví dụ 3: Dẫn xuất hợp đồng patch và lọc union</h3>
+<p>Màn hình cho sửa <code>label</code> hoặc <code>retryLimit</code>, rồi dựng kết quả lưu theo hai nhánh.</p>
+<div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">type</span> <span class="tk-type">Settings</span> = { id: <span class="tk-type">string</span>; label: <span class="tk-type">string</span>; retryLimit: <span class="tk-type">number</span> };
+<span class="tk-kw">type</span> <span class="tk-type">SettingsPatch</span> = <span class="tk-type">Partial</span>&lt;<span class="tk-type">Pick</span>&lt;<span class="tk-type">Settings</span>, <span class="tk-str">&quot;label&quot;</span> | <span class="tk-str">&quot;retryLimit&quot;</span>&gt;&gt;;
+<span class="tk-kw">type</span> <span class="tk-type">SaveResult</span> =
+  | { kind: <span class="tk-str">&quot;saved&quot;</span>; value: <span class="tk-type">Settings</span> }
+  | { kind: <span class="tk-str">&quot;failed&quot;</span>; reason: <span class="tk-type">string</span> };
+<span class="tk-kw">type</span> <span class="tk-type">Saved</span> = <span class="tk-type">Extract</span>&lt;<span class="tk-type">SaveResult</span>, { kind: <span class="tk-str">&quot;saved&quot;</span> }&gt;;
+
+<span class="tk-kw">function</span> <span class="tk-fn">applyPatch</span>(current: <span class="tk-type">Settings</span>, patch: <span class="tk-type">SettingsPatch</span>): <span class="tk-type">Saved</span> {
+  <span class="tk-kw">return</span> { kind: <span class="tk-str">&quot;saved&quot;</span>, value: { ...current, ...patch } };
+}
+
+<span class="tk-kw">const</span> initial = { id: <span class="tk-str">&quot;A7&quot;</span>, label: <span class="tk-str">&quot;Monthly&quot;</span>, retryLimit: <span class="tk-num">3</span> };
+<span class="tk-kw">const</span> result = <span class="tk-fn">applyPatch</span>(initial, { retryLimit: <span class="tk-num">0</span> });
+console.<span class="tk-fn">log</span>(result.kind, result.value.label, result.value.retryLimit);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">saved Monthly 0</code></pre></div>
+<p><code>Pick</code> chọn hai key rồi <code>Partial</code> cho phép bỏ từng trường. <code>Extract</code> chỉ giữ thành viên có <code>kind: &quot;saved&quot;</code>, nên caller đọc được <code>result.value</code>. Khi chạy, spread giữ <code>label</code> cũ và ghi <code>retryLimit</code> mới bằng <code>0</code>. Nếu dùng hàm này làm hợp đồng nội bộ, bật thêm <code>--exactOptionalPropertyTypes</code> để checker từ chối patch <code>{ retryLimit: undefined }</code>. Dữ liệu ngoài vẫn cần parse trước khi gọi. <a href="https://www.typescriptlang.org/tsconfig/exactOptionalPropertyTypes.html" target="_blank" rel="noopener noreferrer">TypeScript TSConfig, exactOptionalPropertyTypes</a></p>
+<p><strong>Lỗi thường gặp</strong> Dùng <code>Partial&lt;Settings&gt;</code> cho màn hình này, vô tình cho phép sửa cả <code>id</code> trong hợp đồng.</p>
+<p><strong>Ứng dụng production</strong> Chọn danh sách trường được sửa trước khi dẫn xuất kiểu patch. Ở ranh giới nhận dữ liệu, xác định cách xử lý trường vắng, <code>null</code> và các giá trị hợp lệ như <code>0</code>.</p>
+<h3 id="vi-du-4-doc-cau-hinh-qua-annotation-satisfies-va-assertion">Ví dụ 4: Đọc cấu hình qua annotation, satisfies và assertion</h3>
+<p>Hợp đồng cho phép giá trị cấu hình của mỗi chế độ là chuỗi hoặc object. So kiểu của từng property sau khi khai báo bảng cấu hình.</p>
+<div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">type</span> <span class="tk-type">Mode</span> = <span class="tk-str">&quot;compact&quot;</span> | <span class="tk-str">&quot;detail&quot;</span>;
+<span class="tk-kw">type</span> <span class="tk-type">Setting</span> = <span class="tk-type">string</span> | { columns: <span class="tk-type">number</span> };
+<span class="tk-kw">type</span> <span class="tk-type">Config</span> = <span class="tk-type">Record</span>&lt;<span class="tk-type">Mode</span>, <span class="tk-type">Setting</span>&gt;;
+
+<span class="tk-kw">const</span> annotated: <span class="tk-type">Config</span> = { compact: <span class="tk-str">&quot;summary&quot;</span>, detail: { columns: <span class="tk-num">3</span> } };
+<span class="tk-kw">const</span> checked = { compact: <span class="tk-str">&quot;summary&quot;</span>, detail: { columns: <span class="tk-num">3</span> } } <span class="tk-kw">satisfies</span> <span class="tk-type">Config</span>;
+<span class="tk-kw">const</span> asserted = { compact: <span class="tk-str">&quot;summary&quot;</span> } <span class="tk-kw">as</span> <span class="tk-type">Config</span>;
+
+console.<span class="tk-fn">log</span>(<span class="tk-kw">typeof</span> annotated.compact, checked.compact.<span class="tk-fn">toUpperCase</span>());
+console.<span class="tk-fn">log</span>(checked.detail.columns, asserted.detail);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">string SUMMARY
+3 undefined</code></pre></div>
+<p><code>annotated.compact</code> có kiểu <code>Setting</code>, nên phải thu hẹp mới gọi được <code>toUpperCase()</code>. <code>checked.compact</code> có kiểu <code>string</code> và <code>checked.detail</code> giữ được cấu trúc có <code>columns</code>. <code>as Config</code> chấp nhận assertion ở ví dụ này dù object thiếu <code>detail</code>. Checker cho phép đọc trường đó với kiểu <code>Setting</code>. JavaScript đọc object thật và trả <code>undefined</code>.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng <code>as Config</code> để làm mất lỗi thiếu key trong bảng cấu hình viết tay.</p>
+<p><strong>Ứng dụng production</strong> Với bảng cấu hình tĩnh có key hữu hạn, dùng <code>satisfies Record&lt;Mode, Setting&gt;</code> để bắt key thiếu ngay tại chỗ viết và vẫn để mỗi giá trị giữ kiểu hữu ích cho caller.</p>
+<h3 id="vi-du-5-theo-discriminator-qua-cac-nhanh-tra-som">Ví dụ 5: Theo discriminator qua các nhánh trả sớm</h3>
+<p>Hàm dựng nhãn nhận trạng thái công việc. Cho <code>count: 0</code> đi qua nhánh thành công và kiểm điểm cuối của hàm.</p>
+<div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">type</span> <span class="tk-type">Job</span> =
+  | { kind: <span class="tk-str">&quot;running&quot;</span> }
+  | { kind: <span class="tk-str">&quot;done&quot;</span>; count: <span class="tk-type">number</span> }
+  | { kind: <span class="tk-str">&quot;failed&quot;</span>; message: <span class="tk-type">string</span> };
+
+<span class="tk-kw">function</span> <span class="tk-fn">renderJob</span>(job: <span class="tk-type">Job</span>): <span class="tk-type">string</span> {
+  <span class="tk-kw">switch</span> (job.kind) {
+    <span class="tk-kw">case</span> <span class="tk-str">&quot;running&quot;</span>: <span class="tk-kw">return</span> <span class="tk-str">&quot;Running&quot;</span>;
+    <span class="tk-kw">case</span> <span class="tk-str">&quot;done&quot;</span>: <span class="tk-kw">return</span> <span class="tk-str">`Imported: ${job.count}`</span>;
+    <span class="tk-kw">case</span> <span class="tk-str">&quot;failed&quot;</span>: <span class="tk-kw">return</span> <span class="tk-str">`Failed: ${job.message}`</span>;
+    <span class="tk-kw">default</span>: {
+      <span class="tk-kw">const</span> unhandled: <span class="tk-kw">never</span> = job;
+      <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">`Unexpected job: ${JSON.stringify(unhandled)}`</span>);
+    }
+  }
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">renderJob</span>({ kind: <span class="tk-str">&quot;done&quot;</span>, count: <span class="tk-num">0</span> }));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">renderJob</span>({ kind: <span class="tk-str">&quot;failed&quot;</span>, message: <span class="tk-str">&quot;missing header&quot;</span> }));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">Imported: 0
+Failed: missing header</code></pre></div>
+<p>Mỗi <code>case</code> chọn một kiểu theo <code>kind</code>. Sau ba nhánh trả về, <code>job</code> ở <code>default</code> có kiểu <code>never</code>. Thêm <code>{ kind: &quot;queued&quot; }</code> vào union rồi chạy <code>tsc --noEmit</code> với các cờ ở trên. Dòng gán sang <code>never</code> báo lỗi cho tới khi xử lý nhánh mới.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng <code>default: return &quot;Unknown&quot;</code> cho union nội bộ, khiến compiler không chỉ ra chỗ quên cập nhật khi thêm trạng thái.</p>
+<p><strong>Ứng dụng production</strong> Dùng kiểm tra này ở mapper trạng thái sang nhãn, icon hoặc mã phản hồi. Với giá trị ngoài hệ thống, định nghĩa đường xử lý phiên bản lạ ngay tại parser.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cách khai báo</th><th>Compiler làm gì</th><th>Ưu điểm</th><th>Giới hạn</th><th>Dùng khi</th></tr></thead><tbody><tr><td><code>const value: T = expr</code></td><td>Kiểm initializer gán được cho <code>T</code>. Kiểu khai báo của biến là <code>T</code></td><td>Hợp đồng tại nơi khai báo rõ, có thể khai báo rộng để chứa nhiều giá trị</td><td>Có thể mất chi tiết của initializer. Kiểu quan sát được còn tùy narrowing</td><td>Công bố kiểu cho tham số, biến cấu hình dùng theo hợp đồng chung</td></tr><tr><td><code>expr satisfies T</code></td><td>Kiểm khả năng gán cho <code>T</code>, giữ kiểu kết quả của biểu thức sau contextual typing</td><td>Bắt key thiếu hoặc sai kiểu mà caller vẫn đọc được chi tiết</td><td>Có thể suy ra kiểu hẹp hơn mức cần nếu giá trị sẽ thay đổi</td><td>Bảng handler, bảng label và cấu hình tĩnh</td></tr><tr><td><code>expr as T</code></td><td>Yêu cầu checker dùng <code>T</code> cho biểu thức nếu phép assertion được chấp nhận</td><td>Diễn đạt một invariant do hệ thống khác bảo đảm</td><td>Có thể che lỗi. Giá trị runtime giữ nguyên</td><td>Interop khi có bằng chứng cụ thể mà checker không suy ra được</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Cách xử lý kiểu</th><th>Ưu điểm</th><th>Giới hạn</th><th>Dùng khi</th></tr></thead><tbody><tr><td><code>unknown</code> và guard</td><td>Buộc kiểm tra trước khi dùng, thực thi được với payload thật</td><td>Phải kiểm đủ trường và duy trì logic kiểm</td><td>API, file và storage</td></tr><tr><td>Generic có constraint</td><td>Giữ quan hệ giữa các kiểu ở call site</td><td>Chữ ký phức tạp thêm nếu quan hệ không cần thiết</td><td>Lookup, mapper dùng lại với nhiều shape</td></tr><tr><td>Utility type</td><td>Dẫn xuất hợp đồng nhất quán từ kiểu nguồn</td><td>Chỉ đổi kiểu, thường tác động cấp ngoài với utility trên object</td><td>Patch nội bộ, chọn trường, lọc thành viên union</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (11)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">TypeScript là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">typescript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>TypeScript thêm kiểu tĩnh vào JavaScript. Tôi dùng nó để bắt lỗi về hợp đồng giữa các hàm và module trước khi chạy. Khi sinh JavaScript, thông tin như interface và annotation bị xóa, nên dữ liệu đi vào từ API vẫn cần kiểm tra lúc chạy.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>interface User</code> chỉ có ở phía checker, nên <code>value instanceof User</code> không hợp lệ. Nếu <code>User</code> là class thì có constructor ở runtime, nhưng <code>instanceof</code> kiểm quan hệ với prototype theo cơ chế thông thường. Object lấy từ JSON vẫn cần được kiểm nội dung. <strong>Bẫy follow-up.</strong> Code TypeScript có lỗi kiểu vẫn có thể sinh JS, tùy pipeline và tùy chọn như <code>noEmitOnError</code>.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">interface và type khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">typescript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Cả hai đều mô tả được shape của object. Tôi dùng <code>interface</code> khi cần một hợp đồng object có thể mở rộng qua declaration merging. Với union, tuple hoặc một kiểu tính từ kiểu khác, tôi dùng <code>type</code>.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Hai interface cùng tên trong cùng phạm vi có thể hợp nhất nếu khai báo tương thích. Type alias cùng tên trong một phạm vi gây lỗi khai báo trùng. <code>interface</code> có thể <code>extends</code> nhiều kiểu object phù hợp, còn type alias có thể kết hợp kiểu bằng <code>&amp;</code>. <strong>Bẫy follow-up.</strong> Hai property <code>id: string</code> và <code>id: number</code> ở hai vế intersection tạo <code>id: never</code>. Với interface extends, xung đột kiểu như vậy bị báo ở khai báo. <a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#differences-between-type-aliases-and-interfaces" target="_blank" rel="noopener noreferrer">TypeScript Handbook, Differences Between Type Aliases and Interfaces</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">any và unknown khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">typescript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Cả hai nhận được giá trị bất kỳ. Với <code>any</code>, tôi có thể gọi method hoặc đọc property mà checker cho qua. Với <code>unknown</code>, tôi phải kiểm tra giá trị trước. Tôi thường đặt kiểu <code>unknown</code> ở chỗ nhận dữ liệu chưa được xác thực.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với <code>const raw: unknown = JSON.parse(body)</code>, một lần parse thành công chỉ cho biết cú pháp JSON hợp lệ. Thu hẹp bằng <code>typeof raw === &quot;string&quot;</code> cho phép dùng method của chuỗi. Với object, phải kiểm <code>null</code>, sự tồn tại và kiểu của trường cần dùng. <strong>Bẫy follow-up.</strong> <code>raw as User</code> bỏ qua bước kiểm dữ liệu dù khai báo ban đầu đã dùng <code>unknown</code>.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Generic là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">typescript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Generic cho phép một hàm hoặc kiểu nhận tham số kiểu. Tôi dùng nó khi cần giữ quan hệ qua chữ ký. Ví dụ một hàm bọc kết quả nhận <code>T</code> và trả <code>{ value: T }</code>, nên bên gọi vẫn biết kiểu chính xác của <code>value</code>.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với <code>wrap&lt;T&gt;(value: T): { value: T }</code>, compiler có thể suy ra <code>T</code> từ đối số. Bên trong hàm chỉ dùng được các khả năng mà constraint của <code>T</code> bảo đảm. <strong>Bẫy follow-up.</strong> <code>T extends { id: string }</code> cho phép đọc <code>id</code>, nhưng tự dựng <code>{ id: &quot;A7&quot; }</code> chưa đủ để trả <code>T</code>, vì <code>T</code> của caller có thể đòi thêm trường.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Type narrowing là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">typescript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Narrowing là lúc compiler có đủ căn cứ để dùng kiểu cụ thể hơn ở một điểm. Nếu tham số có kiểu <code>string | number</code> và nhánh <code>typeof value === &quot;number&quot;</code> đã trả về, phần code tiếp theo có thể xử lý <code>value</code> như một chuỗi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Checker theo đường chạy tới từng lần đọc. Sau phép gán mới, kiểu quan sát được có thể thay đổi. Tại điểm hai nhánh gặp lại, checker xét các khả năng còn đi tới đó. <strong>Bẫy follow-up.</strong> <code>typeof value === &quot;object&quot;</code> giữ lại <code>null</code> nếu kiểu ban đầu có <code>null</code>, vì đó là kết quả <code>typeof null</code> trong JavaScript.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Vì sao truyền biến có trường thừa được, nhưng viết cùng object ngay trong lời gọi lại lỗi?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">typescript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Kiểu object của TypeScript chủ yếu tương thích theo cấu trúc. Một biến có đủ trường cần thiết thường gán được dù có thêm trường. Với literal viết trực tiếp ở chỗ có kiểu đích, compiler còn kiểm các trường thừa để bắt lỗi như gõ nhầm tên option.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>use({ id: &quot;A7&quot;, region: &quot;APAC&quot; })</code> có thể bị báo về <code>region</code> nếu tham số chỉ yêu cầu <code>{ id: string }</code>. <code>const row = { id: &quot;A7&quot;, region: &quot;APAC&quot; }; use(row)</code> qua được nếu <code>id</code> đúng kiểu. <strong>Bẫy follow-up.</strong> Nếu đổi <code>id</code> thành số, cả hai đều lỗi vì trường bắt buộc không tương thích.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Khi khai báo bảng config, satisfies khác annotation và assertion ra sao?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">typescript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Với annotation, biến có hợp đồng kiểu tôi khai báo. Tôi dùng <code>satisfies</code> khi muốn kiểm bảng khớp hợp đồng và vẫn giữ kiểu riêng của từng giá trị. <code>as</code> yêu cầu compiler chấp nhận một cách nhìn khác về biểu thức và có thể che lỗi cấu hình.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với <code>Record&lt;&quot;compact&quot; | &quot;detail&quot;, string | { columns: number }&gt;</code>, annotation có thể khiến đọc <code>compact</code> ra union dù initializer truyền chuỗi. <code>satisfies</code> kiểm hai key và cho thấy <code>compact</code> là <code>string</code> trong ví dụ 4. <strong>Bẫy follow-up.</strong> Kiểu đích vẫn có thể định hướng suy luận, ví dụ khiến <code>[1, 2] satisfies [number, number]</code> có kiểu tuple thay vì <code>number[]</code>.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Partial và Extract biến đổi kiểu theo cơ chế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">typescript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p><code>Partial</code> duyệt từng key rồi thêm dấu tùy chọn vào property. <code>Extract</code> đi qua từng thành viên của union và giữ thành viên gán được cho kiểu lọc. Tôi dùng chúng khi muốn hợp đồng mới tự cập nhật theo kiểu gốc.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>Partial&lt;{ view: { columns: number } }&gt;</code> làm <code>view</code> tùy chọn. Nếu truyền <code>view</code>, nó vẫn cần <code>columns</code>. <code>Extract&lt;&quot;new&quot; | &quot;done&quot;, &quot;done&quot;&gt;</code> trả <code>&quot;done&quot;</code> vì conditional type phân phối qua union. <strong>Bẫy follow-up.</strong> Viết <code>[T] extends [U]</code> sẽ so cả union một lần trong ví dụ lọc này.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Chữ ký nào giúp hàm đọc theo key trả đúng kiểu của từng trường?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">typescript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi dùng <code>readField&lt;T, K extends keyof T&gt;(row: T, key: K): T[K]</code>. <code>keyof T</code> giới hạn key được phép. Phần <code>T[K]</code> cho compiler biết kết quả phụ thuộc vào key cụ thể mà bên gọi truyền.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nhận <code>key: keyof T</code> và trả <code>T[keyof T]</code> thường làm gộp kiểu của mọi trường. Thêm <code>K</code> riêng giữ liên hệ tại call site. <strong>Bẫy follow-up.</strong> Nếu caller có key kiểu <code>&quot;id&quot; | &quot;retries&quot;</code> và cả hai vẫn có thể xảy ra tại lời gọi, kết quả vẫn là <code>string | number</code>. Hàm không thể chọn trước kiểu của một key chưa biết.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Type guard tự viết có thể làm compiler tin nhầm bằng cách nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">typescript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Khi tôi viết <code>value is Item</code>, compiler dựa vào chữ ký đó để thu hẹp ở chỗ gọi. Nếu guard chỉ kiểm có trường <code>id</code> mà bỏ qua kiểu của <code>id</code>, nó vẫn có thể trả <code>true</code> cho dữ liệu sai. Tôi sẽ test cả giá trị đúng và các kiểu sai của từng trường được dùng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với <code>isShortText(x: string | number): x is string</code> chỉ trả <code>true</code> khi <code>x</code> là chuỗi dưới năm ký tự, nhánh <code>else</code> được checker xem là <code>number</code>. Chuỗi dài vẫn rơi vào đó lúc chạy. <strong>Bẫy follow-up.</strong> Nếu điều kiện độ dài là quy tắc nghiệp vụ, thu hẹp <code>typeof x === &quot;string&quot;</code> trước rồi kiểm độ dài trong nhánh chuỗi, hoặc cho helper kiểm độ dài trả <code>boolean</code>.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q11" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q11</span>
+            <span class="qa-title">Khi client cũ nhận trạng thái mới từ API, kiểm tra exhaustiveness có đủ không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">typescript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p><code>never</code> bắt chỗ thiếu nhánh theo union lúc build. Nếu API được triển khai trước và gửi một trạng thái mới, client cũ vẫn phải quyết định cách xử lý payload đó. Tôi sẽ kiểm trạng thái ở nơi đọc response, rồi trả lỗi có kiểm soát hoặc hiển thị trạng thái chưa hỗ trợ.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Thử bản client cũ với fixture có literal mới để kiểm chính sách tương thích, rồi thử thêm literal đó vào union nội bộ để kiểm mapper nào chưa cập nhật. <strong>Bẫy follow-up.</strong> Mở discriminator thành <code>string</code> chấp nhận nhiều input hơn nhưng làm mất khả năng kiểm bao quát bằng union literal. Nếu cần fallback, mô hình hóa một nhánh riêng như <code>{ kind: &quot;unsupported&quot;; rawKind: string }</code> sau khi parse.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Tên tuyến giao hàng dạng số làm lỗi bước dựng nhãn</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">typescript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: UI hiển thị tên tuyến từ một tài liệu JSON. Các bản ghi cũ dùng chuỗi, một bản ghi lỗi chứa <code>28</code> ở trường <code>name</code>.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Payload hợp lệ in <code>NORTH</code>. Với payload lỗi, UI dừng khi gọi <code>toUpperCase()</code> và lần theo thông báo chỉ thấy <code>TypeError</code> ở formatter.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Hàm đọc JSON dùng <code>as Route</code> ngay sau parse. Assertion đổi kiểu được thấy trong editor. Runtime vẫn đưa số vào formatter.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai block như hai file độc lập. Mỗi file thử payload hợp lệ trước, rồi payload có <code>name: 28</code>. Case này bắt lỗi tại caller để giữ cả hai lần chạy trong cùng fixture.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Dừng ngay sau <code>JSON.parse()</code> và kiểm <code>typeof</code> của trường <code>name</code> trong lượt thứ hai. Đối chiếu với kiểu <code>string</code> khi hover ở lệnh gọi formatter.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js, breakpoint tại hàm đọc JSON và <code>tsc --noEmit --strict --target ES2022</code> để kiểm cả hai bản.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Giữ kết quả parse ở <code>unknown</code>. Kiểm object và <code>name</code> tại biên đọc dữ liệu. Ném lỗi chỉ rõ trường sai trước khi formatter được gọi.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">type</span> <span class="tk-type">Route</span> = { name: <span class="tk-type">string</span> };
+
+<span class="tk-kw">function</span> <span class="tk-fn">parseRoute</span>(json: <span class="tk-type">string</span>): <span class="tk-type">Route</span> {
+  <span class="tk-kw">return</span> JSON.<span class="tk-fn">parse</span>(json) <span class="tk-kw">as</span> <span class="tk-type">Route</span>;
+}
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> json <span class="tk-kw">of</span> [<span class="tk-str">&#39;{&quot;name&quot;:&quot;north&quot;}&#39;</span>, <span class="tk-str">&#39;{&quot;name&quot;:28}&#39;</span>]) {
+  <span class="tk-kw">try</span> {
+    console.<span class="tk-fn">log</span>(<span class="tk-fn">parseRoute</span>(json).name.<span class="tk-fn">toUpperCase</span>());
+  } <span class="tk-kw">catch</span> (error) {
+    console.<span class="tk-fn">log</span>(error <span class="tk-kw">instanceof</span> <span class="tk-type">TypeError</span> ? <span class="tk-str">&quot;TypeError&quot;</span> : <span class="tk-type">String</span>(error));
+  }
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">NORTH
+TypeError</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">type</span> <span class="tk-type">Route</span> = { name: <span class="tk-type">string</span> };
+
+<span class="tk-kw">function</span> <span class="tk-fn">parseRoute</span>(json: <span class="tk-type">string</span>): <span class="tk-type">Route</span> {
+  <span class="tk-kw">const</span> raw: <span class="tk-kw">unknown</span> = JSON.<span class="tk-fn">parse</span>(json);
+  <span class="tk-kw">if</span> (<span class="tk-kw">typeof</span> raw === <span class="tk-str">&quot;object&quot;</span> &amp;&amp; raw !== <span class="tk-kw">null</span> &amp;&amp; <span class="tk-str">&quot;name&quot;</span> <span class="tk-kw">in</span> raw &amp;&amp; <span class="tk-kw">typeof</span> raw.name === <span class="tk-str">&quot;string&quot;</span>) {
+    <span class="tk-kw">return</span> { name: raw.name };
+  }
+  <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;route.name must be a string&quot;</span>);
+}
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> json <span class="tk-kw">of</span> [<span class="tk-str">&#39;{&quot;name&quot;:&quot;north&quot;}&#39;</span>, <span class="tk-str">&#39;{&quot;name&quot;:28}&#39;</span>]) {
+  <span class="tk-kw">try</span> {
+    console.<span class="tk-fn">log</span>(<span class="tk-fn">parseRoute</span>(json).name.<span class="tk-fn">toUpperCase</span>());
+  } <span class="tk-kw">catch</span> (error) {
+    console.<span class="tk-fn">log</span>(error <span class="tk-kw">instanceof</span> <span class="tk-type">TypeError</span> ? <span class="tk-str">&quot;TypeError&quot;</span> : <span class="tk-type">String</span>(error));
+  }
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">NORTH
+Error: route.name must be a string</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Parser viết tay gọn với một trường. Khi hợp đồng nhiều tầng, duy trì riêng runtime schema và kiểu tĩnh dễ lệch nhau. Có thể suy kiểu từ schema nếu thư viện và luồng build hỗ trợ.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Thử fixture <code>null</code>, thiếu <code>name</code>, <code>name</code> là số và <code>name</code> là chuỗi tại chính điểm đọc response. Kiểm error path của UI với dữ liệu bị từ chối.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ giữ nguyên payload lỗi và dừng ở chỗ parse. Compiler thấy <code>name</code> là chuỗi vì có <code>as Route</code>, còn dữ liệu thật là số. Tôi đưa kiểm tra vào parser để UI nhận tên hợp lệ hoặc một lỗi chỉ đúng trường, rồi chạy lại cả hai payload.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Form gửi yêu cầu tắt thông báo nhưng thiết lập vẫn bật</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">state</span>
+              
+              <span class="chip chip-sm">typescript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Có một form lưu một phần thiết lập. Patch vắng <code>notify</code> nghĩa là giữ giá trị cũ. Patch có <code>notify: false</code> nghĩa là tắt.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Từ thiết lập <code>true</code>, gửi <code>false</code> vẫn lưu <code>true</code>. Gửi patch rỗng rồi đọc lại cũng được <code>true</code>, nên hai hành động khác nhau cho cùng kết quả.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Điều kiện <code>if (patch.notify)</code> xét truthiness. Cả <code>undefined</code> khi thiếu trường và <code>false</code> khi tắt đều đi qua nhánh giữ giá trị cũ.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Bắt đầu từ cùng cấu hình <code>notify: true</code> cho từng lời gọi, rồi thử <code>{}</code>, <code>{ notify: false }</code> và <code>{ notify: true }</code> theo thứ tự của fixture.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Xem <code>patch.notify</code> tại <code>if</code> với patch tắt. Giá trị nhận đúng là <code>false</code>. Theo tiếp đường chạy để xác nhận phép gán bị bỏ qua.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js, breakpoint có điều kiện <code>patch.notify === false</code> và fixture cho cả ba trường hợp cập nhật.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đổi guard sang <code>patch.notify !== undefined</code>. Theo hợp đồng nội bộ này, <code>undefined</code> được xử lý như trường vắng và cả hai giá trị boolean đều đi vào nhánh ghi.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">type</span> <span class="tk-type">Preferences</span> = { notify: <span class="tk-type">boolean</span> };
+
+<span class="tk-kw">function</span> <span class="tk-fn">update</span>(current: <span class="tk-type">Preferences</span>, patch: <span class="tk-type">Partial</span>&lt;<span class="tk-type">Preferences</span>&gt;): <span class="tk-type">Preferences</span> {
+  <span class="tk-kw">if</span> (patch.notify) <span class="tk-kw">return</span> { notify: patch.notify };
+  <span class="tk-kw">return</span> current;
+}
+
+<span class="tk-kw">const</span> current = { notify: <span class="tk-kw">true</span> };
+<span class="tk-kw">const</span> patches = [{}, { notify: <span class="tk-kw">false</span> }, { notify: <span class="tk-kw">true</span> }];
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> patch <span class="tk-kw">of</span> patches) console.<span class="tk-fn">log</span>(<span class="tk-fn">update</span>(current, patch).notify);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true
+true
+true</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">type</span> <span class="tk-type">Preferences</span> = { notify: <span class="tk-type">boolean</span> };
+
+<span class="tk-kw">function</span> <span class="tk-fn">update</span>(current: <span class="tk-type">Preferences</span>, patch: <span class="tk-type">Partial</span>&lt;<span class="tk-type">Preferences</span>&gt;): <span class="tk-type">Preferences</span> {
+  <span class="tk-kw">if</span> (patch.notify !== <span class="tk-kw">undefined</span>) <span class="tk-kw">return</span> { notify: patch.notify };
+  <span class="tk-kw">return</span> current;
+}
+
+<span class="tk-kw">const</span> current = { notify: <span class="tk-kw">true</span> };
+<span class="tk-kw">const</span> patches = [{}, { notify: <span class="tk-kw">false</span> }, { notify: <span class="tk-kw">true</span> }];
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> patch <span class="tk-kw">of</span> patches) console.<span class="tk-fn">log</span>(<span class="tk-fn">update</span>(current, patch).notify);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true
+false
+true</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Kiểm giá trị ngắn gọn khi trường vắng và giá trị <code>undefined</code> có cùng ý nghĩa. Nếu nghiệp vụ phân biệt hai trường hợp, hợp đồng phải xét sự hiện diện của key. <code>exactOptionalPropertyTypes</code> hỗ trợ kiểm phép gán ở phía TypeScript.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Với mỗi thiết lập boolean, kiểm cả thao tác bật, tắt và bỏ trường. Khi review truthiness guard trên dữ liệu patch, đối chiếu các giá trị hợp lệ nhưng falsy như <code>false</code>, <code>0</code> và chuỗi rỗng.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem giá trị đến hàm lưu trước. Ở đây <code>false</code> đã được gửi đúng, nhưng điều kiện truthy làm bỏ qua phép cập nhật. Kiểm <code>undefined</code> giữ được hành vi của patch rỗng và vẫn cho <code>false</code> ghi xuống.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Trạng thái chờ kiểm tra bị báo hoàn tất</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">state</span>
+              
+              <span class="chip chip-sm">typescript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Chức năng nhập danh mục thêm trạng thái <code>review</code> vào union khi có dòng cần người dùng kiểm tra lại. Mapper badge vẫn là bản cũ.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Badge hiện <code>Completed</code> dù công việc đang chờ kiểm tra. Bản ghi thực sự <code>done</code> cũng mang nhãn đó, nên QA nhầm hai trạng thái.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Mapper liệt kê mỗi <code>running</code> rồi dùng <code>default</code> cho mọi nhánh còn lại. <code>review</code> đi vào một nhánh hợp lệ và nhánh này trả <code>string</code>, nên compiler không báo lỗi.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy fixture với <code>running</code>, <code>done</code> và <code>review</code>. Sau khi chạy bản sửa, tạm bỏ nhánh <code>review</code> trên bản sao thử nghiệm và chạy <code>tsc --noEmit --strict --target ES2022</code> để thấy diagnostic ở phép gán <code>never</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Dừng ở <code>switch</code> với <code>state.kind === &quot;review&quot;</code>. Xác nhận <code>review</code> đã đến mapper và theo đường chạy đến giá trị trả về mặc định.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Breakpoint lúc mapper chạy, fixture bảng trạng thái và kiểm kiểu bằng <code>tsc --noEmit</code>.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Tách <code>done</code> và <code>review</code> thành nhánh rõ ràng. Dùng <code>never</code> ở <code>default</code> để lần thêm trạng thái sau báo lỗi tại mapper.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">type</span> <span class="tk-type">ImportState</span> = { kind: <span class="tk-str">&quot;running&quot;</span> } | { kind: <span class="tk-str">&quot;done&quot;</span> } | { kind: <span class="tk-str">&quot;review&quot;</span> };
+
+<span class="tk-kw">function</span> <span class="tk-fn">badge</span>(state: <span class="tk-type">ImportState</span>): <span class="tk-type">string</span> {
+  <span class="tk-kw">switch</span> (state.kind) {
+    <span class="tk-kw">case</span> <span class="tk-str">&quot;running&quot;</span>: <span class="tk-kw">return</span> <span class="tk-str">&quot;Running&quot;</span>;
+    <span class="tk-kw">default</span>: <span class="tk-kw">return</span> <span class="tk-str">&quot;Completed&quot;</span>;
+  }
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">badge</span>({ kind: <span class="tk-str">&quot;running&quot;</span> }));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">badge</span>({ kind: <span class="tk-str">&quot;done&quot;</span> }));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">badge</span>({ kind: <span class="tk-str">&quot;review&quot;</span> }));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">Running
+Completed
+Completed</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">type</span> <span class="tk-type">ImportState</span> = { kind: <span class="tk-str">&quot;running&quot;</span> } | { kind: <span class="tk-str">&quot;done&quot;</span> } | { kind: <span class="tk-str">&quot;review&quot;</span> };
+
+<span class="tk-kw">function</span> <span class="tk-fn">badge</span>(state: <span class="tk-type">ImportState</span>): <span class="tk-type">string</span> {
+  <span class="tk-kw">switch</span> (state.kind) {
+    <span class="tk-kw">case</span> <span class="tk-str">&quot;running&quot;</span>: <span class="tk-kw">return</span> <span class="tk-str">&quot;Running&quot;</span>;
+    <span class="tk-kw">case</span> <span class="tk-str">&quot;done&quot;</span>: <span class="tk-kw">return</span> <span class="tk-str">&quot;Completed&quot;</span>;
+    <span class="tk-kw">case</span> <span class="tk-str">&quot;review&quot;</span>: <span class="tk-kw">return</span> <span class="tk-str">&quot;Needs review&quot;</span>;
+    <span class="tk-kw">default</span>: {
+      <span class="tk-kw">const</span> unhandled: <span class="tk-kw">never</span> = state;
+      <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">`Unhandled state: ${JSON.stringify(unhandled)}`</span>);
+    }
+  }
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">badge</span>({ kind: <span class="tk-str">&quot;running&quot;</span> }));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">badge</span>({ kind: <span class="tk-str">&quot;done&quot;</span> }));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">badge</span>({ kind: <span class="tk-str">&quot;review&quot;</span> }));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">Running
+Completed
+Needs review</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Mỗi mapper phải có quyết định cho từng trạng thái. Nếu nhiều nhánh đúng là dùng chung nhãn, có thể nhóm các <code>case</code> rồi viết một lần <code>return</code>. Giá trị từ API vẫn cần được chuyển thành kiểu miền ở bước parse.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Khi thêm giá trị vào union, chạy kiểm kiểu và test badge cho giá trị mới. Bật bước <code>tsc --noEmit</code> trong pipeline nếu bước build chỉ chuyển đổi cú pháp.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ lần theo <code>kind</code> ở mapper. <code>review</code> đến đúng nơi nhưng rơi vào <code>default</code> mang nhãn hoàn tất. Tôi xử lý rõ cả <code>done</code> và <code>review</code>, rồi đặt phép gán <code>never</code> ở cuối để lần thêm trạng thái tiếp theo compiler chỉ ra chỗ cần cập nhật.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: File xuất danh mục có thêm cột ghi chú bản nháp</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">typescript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Tác vụ xuất JSON chỉ được ghi <code>id</code> và <code>label</code>. Object của màn hình soạn thảo có <code>draftNote</code> dùng cho preview cục bộ.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Trong editor, kết quả của hàm serialize được mô tả bằng kiểu bỏ <code>draftNote</code>. File thực tế vẫn chứa key này, nên bộ nhập danh mục từ chối bản ghi vì cột lạ.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>Omit</code> thay đổi kiểu trả về. <code>return row</code> được chấp nhận vì kiểu của <code>row</code> có đủ trường yêu cầu. Hàm trả chính object đầu vào. Với object thường trong ví dụ này, <code>JSON.stringify</code> xét các trường khả liệt kê thuộc chính object và có key dạng chuỗi, trong đó có <code>draftNote</code>.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai block độc lập với cùng một <code>row</code>. So chuỗi JSON và xác nhận <code>row.draftNote</code> vẫn dùng được ở màn hình soạn thảo sau cả hai lượt.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Dừng trong <code>toExport</code>. Dùng <code>Object.keys(row)</code> để xem các key còn trên object. Chạy từng bước để xem hàm trả chính <code>row</code> hay tạo object mới.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js, debugger và assertion lên tập key của giá trị đã serialize.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dựng object xuất từ hai trường mà định dạng cho phép ngay trong mapper. Giữ nguyên <code>Omit</code> làm hợp đồng kiểu ở chữ ký hiện tại.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">type</span> <span class="tk-type">DraftRow</span> = { id: <span class="tk-type">string</span>; label: <span class="tk-type">string</span>; draftNote: <span class="tk-type">string</span> };
+<span class="tk-kw">type</span> <span class="tk-type">ExportRow</span> = <span class="tk-type">Omit</span>&lt;<span class="tk-type">DraftRow</span>, <span class="tk-str">&quot;draftNote&quot;</span>&gt;;
+
+<span class="tk-kw">function</span> <span class="tk-fn">toExport</span>(row: <span class="tk-type">DraftRow</span>): <span class="tk-type">ExportRow</span> {
+  <span class="tk-kw">return</span> row;
+}
+
+<span class="tk-kw">const</span> row = { id: <span class="tk-str">&quot;A7&quot;</span>, label: <span class="tk-str">&quot;Shelf&quot;</span>, draftNote: <span class="tk-str">&quot;check label&quot;</span> };
+console.<span class="tk-fn">log</span>(JSON.<span class="tk-fn">stringify</span>(<span class="tk-fn">toExport</span>(row)));
+console.<span class="tk-fn">log</span>(row.draftNote);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">{&quot;id&quot;:&quot;A7&quot;,&quot;label&quot;:&quot;Shelf&quot;,&quot;draftNote&quot;:&quot;check label&quot;}
+check label</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">ts (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">type</span> <span class="tk-type">DraftRow</span> = { id: <span class="tk-type">string</span>; label: <span class="tk-type">string</span>; draftNote: <span class="tk-type">string</span> };
+<span class="tk-kw">type</span> <span class="tk-type">ExportRow</span> = <span class="tk-type">Omit</span>&lt;<span class="tk-type">DraftRow</span>, <span class="tk-str">&quot;draftNote&quot;</span>&gt;;
+
+<span class="tk-kw">function</span> <span class="tk-fn">toExport</span>(row: <span class="tk-type">DraftRow</span>): <span class="tk-type">ExportRow</span> {
+  <span class="tk-kw">return</span> { id: row.id, label: row.label };
+}
+
+<span class="tk-kw">const</span> row = { id: <span class="tk-str">&quot;A7&quot;</span>, label: <span class="tk-str">&quot;Shelf&quot;</span>, draftNote: <span class="tk-str">&quot;check label&quot;</span> };
+console.<span class="tk-fn">log</span>(JSON.<span class="tk-fn">stringify</span>(<span class="tk-fn">toExport</span>(row)));
+console.<span class="tk-fn">log</span>(row.draftNote);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">{&quot;id&quot;:&quot;A7&quot;,&quot;label&quot;:&quot;Shelf&quot;}
+check label</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Mapper cấp phát thêm object cho mỗi dòng và cần đổi khi thêm cột xuất. Với định dạng ổn định, khai báo kiểu <code>ExportRow</code> theo danh sách trường được phép bằng <code>Pick</code> hoặc kiểu DTO riêng để việc thêm cột nháp sau này không tự mở rộng hợp đồng xuất.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test tập key từ JSON đầu ra, bao gồm cả trường được phép và điều kiện loại trường nháp. Đưa thêm một trường chưa biết vào fixture để kiểm rằng mapper vẫn giữ tập key hai phần tử.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem ngay JSON đã xuất. <code>Omit</code> khiến editor chỉ thấy hai trường, còn hàm vẫn trả object có ghi chú. Tôi dựng object với <code>id</code> và <code>label</code>, rồi kiểm lại file để xác nhận tập key đúng và dữ liệu nháp vẫn còn ở màn hình.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>TypeScript</td><td>Technical Skills + Experience</td><td>Smart Exchange</td><td>Phát triển frontend Vue 3 và TypeScript, gồm dashboard amCharts với dải dự báo AI-vote và cấu hình lưu theo cặp tiền tệ.</td><td>Có minh chứng dự án</td><td>Dẫn chứng khi nói mình đã dùng TypeScript ở frontend. Kiến thức bổ trợ phỏng vấn gồm parse ở ranh giới API, generic có constraint và kiểm đủ nhánh. Nếu được hỏi một ví dụ từ dự án về những kỹ thuật đó, chỉ kể chi tiết thực tế mình nhớ.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (7)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">When can a class instance match an interface it never declares?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào một instance của class tương thích với interface mà class không khai báo implement?</p></div><div class="en-field"><strong>Answer:</strong> <p>It can match when it has the required properties with compatible types. For a simple public interface, the compiler checks those properties.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Instance có thể tương thích khi có các trường bắt buộc với kiểu phù hợp. Với interface đơn giản chỉ có trường public, compiler kiểm tra các trường đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>instance /ˈɪnstəns/ đối tượng được tạo từ class, required /rɪˈkwaɪɚd/ bắt buộc</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>When + mệnh đề</code> trong <code>when it has the required properties</code> diễn tả điều kiện.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">Where would you check the shape of an API response?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ kiểm tra cấu trúc response API ở đâu?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would check the response where the app reads it. I would start with <code>unknown</code> and check the fields before I use them.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ kiểm response ngay tại chỗ ứng dụng đọc nó. Tôi sẽ bắt đầu với <code>unknown</code> và kiểm các trường trước khi dùng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>response /rɪˈspɑns/ phản hồi, field /fild/ trường dữ liệu</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Before + mệnh đề</code> trong <code>before I use them</code> chỉ thứ tự thực hiện.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">How can a generic keep the link between a key and its value?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Generic giữ liên hệ giữa một key và giá trị của key đó bằng cách nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I can use one type parameter for the object and another for the key. When the caller picks a key, the return type follows that key.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi có thể dùng một tham số kiểu cho object và một tham số khác cho key. Khi caller chọn một key, kiểu trả về đi theo key đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>parameter /pəˈræmətɚ/ tham số, return /rɪˈtɝn/ trả về</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>One … and another …</code> nói về hai đối tượng riêng trong cùng một nhóm.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">What does Partial do to a nested object type?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p><code>Partial</code> tác động thế nào đến một kiểu object lồng nhau?</p></div><div class="en-field"><strong>Answer:</strong> <p>It makes the top-level fields optional. If I pass a nested object, its required fields still need to be present.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó làm các trường cấp ngoài thành tùy chọn. Nếu tôi truyền một object lồng, các trường bắt buộc của object đó vẫn phải có.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>nested /ˈnɛstɪd/ lồng nhau, optional /ˈɑpʃənəl/ tùy chọn</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>If + hiện tại đơn</code> trong <code>if I pass a nested object</code> nêu điều kiện áp dụng.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">Why might you use satisfies for a table of labels?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao bạn có thể dùng <code>satisfies</code> cho một bảng nhãn?</p></div><div class="en-field"><strong>Answer:</strong> <p>It can check that the table has every required key. I can still use the type of each value when I read it later.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó có thể kiểm bảng có đủ key bắt buộc. Khi đọc về sau, tôi vẫn có thể dùng kiểu của từng giá trị.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>satisfy /ˈsætəsˌfaɪ/ thỏa mãn, label /ˈleɪbəl/ nhãn</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Every + danh từ số ít</code> dùng để nói tới từng phần tử, như <code>every required key</code>.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">How would you tell a missing option from a false value?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn phân biệt một tùy chọn bị thiếu với giá trị <code>false</code> thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>If <code>undefined</code> means the option is missing, I can compare the value directly with <code>undefined</code>. This lets me keep <code>false</code> as a valid value.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nếu <code>undefined</code> có nghĩa là tùy chọn bị thiếu, tôi có thể so sánh trực tiếp giá trị với <code>undefined</code>. Như vậy tôi vẫn giữ được <code>false</code> làm giá trị hợp lệ.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>compare /kəmˈpɛr/ so sánh, valid /ˈvælɪd/ hợp lệ</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Let + tân ngữ + động từ nguyên mẫu</code> trong <code>lets me keep</code> diễn tả việc cho phép.</p></div></div>
+        </details>
+
+        <details id="en7" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 7</span>
+            <span class="en-title">What happens to a never check when you add a union member?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Kiểm tra bằng <code>never</code> sẽ ra sao khi bạn thêm một thành viên vào union?</p></div><div class="en-field"><strong>Answer:</strong> <p>The compiler reports an error if the new case can reach the <code>never</code> check. I then add a branch for that case.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Compiler báo lỗi nếu trường hợp mới đi được tới chỗ kiểm <code>never</code>. Sau đó tôi thêm một nhánh cho trường hợp ấy.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>union /ˈjunjən/ hợp kiểu, branch /bræntʃ/ nhánh</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Can + động từ nguyên mẫu</code> trong <code>can reach</code> nói về khả năng xảy ra.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>TypeScript chủ yếu xét cấu trúc. Literal viết trực tiếp ở vị trí có kiểu đích còn có thể bị excess property check.</li><li><code>unknown</code> buộc kiểm tra trước khi đọc hoặc gọi. <code>any</code> cho phép bỏ qua các kiểm tra đó. <code>never</code> biểu diễn trường hợp không có giá trị hợp lệ theo kiểu.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li><code>K extends keyof T</code> giới hạn key. <code>T[K]</code> giữ kiểu giá trị theo key được truyền tại lần gọi.</li><li>Mapped type duyệt key. Conditional type có tham số kiểu đứng trực tiếp bên trái <code>extends</code> phân phối qua union.</li><li>Narrowing theo guard và đường chạy. Sau một <code>return</code>, kiểu ở câu kế tiếp chỉ xét nhánh còn đến được.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Dùng <code>as</code> thay cho kiểm JSON, hoặc dùng <code>satisfies</code> với kỳ vọng nó sẽ xác thực object khi ứng dụng chạy.</li><li>Dùng <code>if (x)</code> để nhận biết trường vắng dù <code>false</code>, <code>0</code> hay <code>&quot;&quot;</code> có ý nghĩa.</li><li>Dùng <code>Omit</code> hoặc <code>Readonly</code> rồi suy ra object đã bị xóa trường hoặc bị khóa ghi khi chạy.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Parse dữ liệu ngoài từ <code>unknown</code> và test payload sai ngay ở điểm nhận.</li><li>Dựng object xuất theo tập trường đã công bố và test chính JSON sinh ra.</li><li>Kiểm bao quát bằng <code>never</code> cho trạng thái nội bộ. Chạy kiểm kiểu riêng khi build chỉ transpile.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Structural assignability, excess property check, type erasure, contextual typing, indexed access, discriminant, exhaustiveness.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Một helper lọc dùng <code>x is string</code> nhưng loại cả chuỗi rỗng sẽ làm checker suy sai gì ở nhánh <code>false</code>?</li><li>Với <code>config.enabled?: boolean</code>, hợp đồng cần gì nếu vắng key, có key với <code>undefined</code> và có key với <code>false</code> mang ba ý nghĩa khác nhau?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 1.6:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="1.6" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 1: JavaScript &amp; TypeScript</span>
+              <span data-part-progress-text="1">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="1" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">1.5 — Memory, Garbage Collection và Memory Leak</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/02-react-nextjs/01-react-internals.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">2.1 — React Internals: Fiber, Reconciliation, Commit</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (11)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (7)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+  <script defer src="../../assets/js/simulators.js"></script>
+  <script defer src="../../assets/js/simulators/narrowing.js"></script>
+</body>
+</html>

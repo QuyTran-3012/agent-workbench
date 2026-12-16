@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5.6 ETL Pipeline và Data Validation — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="5.6" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson is-current" data-lesson-link="5.6" aria-current="page"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 5: Database &amp; Search Engine</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 5.6</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 5.6</span>
+        <span class="badge badge-p1">P1</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">40 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="5.6" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>ETL Pipeline và Data Validation</h1>
+      <div class="lesson-summary"><p>ETL lấy dữ liệu từ web, PDF hoặc feed rồi đưa về một định dạng mà hệ thống đích có thể dùng. Bài này giúp bạn trả lời vì sao một batch có thể vừa báo hoàn tất vừa mất dòng, và làm sao chạy lại mà không nhân đôi dữ liệu. CV ghi bạn đã làm màn hình cấu hình schema trích xuất và mở rộng dịch vụ NestJS ETL cho PIM. Các ví dụ dưới đây dùng dữ liệu giả định để luyện cơ chế của pipeline.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Tách nhiệm vụ Extract, Transform, Validate và Load cho một batch giá sản phẩm.</li><li>Xác định dữ liệu thô và metadata cần giữ ở staging để có thể kiểm lỗi và chạy lại.</li><li>Viết phép chuẩn hóa mã hàng, giá và version mà không biến giá trị thiếu thành dữ liệu hợp lệ.</li><li>Chọn khóa upsert ổn định, xử lý khi batch chạy lại hoặc phiên bản cũ tới muộn.</li><li>Đặt checkpoint đúng ranh giới commit và tách lỗi cần retry khỏi dòng cần quarantine.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=etl" class="chip chip-link">ETL Services</a><a href="../../cv-skill-mapping.html?skill=web-extraction" class="chip chip-link">Web Extraction Schema</a><a href="../../cv-skill-mapping.html?skill=nestjs" class="chip chip-link">NestJS</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="chip chip-link">5.1 PostgreSQL, SQL, Relationship và Normalization</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-extraction"><td>extraction</td><td>/ɪkˈstrækʃən/</td><td>trích xuất</td><td>Đọc dữ liệu từ nguồn và giữ dấu vết vị trí của dữ liệu thô</td></tr><tr id="term-transformation"><td>transformation</td><td>/ˌtrænsfɚˈmeɪʃən/</td><td>biến đổi</td><td>Ánh xạ dữ liệu thô sang hợp đồng chuẩn của hệ thống</td></tr><tr id="term-loading"><td>loading</td><td>/ˈloʊdɪŋ/</td><td>nạp dữ liệu</td><td>Ghi dòng đã kiểm vào đích theo khóa và chính sách cập nhật</td></tr><tr id="term-validation"><td>validation</td><td>/ˌvælɪˈdeɪʃən/</td><td>kiểm tra hợp lệ</td><td>Kiểm cấu trúc, kiểu và ràng buộc nghiệp vụ</td></tr><tr id="term-staging"><td>staging</td><td>/ˈsteɪdʒɪŋ/</td><td>vùng tập kết</td><td>Giữ dữ liệu thô hoặc trung gian để xử lý, đối chiếu và chạy lại</td></tr><tr id="term-schema-drift"><td>schema drift</td><td>/ˈskimə ˌdrɪft/</td><td>nguồn thay đổi cấu trúc</td><td>Selector, cột, trường hoặc định dạng đổi so với hợp đồng đã duyệt</td></tr><tr id="term-lineage"><td>lineage</td><td>/ˈlɪniɪdʒ/</td><td>dấu vết nguồn gốc</td><td>Đường liên kết từ dòng đích về nguồn và phiên bản quy tắc đã xử lý</td></tr><tr id="term-idempotency"><td>idempotency</td><td>/ˌaɪdɛmˈpoʊtənsi/</td><td>tính lũy đẳng</td><td>Áp lại cùng thao tác cho kết quả nghiệp vụ như áp một lần</td></tr><tr id="term-upsert"><td>upsert</td><td>/ˈʌpˌsɝt/</td><td>chèn hoặc cập nhật</td><td>Ghi theo một khóa xác định để tạo hoặc cập nhật dòng tương ứng</td></tr><tr id="term-checkpoint"><td>checkpoint</td><td>/ˈtʃɛkˌpɔɪnt/</td><td>mốc tiếp tục</td><td>Vị trí đã xử lý bền vững để worker biết bắt đầu lại ở đâu</td></tr><tr id="term-quarantine"><td>quarantine</td><td>/ˈkwɔrənˌtin/</td><td>vùng cách ly</td><td>Giữ dòng lỗi, lý do và thông tin để sửa rồi xử lý lại</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-moi-dong-qua-pipeline-phai-co-ket-qua-xac-dinh">WHAT: Mỗi dòng qua pipeline phải có kết quả xác định</h3>
+<p>Extract đọc dữ liệu và lưu dấu vết. Với web, nguồn có thể là HTML để chạy selector hoặc JSON để đọc theo đường dẫn field. Với PDF, parser có thể trả các ô nhận diện theo trang và tọa độ. Schema trích xuất chỉ rõ trường đích lấy từ vị trí nào và trường nào bắt buộc. Staging giữ payload hoặc tham chiếu tới bản bất biến, cùng vị trí dòng, phiên bản schema và batch ID. Khi parser đổi, có thể tái xử lý đúng đầu vào đã đọc.</p>
+<p>Transform ánh xạ schema nguồn sang mô hình đích. Ví dụ, giữ <code>sourceId</code> và <code>revision</code> của feed, chuẩn hóa mã hàng thành <code>sku</code>, rồi đổi giá USD sang <code>priceCents</code>. Validation kiểm trường bắt buộc, kiểu dữ liệu và luật nghiệp vụ như giá không âm hoặc đơn vị tiền tệ được hỗ trợ. Load ghi các dòng đạt yêu cầu vào đích và lưu kết quả của các dòng bị từ chối theo chính sách.</p>
+<h3 id="why-mot-luot-nhap-co-the-chay-lai-o-bat-ky-ranh-gioi-nao">WHY: Một lượt nhập có thể chạy lại ở bất kỳ ranh giới nào</h3>
+<p>Worker có thể mất kết nối ngay sau commit. Nếu cùng batch được đọc lại và đích mỗi lần tạo một ID ngẫu nhiên, dòng nghiệp vụ có thể bị nhân đôi. Nếu lấy giá mới cộng vào giá hiện tại, cùng khóa vẫn bị áp thay đổi hai lần. Với feed ghi giá tuyệt đối, dùng khóa duy nhất <code>(sourceId, sku)</code> và upsert gán giá theo phiên bản. Nếu revision cũ tới muộn, kiểm tính mới ngay ở thao tác ghi. Dùng ID sự kiện riêng với dữ liệu dạng delta, nơi cần cộng đúng một lần.</p>
+<h3 id="how-tach-ket-qua-xu-ly-khoi-thoi-diem-doc-nguon">HOW: Tách kết quả xử lý khỏi thời điểm đọc nguồn</h3>
+<p>Sau khi đọc một lô, kiểm cấu trúc đầu vào. Chuẩn hóa bằng quy tắc rõ ràng như locale, tiền tệ và cách đọc ô trống. Validate sớm phần cấu trúc để bắt schema drift, validate sau transform để kiểm kiểu và luật của mô hình đích. Nếu chỉ một dòng sai dữ liệu, ghi dòng đó vào quarantine kèm stage ID và mã lỗi. Nếu nguồn bị lỗi hệ thống hoặc phần lớn dòng trượt cùng một cấu trúc, dừng và điều tra trước khi công nhận batch là đã xử lý.</p>
+<p>Chỉ nâng checkpoint của consumer khi mọi dòng trước mốc đã được ghi thành công hoặc đã cách ly bền vững theo chính sách. Khi đích, bảng quarantine và checkpoint nằm cùng database, đặt chúng trong cùng transaction nếu hợp đồng yêu cầu mốc phản ánh chính xác kết quả của batch. Nếu đích nằm ngoài transaction, chờ nhận xác nhận đáng tin cậy rồi mới lưu mốc, và thiết kế thao tác ghi để chịu được lần chạy lại khi worker dừng giữa hai bước. Chi tiết transaction xem bài 5.3, retry và background job xem bài 4.7.</p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng batch khi nguồn xuất file theo đợt hoặc người dùng có thể đợi tới lần nhập kế tiếp. Giới hạn kích thước batch để khởi động lại nhanh và giảm thời gian giữ tài nguyên.</li><li>Dùng staging khi nguồn khó đọc lại đúng phiên bản, thao tác trích xuất tốn kém hoặc cần người duyệt dòng lỗi. Xác định thời gian giữ và quyền truy cập payload thô theo tính nhạy cảm của dữ liệu.</li><li>Dùng cursor hoặc log vị trí bền vững do nguồn cấp nếu có. Khi phải đọc bằng mốc thời gian, xử lý trùng timestamp và thay đổi đến muộn, ví dụ với tuple sort, cửa sổ đọc chồng lấp và khóa chống trùng.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Validate DTO lúc nhận cấu hình import chỉ kiểm request đó. Dòng được parser đọc từ web hoặc PDF vẫn phải qua hợp đồng riêng. Trong NestJS, controller có thể nhận yêu cầu, provider điều phối batch và adapter đọc nguồn hoặc ghi đích. <a href="https://docs.nestjs.com/providers" target="_blank" rel="noopener noreferrer">NestJS, Providers</a></li><li>Upsert bảo vệ khỏi trùng khóa, còn cách cập nhật quyết định có lũy đẳng hay không. <code>total = total + delta</code> cần chính sách chống áp lại sự kiện, kể cả khi chạy dưới upsert.</li><li>Checkpoint tới cursor lớn nhất chỉ an toàn khi toàn đoạn trước đó đã xử lý. Với batch chạy song song, cần mốc riêng theo partition hoặc xác nhận đến đoạn liên tục đã xong.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Một batch mẫu có hai dòng của feed giá. <code>A7</code> hợp lệ. <code>B8</code> có ô giá rỗng dù giá là bắt buộc. Giả sử nguồn cho cursor tuần tự và database đích cũng lưu kết quả batch cùng mốc consumer.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Trạng thái cần ghi hoặc tính</th><th>Dấu hiệu quan sát</th></tr></thead><tbody><tr><td>1. Extract</td><td>Đọc trang theo cursor, ghi payload staging kèm source ID và revision của schema</td><td>Có thể tra lại chính dòng <code>B8</code> đã đọc, kể cả khi nguồn về sau đổi</td></tr><tr><td>2. Kiểm cấu trúc</td><td>So cột hoặc trường bắt buộc của trang. Dừng batch nếu cả schema không còn khớp</td><td>Có lỗi cấp batch cho schema drift thay vì hàng loạt giá mặc định</td></tr><tr><td>3. Transform</td><td>Chuẩn hóa <code>A7</code>, phân tích giá theo quy ước nguồn và giữ thông tin vị trí dòng</td><td>Giá trị trước và sau có thể đối chiếu qua stage ID</td></tr><tr><td>4. Validate</td><td>Chấp nhận <code>A7</code>, gắn mã lỗi <code>missing_price</code> cho <code>B8</code></td><td>Mỗi stage ID có một kết quả phân loại tường minh</td></tr><tr><td>5. Load</td><td>Trong transaction, upsert có điều kiện cho <code>A7</code>, ghi quarantine cho <code>B8</code>, cập nhật checkpoint rồi commit</td><td>Sau commit, có thể xác nhận cả hai kết quả cùng mốc. Nếu rollback, mốc cũ còn nguyên</td></tr><tr><td>6. Resume hoặc sửa</td><td>Worker tiếp tục bản ghi sau cursor. Nếu người dùng sửa dòng cách ly, chạy lại dòng với bản sửa và lưu quan hệ tới stage ID gốc</td><td>Batch tiếp theo không bị kẹt bởi <code>B8</code>, vẫn tìm được bản ghi lỗi để sửa</td></tr></tbody></table></div>
+<p>Khóa chống trùng phải bền qua các lần chạy. <code>batchId</code> khác nhau ở mỗi lần nhập nên không đại diện cho một sản phẩm. Có thể dùng <code>(sourceId, sku)</code> nếu mỗi nguồn có SKU ổn định, và thêm unique constraint tại đích để hai worker không cùng tạo hai dòng. Với PostgreSQL, <code>INSERT ... ON CONFLICT DO UPDATE</code> xử lý xung đột bằng unique constraint hoặc unique index phù hợp. Điều kiện cập nhật có thể xét version của dòng đích và của dữ liệu mới ngay trong câu lệnh. Nếu một batch có hai hàng cùng khóa cho cùng câu <code>ON CONFLICT DO UPDATE</code>, cần chọn bản ghi chuẩn trước hoặc nạp theo lệnh có thứ tự rõ ràng. <a href="https://www.postgresql.org/docs/17/sql-insert.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, INSERT</a></p>
+<p>Checkpoint chỉ biểu diễn tiến độ. Quarantine biểu diễn kết quả thất bại có thể xử lý lại. Hai thứ cần khóa và vòng đời riêng. Nếu lỗi tạm thời ở đích thì giữ mốc cũ, retry có giới hạn và cảnh báo khi vượt ngưỡng. Nếu lỗi do dữ liệu, giữ giá trị gốc ở staging được bảo vệ và lưu mã lỗi dễ đếm. Chỉ rõ liệu một bản ghi đã cách ly được tính là «đã xử lý» đối với batch, dù chưa có trong đích.</p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Các block JS chạy trong một tiến trình, dùng mảng và <code>Map</code> để kiểm quy tắc. Chúng mô phỏng dòng dữ liệu và kết quả lỗi. Trong hệ thật, crash làm mất bộ nhớ, hai worker có thể cạnh tranh cùng khóa, còn acknowledgement có thể thất lạc sau khi đích đã ghi. Unique constraint, giao dịch hoặc cơ chế dedupe bền vững và cập nhật có điều kiện ở storage mới thực thi được các bất biến đó.</p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-seq" data-diagram="seq"><figcaption class="diagram-title">Xử lý một lô dữ liệu có dòng hợp lệ và dòng lỗi</figcaption><div class="diagram-scroll"><svg role="img" aria-labelledby="diag-title-seq-14" viewBox="0 0 784 572" width="784" height="572" class="diagram-svg diagram-seq"><title id="diag-title-seq-14">Xử lý một lô dữ liệu có dòng hợp lệ và dòng lỗi</title><defs><marker id="seq-arrow-14" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="diag-arrowhead"/></marker></defs><line x1="82" y1="54" x2="82" y2="518" class="diag-lifeline"/><line x1="310" y1="54" x2="310" y2="518" class="diag-lifeline"/><line x1="532" y1="54" x2="532" y2="518" class="diag-lifeline"/><line x1="702" y1="54" x2="702" y2="518" class="diag-lifeline"/><g class="seq-actor"><rect x="28" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="40" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Nguồn</tspan></text></g><g class="seq-actor"><rect x="240.5" y="16" width="139" height="38" rx="8" class="diag-node-box"/><text x="310" y="40" text-anchor="middle" class="diag-node-text"><tspan x="310" dy="0">Worker NestJS</tspan></text></g><g class="seq-actor"><rect x="478" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="532" y="40" text-anchor="middle" class="diag-node-text"><tspan x="532" dy="0">Staging</tspan></text></g><g class="seq-actor"><rect x="648" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="702" y="40" text-anchor="middle" class="diag-node-text"><tspan x="702" dy="0">Kho đích</tspan></text></g><g class="seq-msg"><line x1="310" y1="118" x2="86" y2="118" class="diag-arrow" marker-end="url(#seq-arrow-14)"/><rect x="99" y="76" width="194" height="36" rx="4" class="diag-label-bg"/><text x="196" y="89" text-anchor="middle" class="diag-edge-text"><tspan x="196" dy="0">Đọc trang sau checkpoint</tspan><tspan x="196" dy="16">đang có</tspan></text></g><g class="seq-msg"><line x1="82" y1="182" x2="306" y2="182" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-14)"/><rect x="123" y="140" width="146" height="36" rx="4" class="diag-label-bg"/><text x="196" y="153" text-anchor="middle" class="diag-edge-text"><tspan x="196" dy="0">Trả dữ liệu thô và</tspan><tspan x="196" dy="16">cursor cuối trang</tspan></text></g><g class="seq-msg"><line x1="310" y1="246" x2="528" y2="246" class="diag-arrow" marker-end="url(#seq-arrow-14)"/><rect x="327" y="204" width="188" height="36" rx="4" class="diag-label-bg"/><text x="421" y="217" text-anchor="middle" class="diag-edge-text"><tspan x="421" dy="0">Ghi payload và phiên bản</tspan><tspan x="421" dy="16">schema</tspan></text></g><g class="seq-msg"><line x1="532" y1="310" x2="314" y2="310" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-14)"/><rect x="339" y="268" width="164" height="36" rx="4" class="diag-label-bg"/><text x="421" y="281" text-anchor="middle" class="diag-edge-text"><tspan x="421" dy="0">Trả stage ID của các</tspan><tspan x="421" dy="16">dòng</tspan></text></g><g class="seq-note"><rect x="225" y="332" width="335" height="50" rx="6" class="diag-note-box"/><text x="392" y="350" text-anchor="middle" class="diag-note-text"><tspan x="392" dy="0">Worker chuẩn hóa và validate từng dòng, giữ</tspan><tspan x="392" dy="17">stage ID để đối chiếu</tspan></text></g><g class="seq-msg"><line x1="310" y1="442" x2="698" y2="442" class="diag-arrow" marker-end="url(#seq-arrow-14)"/><rect x="353.5" y="400" width="305" height="36" rx="4" class="diag-label-bg"/><text x="506" y="413" text-anchor="middle" class="diag-edge-text"><tspan x="506" dy="0">Upsert dòng đạt, lưu dòng cách ly và cập</tspan><tspan x="506" dy="16">nhật checkpoint trong giao dịch</tspan></text></g><g class="seq-msg"><line x1="702" y1="490" x2="314" y2="490" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-14)"/><rect x="420.5" y="464" width="171" height="20" rx="4" class="diag-label-bg"/><text x="506" y="477" text-anchor="middle" class="diag-edge-text"><tspan x="506" dy="0">Xác nhận commit batch</tspan></text></g><g class="seq-actor"><rect x="28" y="518" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="542" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Nguồn</tspan></text></g><g class="seq-actor"><rect x="240.5" y="518" width="139" height="38" rx="8" class="diag-node-box"/><text x="310" y="542" text-anchor="middle" class="diag-node-text"><tspan x="310" dy="0">Worker NestJS</tspan></text></g><g class="seq-actor"><rect x="478" y="518" width="108" height="38" rx="8" class="diag-node-box"/><text x="532" y="542" text-anchor="middle" class="diag-node-text"><tspan x="532" dy="0">Staging</tspan></text></g><g class="seq-actor"><rect x="648" y="518" width="108" height="38" rx="8" class="diag-node-box"/><text x="702" y="542" text-anchor="middle" class="diag-node-text"><tspan x="702" dy="0">Kho đích</tspan></text></g></svg></div></figure>
+<p>Đọc từ trên xuống và đặt một điểm dừng ngay trước khi giao dịch commit. Nếu worker chết ở đó, lần thực thi sau vẫn thấy mốc cũ và có thể dùng staging để làm lại. Đặt điểm dừng lần nữa ngay sau commit, trước khi worker báo trạng thái hoàn tất. Lần sau phải đọc được checkpoint đã lưu. Nếu nguồn giao lại cùng batch, khóa và version ở kho đích giúp việc xử lý lại giữ nguyên trạng thái nghiệp vụ.</p>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-trich-theo-schema-va-giu-toa-do-cua-dong">Ví dụ 1: Trích theo schema và giữ tọa độ của dòng</h3>
+<p>Giả sử parser đã tách bảng thành header và các ô. Cấu hình phiên bản 3 yêu cầu hai cột <code>Item code</code> và <code>Price (USD)</code>. Extract kiểm header trước khi biến một mảng ô thành record staging.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> schema = { version: <span class="tk-num">3</span>, sku: <span class="tk-str">&quot;Item code&quot;</span>, price: <span class="tk-str">&quot;Price (USD)&quot;</span> };
+<span class="tk-kw">const</span> page = {
+  sourceId: <span class="tk-str">&quot;supplier-west&quot;</span>,
+  fileRevision: <span class="tk-str">&quot;prices-v14&quot;</span>,
+  pageNumber: <span class="tk-num">2</span>,
+  headers: [<span class="tk-str">&quot;Item code&quot;</span>, <span class="tk-str">&quot;Price (USD)&quot;</span>],
+  rows: [[<span class="tk-str">&quot; A7 &quot;</span>, <span class="tk-str">&quot;12.50&quot;</span>]],
+};
+
+<span class="tk-kw">function</span> <span class="tk-fn">extract</span>(input, spec) {
+  <span class="tk-kw">const</span> skuColumn = input.headers.<span class="tk-fn">indexOf</span>(spec.sku);
+  <span class="tk-kw">const</span> priceColumn = input.headers.<span class="tk-fn">indexOf</span>(spec.price);
+  <span class="tk-kw">if</span> (skuColumn &lt; <span class="tk-num">0</span> || priceColumn &lt; <span class="tk-num">0</span>) <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;schema_drift&quot;</span>);
+  <span class="tk-kw">return</span> input.rows.<span class="tk-fn">map</span>((cells, index) =&gt; ({
+    ref: [input.sourceId, input.fileRevision, input.pageNumber, index + <span class="tk-num">1</span>].<span class="tk-fn">join</span>(<span class="tk-str">&quot;/&quot;</span>),
+    schemaVersion: spec.version,
+    rawSku: cells[skuColumn],
+    rawPrice: cells[priceColumn],
+  }));
+}
+
+console.<span class="tk-fn">log</span>(JSON.<span class="tk-fn">stringify</span>(<span class="tk-fn">extract</span>(page, schema)[<span class="tk-num">0</span>]));
+<span class="tk-kw">try</span> {
+  <span class="tk-fn">extract</span>({ ...page, headers: [<span class="tk-str">&quot;Item code&quot;</span>, <span class="tk-str">&quot;New price&quot;</span>] }, schema);
+} <span class="tk-kw">catch</span> (error) {
+  console.<span class="tk-fn">log</span>(error.message);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">{&quot;ref&quot;:&quot;supplier-west/prices-v14/2/1&quot;,&quot;schemaVersion&quot;:3,&quot;rawSku&quot;:&quot; A7 &quot;,&quot;rawPrice&quot;:&quot;12.50&quot;}
+schema_drift</code></pre></div>
+<p>Extractor tra vị trí cột theo tên nên thứ tự có thể đổi. Khi thiếu tên cột bắt buộc, nó dừng cả trang. Payload ban đầu có thể được lưu bằng <code>fileRevision</code> và tọa độ để điều tra cấu trúc gốc.</p>
+<p><strong>Lỗi thường gặp</strong> Lấy <code>cells[1]</code> cho mọi phiên bản nguồn và chỉ phát hiện sai sau khi giá đã lên giao diện.</p>
+<p><strong>Ứng dụng production</strong> Lưu schema đã duyệt cùng tọa độ gốc. Kiểm header trùng hoặc layout phức tạp theo hợp đồng thực của parser trước khi dựa vào chỉ số cột.</p>
+<h3 id="vi-du-2-chuan-hoa-gia-thanh-minor-units-sau-khi-kiem-dinh-dang">Ví dụ 2: Chuẩn hóa giá thành minor units sau khi kiểm định dạng</h3>
+<p>Hợp đồng đơn giản của nguồn là USD, giá không âm, dùng dấu chấm và tối đa hai chữ số thập phân. Hợp đồng ví dụ cho phép tối đa sáu chữ số phần nguyên để giá tính bằng cents nằm trong miền chính xác của <code>Number</code>.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">parseUsdCents</span>(raw) {
+  <span class="tk-kw">if</span> (raw == <span class="tk-kw">null</span>) <span class="tk-kw">return</span> { error: <span class="tk-str">&quot;missing_price&quot;</span> };
+  <span class="tk-kw">if</span> (<span class="tk-kw">typeof</span> raw !== <span class="tk-str">&quot;string&quot;</span>) <span class="tk-kw">return</span> { error: <span class="tk-str">&quot;bad_price_type&quot;</span> };
+  <span class="tk-kw">if</span> (raw.<span class="tk-fn">trim</span>() === <span class="tk-str">&quot;&quot;</span>) <span class="tk-kw">return</span> { error: <span class="tk-str">&quot;missing_price&quot;</span> };
+  <span class="tk-kw">const</span> match = /^(\d{<span class="tk-num">1</span>,<span class="tk-num">6</span>})(?:\.(\d{<span class="tk-num">1</span>,<span class="tk-num">2</span>}))?$/.<span class="tk-fn">exec</span>(raw.<span class="tk-fn">trim</span>());
+  <span class="tk-kw">if</span> (!match) <span class="tk-kw">return</span> { error: <span class="tk-str">&quot;bad_price_format&quot;</span> };
+  <span class="tk-kw">const</span> [, dollars, fraction = <span class="tk-str">&quot;&quot;</span>] = match;
+  <span class="tk-kw">return</span> { cents: <span class="tk-type">Number</span>(dollars) * <span class="tk-num">100</span> + <span class="tk-type">Number</span>(fraction.<span class="tk-fn">padEnd</span>(<span class="tk-num">2</span>, <span class="tk-str">&quot;0&quot;</span>)) };
+}
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> raw <span class="tk-kw">of</span> [<span class="tk-str">&quot;12.5&quot;</span>, <span class="tk-str">&quot;0&quot;</span>, <span class="tk-str">&quot; &quot;</span>, <span class="tk-str">&quot;12,50&quot;</span>, <span class="tk-str">&quot;12.50 USD&quot;</span>, <span class="tk-num">12.5</span>]) {
+  console.<span class="tk-fn">log</span>(JSON.<span class="tk-fn">stringify</span>(raw), JSON.<span class="tk-fn">stringify</span>(<span class="tk-fn">parseUsdCents</span>(raw)));
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">&quot;12.5&quot; {&quot;cents&quot;:1250}
+&quot;0&quot; {&quot;cents&quot;:0}
+&quot; &quot; {&quot;error&quot;:&quot;missing_price&quot;}
+&quot;12,50&quot; {&quot;error&quot;:&quot;bad_price_format&quot;}
+&quot;12.50 USD&quot; {&quot;error&quot;:&quot;bad_price_format&quot;}
+12.5 {&quot;error&quot;:&quot;bad_price_type&quot;}</code></pre></div>
+<p>Kiểm giá trị trống trước. Regex kiểm toàn chuỗi, rồi hàm chuyển từng phần chữ số sang số nguyên. Phép nhân và phép cộng đều dùng số nguyên trong giới hạn của fixture. Quy tắc locale và minor units phải theo loại tiền và nguồn thực.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng <code>parseFloat</code> cho cả chuỗi có đơn vị hoặc dấu phẩy. Nó có thể chỉ đọc một đoạn đầu và vẫn trả một số.</p>
+<p><strong>Ứng dụng production</strong> Kiểm bảng theo từng nguồn gồm giá 0 hợp lệ, giá trống, dấu phân cách, precision vượt chuẩn và một giá trị sát giới hạn.</p>
+<h3 id="vi-du-3-bo-qua-ban-feed-toi-muon-bang-revision-cua-nguon">Ví dụ 3: Bỏ qua bản feed tới muộn bằng revision của nguồn</h3>
+<p>Fixture xử lý một khóa hàng trong một tiến trình. Revision tăng theo từng SKU và hai dòng cùng revision phải có cùng payload theo hợp đồng nguồn.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> prices = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+<span class="tk-kw">function</span> <span class="tk-fn">load</span>(row) {
+  <span class="tk-kw">const</span> key = JSON.<span class="tk-fn">stringify</span>([row.sourceId, row.sku]);
+  <span class="tk-kw">const</span> current = prices.<span class="tk-kw">get</span>(key);
+  <span class="tk-kw">if</span> (!current || row.revision &gt; current.revision) prices.<span class="tk-kw">set</span>(key, row);
+  <span class="tk-kw">return</span> prices.<span class="tk-kw">get</span>(key).priceCents;
+}
+
+<span class="tk-kw">const</span> newer = { sourceId: <span class="tk-str">&quot;west&quot;</span>, sku: <span class="tk-str">&quot;A7&quot;</span>, revision: <span class="tk-num">4</span>, priceCents: <span class="tk-num">1250</span> };
+console.<span class="tk-fn">log</span>(<span class="tk-fn">load</span>(newer));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">load</span>(newer));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">load</span>({ ...newer, revision: <span class="tk-num">3</span>, priceCents: <span class="tk-num">990</span> }));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">1250
+1250
+1250</code></pre></div>
+<p>Lần đầu tạo dòng. Lần chạy lại cùng revision giữ giá cũ. Phiên bản 3 tới sau cũng bị bỏ qua. Hai payload khác nhau cùng revision là vi phạm hợp đồng cần ghi nhận riêng nếu nguồn có khả năng phát ra tình huống đó.</p>
+<p><strong>Lỗi thường gặp</strong> Đọc revision ở application rồi ghi vô điều kiện sau đó. Hai worker có thể đọc cùng trạng thái và ghi theo thứ tự ngược.</p>
+<p><strong>Ứng dụng production</strong> Dùng unique constraint và so revision ngay trong thao tác upsert tại đích. Nếu nguồn không có revision đáng tin, xác định thứ tự ở nơi tạo dữ liệu hoặc quy tắc giải quyết xung đột theo nghiệp vụ.</p>
+<h3 id="vi-du-4-dat-checkpoint-trong-cung-ranh-gioi-xac-nhan-ket-qua">Ví dụ 4: Đặt checkpoint trong cùng ranh giới xác nhận kết quả</h3>
+<p>Pseudocode dưới đây giả định đích, quarantine và checkpoint dùng chung một database. Staging bền vững đã có từ bước trước. Chạy một worker cho mỗi partition, hoặc khóa và kiểm mốc khi bắt đầu ghi.</p>
+<div class="code"><div class="code-head"><span class="code-lang">pseudo</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-pseudo">batch = staging.readAfter(partition, committedCheckpoint)
+if batch.isEmpty(): return
+outcomes = transformAndValidate(batch, batch.schemaVersion)
+
+transaction:
+  current = checkpoint.lockAndRead(partition)
+  require current == committedCheckpoint
+  for row in outcomes.accepted:
+    target.upsertIfNewer(row.businessKey, row.revision, row.values)
+  for row in outcomes.rejected:
+    quarantine.upsert(row.stageId, row.ruleVersion, row.reason)
+  checkpoint.write(partition, batch.lastCursor)</code></pre></div>
+<p>Kỳ vọng sau commit: mốc tăng đúng tới cuối batch, dòng hợp lệ đã ghi và dòng lỗi đã có lý do cách ly. Nếu ghi dòng lỗi thất bại, transaction rollback và giữ mốc cũ. Kiểm tra mốc dưới khóa giúp loại worker đã đọc một batch dựa trên trạng thái cũ. Hợp đồng <code>readAfter</code> phải trả đoạn liên tục và dùng đúng schema đã gắn cho batch.</p>
+<p><strong>Lỗi thường gặp</strong> Nâng checkpoint sau bước extract hoặc dùng chung một cursor cho nhiều partition độc lập.</p>
+<p><strong>Ứng dụng production</strong> Ghi log gọn với <code>sourceId</code>, <code>batchId</code>, <code>stageId</code>, phiên bản rule và mã lỗi. Đối soát số dòng đã nạp, bỏ qua do version cũ, cách ly và lỗi cần retry.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Quyết định</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Đọc rồi transform trực tiếp</td><td>Ít storage và ít bước khi retry</td><td>Nguồn thay đổi có thể khiến lần chạy sau đọc dữ liệu khác</td><td>Nguồn có snapshot bất biến và đọc lại rẻ</td></tr><tr><td>Giữ dữ liệu thô ở staging</td><td>Có thể replay và đối chiếu parser với đúng đầu vào</td><td>Tốn lưu trữ, cần retention và kiểm quyền truy cập</td><td>Web/PDF thay đổi, cần duyệt hoặc sửa lại dữ liệu</td></tr><tr><td>Dừng batch khi sai schema</td><td>Ngăn đẩy nhiều dòng sai từ cùng thay đổi nguồn</td><td>Chậm luồng nạp đến khi có bộ quy tắc mới</td><td>Cấu trúc bắt buộc đổi hoặc tỷ lệ lỗi vượt ngưỡng</td></tr><tr><td>Quarantine từng dòng</td><td>Batch còn lại vẫn tiếp tục, có thông tin sửa lại</td><td>Đích có thể thiếu một phần dữ liệu cho tới lúc xử lý dòng lỗi</td><td>Lỗi độc lập theo dòng, nghiệp vụ chấp nhận nhập từng phần</td></tr><tr><td>Upsert theo khóa và revision</td><td>Retry giữ nguyên trạng thái và bỏ bản cũ</td><td>Cần khóa ổn định, revision có thứ tự và xử lý conflict ở đích</td><td>Dòng nguồn mô tả trạng thái đầy đủ của một sản phẩm</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">ETL là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">etl</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>ETL là Extract, Transform và Load. Tôi đọc dữ liệu từ nguồn, chuẩn hóa nó về mô hình chung, rồi nạp phần đủ điều kiện vào đích. Ví dụ với feed giá, tôi lấy mã và ô giá, đổi về cents, kiểm hợp lệ rồi ghi theo SKU của nguồn.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Có thể kiểm cấu trúc sớm ở Extract và kiểm nghiệp vụ sau Transform. Load quyết định cách cập nhật trạng thái, đặc biệt khi dữ liệu tới lại. <strong>Bẫy follow-up.</strong> Extract thành công chỉ chứng minh đã đọc được nguồn. Khi cấu trúc đổi, dữ liệu tách ra vẫn có thể sai nghĩa hoặc thiếu cột.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">ETL và ELT khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">etl</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>ETL transform trước khi nạp vào đích chính. ELT nạp dữ liệu thô vào nền tảng đích rồi transform ở đó. Tôi chọn theo nơi có năng lực xử lý, yêu cầu kiểm dữ liệu và cách bảo vệ dữ liệu thô.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Một pipeline ETL có thể giữ staging trước khi transform. Tên gọi phụ thuộc ranh giới của đích phục vụ chính và nơi thực hiện biến đổi. <strong>Bẫy follow-up.</strong> Copy vào staging để replay chưa đủ kết luận pipeline là ELT. Hãy chỉ ra hệ nào lưu dữ liệu thô và hệ nào thực hiện biến đổi để phục vụ người dùng.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Staging dùng để làm gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">etl</span><span class="chip chip-sm">web-extraction</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Staging giữ dữ liệu đầu vào hoặc dữ liệu trung gian để tôi kiểm và chạy lại. Nếu web đã đổi layout, tôi vẫn có thể chạy parser mới trên đúng bản từng gây lỗi. Tôi sẽ gắn version nguồn, vị trí dòng và schema áp dụng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với một bảng PDF, giữ tham chiếu tới tệp bất biến, số trang, dòng và phiên bản extractor. Nhờ đó có thể truy ngược khi người kiểm tra phát hiện cột lệch. <strong>Bẫy follow-up.</strong> Nếu staging chỉ lưu URL tới bản luôn thay đổi, bản chạy lại có thể đọc nội dung khác. Cần payload bất biến hoặc tham chiếu tới đúng revision.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Idempotency trong ETL là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">etl</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Áp lại cùng batch hay cùng sự kiện thì trạng thái nghiệp vụ vẫn như khi chỉ áp một lần. Với feed giá, tôi ghi giá tuyệt đối theo khóa nguồn và SKU. Khi retry cùng revision, sản phẩm vẫn còn một dòng và giá giữ nguyên.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Unique constraint chặn trùng dòng, còn version hoặc khóa sự kiện chặn áp trùng thay đổi. Nếu có gửi thông báo hoặc tạo bản ghi phụ, cũng phải kiểm lũy đẳng ở các side effect đó. <strong>Bẫy follow-up.</strong> Upsert tăng số lượng theo delta vẫn có thể đếm hai lần. Khi xử lý delta, cần ghi nhận ID sự kiện cùng giao dịch áp dụng.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Checkpoint là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">etl</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Checkpoint đánh dấu pipeline đã xử lý xong đến đâu. Tôi chỉ lưu mốc mới khi các dòng tới mốc đó đã ghi vào đích hoặc đã được lưu ở quarantine. Nếu worker dừng giữa chừng, lần sau đọc tiếp từ mốc đã lưu.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Khi checkpoint và kết quả cùng database, một transaction có thể gắn tiến độ với ghi đích. Nếu mốc ở hệ khác, lưu mốc sau khi đích xác nhận và chấp nhận replay an toàn qua idempotency. <strong>Bẫy follow-up.</strong> Với batch song song, mốc lớn nhất đã hoàn thành có thể vượt qua một đoạn chưa xử lý. Theo dõi đoạn liên tục hoặc một mốc riêng cho mỗi partition.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Validate dữ liệu ở bước nào của pipeline?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">etl</span><span class="chip chip-sm">web-extraction</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi kiểm cấu trúc nguồn lúc extract, như cột bắt buộc hoặc schema version. Sau transform tôi kiểm kiểu chuẩn và nghiệp vụ. Lớp đích vẫn giữ ràng buộc quan trọng như khóa duy nhất để bảo vệ lúc nhiều worker ghi cùng lúc.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Trường <code>price</code> có thể tồn tại nhưng chuỗi rỗng, sai locale, hoặc cho kết quả âm trái nghiệp vụ. Mỗi lỗi nên có mã đủ cụ thể để biết nguồn sai hay quy tắc transform sai. <strong>Bẫy follow-up.</strong> Request khởi tạo job đã qua <code>ValidationPipe</code> vẫn chưa kiểm dữ liệu mà job sẽ đọc sau đó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Dữ liệu nguồn đổi header thì bạn xử lý cả lô hay từng dòng?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">etl</span><span class="chip chip-sm">web-extraction</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi xem thay đổi tác động tới cả schema hay chỉ một dòng. Nếu thiếu cột bắt buộc của cả trang, tôi dừng lô, giữ payload và báo lỗi schema. Nếu chỉ một dòng có giá sai định dạng, tôi có thể cách ly dòng đó và nạp phần còn lại theo chính sách.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Đếm lỗi theo mã và theo nguồn. Lỗi tập trung vào cùng một cột sau khi cấu hình đổi là tín hiệu để xem staging và chạy thử lại trên mẫu. <strong>Bẫy follow-up.</strong> Lô toàn dòng lỗi vẫn có thể là sự cố parser. Trước khi nâng mốc, cần ngưỡng hoặc điều kiện rõ để phân biệt lỗi cấp dòng với trường hợp hệ thống đọc sai cả trang.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Nếu bản ghi cũ tới sau bản mới, một câu upsert có đủ không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">etl</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ kiểm upsert có điều kiện theo version nguồn hay chưa. Khóa ổn định giúp tìm đúng sản phẩm. Điều kiện version mới ngăn snapshot cũ tới muộn ghi đè giá đã duyệt.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Đặt phép so version trong thao tác ghi ở đích để hai worker không chen giữa bước đọc và ghi. Làm rõ nguồn đảm bảo revision tăng theo bản ghi hay theo toàn feed. <strong>Bẫy follow-up.</strong> Hai payload khác nhau cùng revision là dấu hiệu nguồn vi phạm hợp đồng. Nếu chỉ bỏ qua bản sau, cần quan sát và có cách xử lý xung đột này.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Bạn đặt phần Extract, Transform và Load ở đâu trong NestJS?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nestjs</span><span class="chip chip-sm">etl</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi để controller nhận yêu cầu và trả trạng thái phù hợp. Một provider điều phối các batch, adapter đọc nguồn và adapter ghi đích. Tôi giữ transform cùng validation nghiệp vụ có đầu vào, đầu ra rõ để chạy fixture riêng được.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Dùng constructor injection để thay adapter khi test. Với tác vụ dài, đường thực thi batch có thể ở worker. Chia theo ranh giới chịu lỗi như đọc, xử lý và ghi, đồng thời giữ mốc xác nhận ở nơi có thể kiểm được commit. <strong>Bẫy follow-up.</strong> DI của NestJS giúp lắp ghép phụ thuộc. Tính nguyên tử của load vẫn do transaction hoặc giao thức ghi đảm bảo.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Bạn đã làm phần nào của ETL và trích xuất dữ liệu ở PIM?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">PIM</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">etl</span><span class="chip chip-sm">web-extraction</span><span class="chip chip-sm">nestjs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Ở PIM, tôi làm màn hình React để cấu hình schema trích xuất web và thử trích xuất từ PDF và web. Tôi cũng mở rộng các dịch vụ ETL của NestJS để hỗ trợ luồng dữ liệu sản phẩm. Khi được hỏi sâu, tôi sẽ mô tả một thay đổi do mình trực tiếp thực hiện.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Chuẩn bị một ví dụ thật gồm loại dữ liệu <code>[điền chi tiết thực tế]</code>, thay đổi ở service <code>[điền chi tiết thực tế]</code> và cách kiểm <code>[điền chi tiết thực tế]</code>. <strong>Bẫy follow-up.</strong> Nếu interviewer hỏi về staging, checkpoint hoặc chiến lược retry, chỉ gắn chúng với PIM khi có dữ kiện thật. Bạn vẫn có thể phân tích các lựa chọn đó dưới dạng câu hỏi thiết kế.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Ô giá trống thành giá bán bằng không</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">etl</span><span class="chip chip-sm">web-extraction</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Feed của một nguồn dùng ô trống khi chưa gửi giá. Một ô <code>&quot;0&quot;</code> là giá hợp lệ trong hợp đồng của nguồn này.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Trang preview hiện hai dòng giá 0. Người duyệt không phân biệt được giá thật bằng 0 với dữ liệu còn thiếu.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>Number(raw)</code> chuyển chuỗi toàn khoảng trắng thành 0. Kiểm <code>Number.isFinite</code> ở bước sau vẫn cho dòng đó qua.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy mỗi block với <code>&quot; &quot;</code>, <code>&quot;0&quot;</code> và <code>&quot;12&quot;</code>. Fixture giả định các giá còn lại là chuỗi biểu diễn số nguyên không âm.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So sánh giá trị staging và kết quả chuẩn hóa theo cùng ID. Dùng <code>JSON.stringify</code> để thấy ô trống hoặc có khoảng trắng.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js, fixture của parser và dữ liệu staging đã giới hạn đúng các dòng cần xem.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Kiểm <code>raw.trim() === &quot;&quot;</code> trước khi chuyển số. Giữ điều kiện kiểm số hữu hạn sau bước chuyển như cũ.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">parsePrice</span>(raw) {
+  <span class="tk-kw">const</span> value = <span class="tk-type">Number</span>(raw);
+  <span class="tk-kw">return</span> <span class="tk-type">Number</span>.<span class="tk-fn">isFinite</span>(value) ? <span class="tk-type">String</span>(value) : <span class="tk-str">&quot;invalid_price&quot;</span>;
+}
+console.<span class="tk-fn">log</span>([<span class="tk-str">&quot; &quot;</span>, <span class="tk-str">&quot;0&quot;</span>, <span class="tk-str">&quot;12&quot;</span>].<span class="tk-fn">map</span>(parsePrice).<span class="tk-fn">join</span>(<span class="tk-str">&quot;, &quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">0, 0, 12</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">parsePrice</span>(raw) {
+  <span class="tk-kw">if</span> (raw.<span class="tk-fn">trim</span>() === <span class="tk-str">&quot;&quot;</span>) <span class="tk-kw">return</span> <span class="tk-str">&quot;missing_price&quot;</span>;
+  <span class="tk-kw">const</span> value = <span class="tk-type">Number</span>(raw);
+  <span class="tk-kw">return</span> <span class="tk-type">Number</span>.<span class="tk-fn">isFinite</span>(value) ? <span class="tk-type">String</span>(value) : <span class="tk-str">&quot;invalid_price&quot;</span>;
+}
+console.<span class="tk-fn">log</span>([<span class="tk-str">&quot; &quot;</span>, <span class="tk-str">&quot;0&quot;</span>, <span class="tk-str">&quot;12&quot;</span>].<span class="tk-fn">map</span>(parsePrice).<span class="tk-fn">join</span>(<span class="tk-str">&quot;, &quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">missing_price, 0, 12</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Kiểm ô trống giữ được phân biệt giữa 0 và vắng giá. Với nguồn cho phép ghi đè giá thành rỗng, mô hình đích cần biểu diễn thao tác xóa giá tường minh, chẳng hạn một trạng thái riêng.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Đưa ô rỗng, ô toàn khoảng trắng và chuỗi <code>&quot;0&quot;</code> vào test schema. Kiểm cả preview lẫn kết quả transform.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ so dòng nguồn với giá sau khi đổi kiểu. Ở đây <code>Number</code> biến khoảng trắng thành 0, nên phần kiểm số vẫn cho qua. Tôi kiểm ô trống trước, rồi thử cả giá 0 thật để giữ đúng nghiệp vụ.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Tồn kho snapshot bị cộng hai lần khi phát lại batch</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">etl</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Feed báo số lượng tồn hiện tại là 7. Worker ghi xong nhưng mất xác nhận, nên upstream phân phối lại cùng một dòng.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Vẫn có đúng một dòng cho <code>supplier-4/A7</code>, nhưng tồn kho ở đích tăng từ 7 lên 14.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Load xử lý trường <code>quantity</code> như delta và cộng vào trạng thái đã có. Theo hợp đồng của feed, trường đó là snapshot số lượng tuyệt đối.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy mỗi block JS với cùng dòng được giao hai lần. So số dòng đích và số lượng cuối sau mỗi lần load.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Tra định nghĩa <code>quantity</code> trong schema, so giá trị transform với biểu thức update. Kiểm log xem hai lần xử lý có cùng fingerprint hay revision nguồn.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js, fixture replay cùng dòng và trace theo khóa nghiệp vụ để đối soát số lượng.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Gán số lượng từ snapshot trong upsert theo cùng khóa. Nếu nguồn có revision, kiểm version trong lệnh ghi như ví dụ 3 để chống ghi cũ tới muộn.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> stock = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+<span class="tk-kw">const</span> row = { key: <span class="tk-str">&quot;supplier-4/A7&quot;</span>, quantity: <span class="tk-num">7</span> };
+<span class="tk-kw">function</span> <span class="tk-fn">load</span>(item) {
+  stock.<span class="tk-kw">set</span>(item.key, (stock.<span class="tk-kw">get</span>(item.key) ?? <span class="tk-num">0</span>) + item.quantity);
+  console.<span class="tk-fn">log</span>(stock.size, stock.<span class="tk-kw">get</span>(item.key));
+}
+<span class="tk-fn">load</span>(row);
+<span class="tk-fn">load</span>(row);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">1 7
+1 14</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> stock = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+<span class="tk-kw">const</span> row = { key: <span class="tk-str">&quot;supplier-4/A7&quot;</span>, quantity: <span class="tk-num">7</span> };
+<span class="tk-kw">function</span> <span class="tk-fn">load</span>(item) {
+  stock.<span class="tk-kw">set</span>(item.key, item.quantity);
+  console.<span class="tk-fn">log</span>(stock.size, stock.<span class="tk-kw">get</span>(item.key));
+}
+<span class="tk-fn">load</span>(row);
+<span class="tk-fn">load</span>(row);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">1 7
+1 7</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Gán giá trị phù hợp với feed snapshot. Nếu nguồn gửi giao dịch tăng hoặc giảm kho, cần dedupe theo ID sự kiện và áp delta trong cùng giao dịch ghi dấu đã xử lý.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test phân phối lại mỗi batch và phát bản ghi cũ sau bản mới. Xác nhận số dòng và số lượng cuối, vì chỉ đếm dòng sẽ bỏ sót lỗi cộng lặp.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Một dòng vẫn có thể sai dù unique key hoạt động. Tôi xem feed gửi số lượng hiện tại hay số lượng chênh lệch. Ví dụ này gửi số lượng hiện tại, nên upsert gán 7 và chạy lại vẫn là 7.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Resume bỏ qua cả lô sau lỗi ghi tạm thời</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">etl</span><span class="chip chip-sm">nestjs</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Worker đọc cursor 41 và 42. Lần ghi đầu bị lỗi trước khi kho đích áp bất kỳ dòng nào. Lần thử sau đọc tiếp dựa trên checkpoint đã lưu.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Batch đầu báo lỗi. Sau khi worker chạy lại, không có dòng nào trong đích dù checkpoint đã là 42.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Checkpoint được lưu trước load. Sau khi load thất bại, worker vẫn bắt đầu lần sau từ sau 42 nên bỏ qua cả hai dòng.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block. <code>failOnce</code> mô phỏng lần ghi đầu thất bại trước commit. Biến <code>checkpoint</code> và <code>Set</code> đại diện chỗ lưu bền giữa hai lần gọi worker trong fixture.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So các sự kiện đọc lô, nâng checkpoint và commit theo cùng batch ID. Tái hiện bằng một lỗi tại adapter ngay trước commit.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js, kiểm thử có chèn lỗi, log checkpoint và dữ liệu ghi thành công ở kho đích.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Chỉ cập nhật checkpoint sau khi load đã trả thành công. Với transaction chung, có thể ghi cả mốc và kết quả rồi commit cùng nhau. Fixture kiểm đường lỗi xảy ra trước khi commit.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> source = [<span class="tk-num">41</span>, <span class="tk-num">42</span>];
+<span class="tk-kw">const</span> loaded = <span class="tk-kw">new</span> <span class="tk-type">Set</span>();
+<span class="tk-kw">let</span> checkpoint = <span class="tk-num">40</span>;
+<span class="tk-kw">let</span> failOnce = <span class="tk-kw">true</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">load</span>(rows) {
+  <span class="tk-kw">if</span> (failOnce) {
+    failOnce = <span class="tk-kw">false</span>;
+    <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;write_failed&quot;</span>);
+  }
+  <span class="tk-kw">for</span> (<span class="tk-kw">const</span> row <span class="tk-kw">of</span> rows) loaded.<span class="tk-fn">add</span>(row);
+}
+
+<span class="tk-kw">function</span> <span class="tk-fn">run</span>() {
+  <span class="tk-kw">const</span> rows = source.<span class="tk-fn">filter</span>((cursor) =&gt; cursor &gt; checkpoint);
+  <span class="tk-kw">if</span> (!rows.length) <span class="tk-kw">return</span>;
+  checkpoint = rows.<span class="tk-fn">at</span>(-<span class="tk-num">1</span>);
+  <span class="tk-fn">load</span>(rows);
+}
+
+<span class="tk-kw">try</span> { <span class="tk-fn">run</span>(); } <span class="tk-kw">catch</span> (error) { console.<span class="tk-fn">log</span>(error.message, checkpoint); }
+<span class="tk-fn">run</span>();
+console.<span class="tk-fn">log</span>(checkpoint, [...loaded].<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>) || <span class="tk-str">&quot;empty&quot;</span>);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">write_failed 42
+42 empty</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> source = [<span class="tk-num">41</span>, <span class="tk-num">42</span>];
+<span class="tk-kw">const</span> loaded = <span class="tk-kw">new</span> <span class="tk-type">Set</span>();
+<span class="tk-kw">let</span> checkpoint = <span class="tk-num">40</span>;
+<span class="tk-kw">let</span> failOnce = <span class="tk-kw">true</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">load</span>(rows) {
+  <span class="tk-kw">if</span> (failOnce) {
+    failOnce = <span class="tk-kw">false</span>;
+    <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;write_failed&quot;</span>);
+  }
+  <span class="tk-kw">for</span> (<span class="tk-kw">const</span> row <span class="tk-kw">of</span> rows) loaded.<span class="tk-fn">add</span>(row);
+}
+
+<span class="tk-kw">function</span> <span class="tk-fn">run</span>() {
+  <span class="tk-kw">const</span> rows = source.<span class="tk-fn">filter</span>((cursor) =&gt; cursor &gt; checkpoint);
+  <span class="tk-kw">if</span> (!rows.length) <span class="tk-kw">return</span>;
+  <span class="tk-fn">load</span>(rows);
+  checkpoint = rows.<span class="tk-fn">at</span>(-<span class="tk-num">1</span>);
+}
+
+<span class="tk-kw">try</span> { <span class="tk-fn">run</span>(); } <span class="tk-kw">catch</span> (error) { console.<span class="tk-fn">log</span>(error.message, checkpoint); }
+<span class="tk-fn">run</span>();
+console.<span class="tk-fn">log</span>(checkpoint, [...loaded].<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>) || <span class="tk-str">&quot;empty&quot;</span>);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">write_failed 40
+42 41,42</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Nếu hai bước ở hai hệ lưu trữ, worker có thể dừng sau commit của load nhưng trước lúc lưu mốc. Khi đó batch tới lại, nên đích cần upsert lũy đẳng hoặc dedupe sự kiện. Transaction chung giảm cửa sổ này khi thiết kế cho phép.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Chèn lỗi cả trước commit và sau commit trước lúc lưu mốc. Kiểm rằng không mất dòng và không nhân đôi giá trị khi resume.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu lần chạy lại thấy batch rỗng, tôi sẽ kiểm mốc đã tăng lúc nào. Ví dụ này nâng mốc trước khi ghi, nên mất cả lô. Tôi gắn checkpoint với kết quả đã commit và thiết kế lần chạy lại an toàn.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Một mã tiền tệ chưa hỗ trợ chặn các dòng hợp lệ phía sau</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">etl</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một feed có ba dòng. Dòng giữa có mã tiền tệ <code>XXX</code> ngoài tập hỗ trợ <code>USD</code>, <code>JPY</code>. Chính sách cho phép nạp từng phần và trả danh sách dòng cần duyệt.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Worker gặp <code>B8</code> rồi ném lỗi, không tới được <code>C9</code>. Sau retry với cùng đầu vào, kết quả vẫn như cũ.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Load xử lý lỗi dữ liệu xác định theo từng dòng như lỗi phải hủy phần còn lại của cả batch. Retry không thay đổi mã tiền tệ trong staging.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai block Node.js với cùng thứ tự ba dòng. Bản đầu dừng sau <code>A7</code>. Bản sau giữ <code>A7</code>, <code>C9</code> và ghi lý do cách ly cho <code>B8</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So số dòng đã đọc, đã ghi và đã cách ly. Kiểm mã lỗi để biết đây là dữ liệu sai hay lỗi giao tiếp tới kho đích.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Fixture loader, log mã validation theo stage ID và giao diện hoặc truy vấn xem các dòng quarantine.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Ghi <code>unsupported_currency</code> vào quarantine cùng tham chiếu dòng, rồi tiếp tục. Trong hệ thật, nếu ghi bản ghi cách ly thất bại thì báo lỗi của batch và giữ checkpoint.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> rows = [[<span class="tk-str">&quot;A7&quot;</span>, <span class="tk-str">&quot;USD&quot;</span>], [<span class="tk-str">&quot;B8&quot;</span>, <span class="tk-str">&quot;XXX&quot;</span>], [<span class="tk-str">&quot;C9&quot;</span>, <span class="tk-str">&quot;JPY&quot;</span>]];
+<span class="tk-kw">const</span> supported = <span class="tk-kw">new</span> <span class="tk-type">Set</span>([<span class="tk-str">&quot;USD&quot;</span>, <span class="tk-str">&quot;JPY&quot;</span>]);
+<span class="tk-kw">const</span> loaded = [];
+<span class="tk-kw">const</span> quarantine = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+
+<span class="tk-kw">try</span> {
+  <span class="tk-kw">for</span> (<span class="tk-kw">const</span> [stageId, currency] <span class="tk-kw">of</span> rows) {
+    <span class="tk-kw">if</span> (!supported.<span class="tk-fn">has</span>(currency)) {
+      <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;unsupported_currency&quot;</span>);
+    }
+    loaded.<span class="tk-fn">push</span>(stageId);
+  }
+} <span class="tk-kw">catch</span> (error) {
+  console.<span class="tk-fn">log</span>(error.message);
+}
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;loaded:&quot;</span>, loaded.<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;quarantine:&quot;</span>, JSON.<span class="tk-fn">stringify</span>([...quarantine]));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">unsupported_currency
+loaded: A7
+quarantine: []</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> rows = [[<span class="tk-str">&quot;A7&quot;</span>, <span class="tk-str">&quot;USD&quot;</span>], [<span class="tk-str">&quot;B8&quot;</span>, <span class="tk-str">&quot;XXX&quot;</span>], [<span class="tk-str">&quot;C9&quot;</span>, <span class="tk-str">&quot;JPY&quot;</span>]];
+<span class="tk-kw">const</span> supported = <span class="tk-kw">new</span> <span class="tk-type">Set</span>([<span class="tk-str">&quot;USD&quot;</span>, <span class="tk-str">&quot;JPY&quot;</span>]);
+<span class="tk-kw">const</span> loaded = [];
+<span class="tk-kw">const</span> quarantine = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+
+<span class="tk-kw">try</span> {
+  <span class="tk-kw">for</span> (<span class="tk-kw">const</span> [stageId, currency] <span class="tk-kw">of</span> rows) {
+    <span class="tk-kw">if</span> (!supported.<span class="tk-fn">has</span>(currency)) {
+      quarantine.<span class="tk-kw">set</span>(stageId, <span class="tk-str">&quot;unsupported_currency&quot;</span>);
+      <span class="tk-kw">continue</span>;
+    }
+    loaded.<span class="tk-fn">push</span>(stageId);
+  }
+} <span class="tk-kw">catch</span> (error) {
+  console.<span class="tk-fn">log</span>(error.message);
+}
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;loaded:&quot;</span>, loaded.<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;quarantine:&quot;</span>, JSON.<span class="tk-fn">stringify</span>([...quarantine]));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">loaded: A7,C9
+quarantine: [[&quot;B8&quot;,&quot;unsupported_currency&quot;]]</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Nạp từng phần giảm tình trạng một dòng sai chặn cả batch nhưng tạo trạng thái đích chưa đủ. Nếu lô là một bộ giá cần áp nguyên vẹn, dừng và đưa lô về hàng chờ duyệt phù hợp hơn.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm batch có lỗi ở giữa và khả năng xử lý lại chỉ dòng đã sửa. Giữ kết quả phân loại có thể đối soát cho mọi stage ID trước khi nâng checkpoint.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ hỏi batch được phép nhập từng phần không. Nếu được, tôi lưu dòng lỗi với tham chiếu và lý do, rồi cho dòng tốt chạy tiếp. Tôi chỉ xác nhận batch đã xử lý khi cả phần nạp và phần cách ly đã được lưu.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>ETL Services</td><td>Experience</td><td>PIM</td><td>Mở rộng các dịch vụ ETL NestJS để hỗ trợ luồng dữ liệu sản phẩm.</td><td>Có minh chứng dự án</td><td>Chuẩn bị một thay đổi thực tế có thể giải thích. Upsert, checkpoint và quarantine trong bài là kiến thức bổ trợ phỏng vấn.</td></tr><tr><td>Web Extraction Schema</td><td>Experience</td><td>PIM</td><td>Làm màn hình React cấu hình schema trích xuất web và thử trích xuất từ PDF và web.</td><td>Có minh chứng dự án</td><td>Trình bày đường đi từ cấu hình đến preview trong phạm vi công việc đã làm.</td></tr><tr><td>NestJS</td><td>Technical Skills + Experience</td><td>PIM</td><td>Mở rộng dịch vụ ETL bằng NestJS.</td><td>Có minh chứng dự án</td><td>Nối kinh nghiệm service với câu hỏi về ranh giới Extract, Transform và Load. Cấu trúc provider trong bài là kiến thức bổ trợ phỏng vấn.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">What do you keep from the source before you transform a row?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn giữ gì từ nguồn trước khi transform một dòng?</p></div><div class="en-field"><strong>Answer:</strong> <p>I keep the raw row, its location and the schema version. This lets me check the same input again when the parser changes.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi giữ dòng thô, vị trí và phiên bản schema. Nhờ vậy tôi có thể kiểm lại đúng đầu vào khi parser đổi.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>raw /rɔ/ thô, location /loʊˈkeɪʃən/ vị trí</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Let + tân ngữ + động từ nguyên mẫu</code> trong <code>lets me check</code> diễn tả khả năng thực hiện một việc.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">Why would you check a price before converting it to a number?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao bạn kiểm giá trước khi chuyển về dạng số?</p></div><div class="en-field"><strong>Answer:</strong> <p>A blank string can turn into zero in JavaScript. I check for a blank value first, because zero can be a valid price.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Chuỗi trống có thể biến thành 0 trong JavaScript. Tôi kiểm giá trị trống trước vì 0 có thể là giá hợp lệ.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>blank /blæŋk/ trống, convert /kənˈvɝt/ chuyển đổi</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Before + V-ing</code> cho biết bước kiểm xảy ra trước khi đổi kiểu.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">How do you protect the target when the same stock row arrives twice?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn bảo vệ dữ liệu đích thế nào khi cùng một dòng tồn kho đến hai lần?</p></div><div class="en-field"><strong>Answer:</strong> <p>I use a stable key for the row. If the feed sends the current stock count, I set the count to that value each time.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi dùng khóa ổn định cho dòng. Nếu feed gửi số lượng tồn hiện tại, tôi gán số lượng theo giá trị đó ở mỗi lần xử lý.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>stable /ˈsteɪbəl/ ổn định, stock /stɑk/ hàng tồn kho</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>If + hiện tại đơn</code> nêu điều kiện nghiệp vụ của phép ghi.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">When can a worker save the next checkpoint?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào worker có thể lưu checkpoint kế tiếp?</p></div><div class="en-field"><strong>Answer:</strong> <p>The worker can save it after it records the result for every row in that range. If the worker stops before then, it should start again from the old checkpoint.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Worker có thể lưu mốc sau khi ghi kết quả cho mọi dòng trong đoạn đó. Nếu worker dừng trước lúc ấy, nó nên bắt đầu lại từ mốc cũ.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>range /reɪndʒ/ đoạn, record /rɪˈkɔrd/ ghi lại</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Every + danh từ số ít</code> trong <code>every row</code> nhấn mạnh từng dòng đều phải có kết quả.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">What belongs in a quarantine record?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Một bản ghi quarantine cần chứa gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>I keep the reason for the error and a reference to the source row. I also keep the rule version so we can review the same case later.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi giữ lý do lỗi và tham chiếu tới dòng nguồn. Tôi cũng giữ phiên bản rule để sau này kiểm lại đúng tình huống đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>reference /ˈrɛfɚəns/ tham chiếu, reason /ˈrizən/ lý do</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>So + chủ ngữ + can</code> nêu mục đích ở <code>so we can review</code>.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">What did you work on in the PIM data workflow?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn đã làm gì trong luồng dữ liệu của PIM?</p></div><div class="en-field"><strong>Answer:</strong> <p>I built React screens to set up web extraction schemas and test extraction from PDF files and websites. I also extended NestJS ETL services for product data workflows.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi làm màn hình React để cấu hình schema trích xuất web và thử trích xuất từ PDF và web. Tôi cũng mở rộng dịch vụ ETL NestJS cho luồng dữ liệu sản phẩm.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>built /bɪlt/ đã xây dựng, extended /ɪkˈstɛndɪd/ đã mở rộng</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Built</code> và <code>extended</code> ở quá khứ đơn để kể việc đã làm.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Extract đọc và giữ nguồn gốc. Transform chuẩn hóa theo schema. Validate kiểm cấu trúc, kiểu và nghiệp vụ. Load nạp theo khóa và chính sách cập nhật.</li><li>Staging giữ bản thô hoặc bản trung gian có thể đọc lại. Quarantine lưu kết quả lỗi, lý do và tham chiếu tới dữ liệu nguồn để sửa.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Chọn unique key từ định danh bền vững của nguồn. Upsert snapshot theo giá trị tuyệt đối, chặn revision cũ ở đích. Với delta, dedupe theo ID sự kiện.</li><li>Mỗi dòng trước mốc checkpoint phải có kết quả đã lưu. Nếu chung database, gom kết quả nạp, quarantine và checkpoint vào giao dịch. Nếu khác hệ, chuẩn bị xử lý replay sau khi đích đã ghi.</li><li>So số dòng theo các nhóm accepted, stale, quarantined và retryable. Tách schema drift cấp batch khỏi lỗi dữ liệu riêng lẻ.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Dùng ép kiểu thay cho validation, khiến ô trống thành 0 hoặc chỉ đọc một phần giá trị.</li><li>Nâng mốc ngay sau extract hoặc lấy mốc lớn nhất của các worker dù còn lỗ hổng phía trước.</li><li>Chạy lại lô làm cộng số lượng lần nữa hoặc làm bản ghi cũ thắng bản mới.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Gắn version schema và dấu vết nguồn cho từng batch. Chèn lỗi trước và sau commit để thử resume. Kiểm cả trạng thái đích và checkpoint.</li><li>Đặt chính sách dừng khi lỗi cấp schema hoặc đích mất kết nối, và giữ đường xử lý lại dòng bị cách ly theo quy tắc đã duyệt.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Staging, lineage, schema drift, idempotent upsert, source revision, checkpoint, quarantine, replay.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu hệ ghi đích xác nhận theo từng item, batch đã ghi 90 dòng, 10 dòng lỗi tạm thời, bạn lưu mốc và retry thế nào để không bỏ sót?</li><li>Nếu hai worker cùng đọc một checkpoint, cơ chế nào tại kho đích đảm bảo dữ liệu mới thắng và mốc không đi lùi?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 5.6:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="5.6" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 5: Database &amp; Search Engine</span>
+              <span data-part-progress-text="5">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="5" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/05-database-search/05-opensearch-migration.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">5.5 — OpenSearch, Migration và Reindexing</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">6.1 — Frontend Architecture: Layered và Feature-based</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

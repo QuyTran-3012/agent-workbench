@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4.2 Stream, Backpressure và Worker Threads — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="4.2" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson is-current" data-lesson-link="4.2" aria-current="page"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 4: Backend Engineering</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 4.2</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 4.2</span>
+        <span class="badge badge-p2">P2</span>
+        <span class="badge badge-neutral">Senior</span>
+        <span class="badge badge-neutral">45 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="4.2" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Stream, Backpressure và Worker Threads</h1>
+      <div class="lesson-summary"><p>Khi một API nhận file lớn, chỗ nào giữ byte, chỗ nào làm chậm nguồn và chỗ nào nên chạy tác vụ CPU? Bài này giúp bạn trả lời bằng cách theo dõi một chunk từ lúc được đọc đến lúc ghi xong. Với kinh nghiệm đóng gói ứng dụng Node.js trong CV, đây là phần kiến thức bổ trợ để giải thích hành vi của ứng dụng khi xử lý dữ liệu lớn.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Phân biệt số byte của <code>Buffer</code> với độ dài chuỗi và dự đoán khi nào hai buffer chia sẻ bộ nhớ.</li><li>Chọn được <code>Readable</code>, <code>Writable</code>, <code>Duplex</code> hoặc <code>Transform</code> theo chiều dữ liệu.</li><li>Viết được vòng ghi tôn trọng <code>write()</code> và <code>drain</code>, rồi giải thích cách <code>pipeline()</code> kết thúc cả chuỗi.</li><li>Chọn <code>Worker</code> hoặc child process dựa vào loại tác vụ, chi phí truyền dữ liệu và ranh giới cách ly.</li><li>Tái hiện được lỗi cắt ký tự UTF-8, phình hàng đợi ghi và mất quyền truy cập buffer sau transfer.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=nodejs" class="chip chip-link">Node.js</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="chip chip-link">4.1 Node.js Internals: V8, libuv, Event Loop</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-buffer"><td>buffer</td><td>/ˈbʌfɚ/</td><td>vùng đệm</td><td><code>Buffer</code> biểu diễn một dãy byte và kế thừa <code>Uint8Array</code></td></tr><tr id="term-chunk"><td>chunk</td><td>/tʃʌŋk/</td><td>khối dữ liệu</td><td>Đơn vị stream giao cho consumer trong một lần đọc</td></tr><tr id="term-encoding"><td>encoding</td><td>/ɪnˈkoʊdɪŋ/</td><td>cách mã hóa</td><td>Quy tắc chuyển giữa chuỗi và byte, chẳng hạn UTF-8</td></tr><tr id="term-readable-stream"><td>readable stream</td><td>/ˈridəbəl strim/</td><td>luồng đọc</td><td>Nguồn cung cấp byte hoặc object từng phần</td></tr><tr id="term-writable-stream"><td>writable stream</td><td>/ˈraɪtəbəl strim/</td><td>luồng ghi</td><td>Đích nhận byte hoặc object từng phần</td></tr><tr id="term-duplex"><td>duplex</td><td>/ˈduplɛks/</td><td>hai chiều</td><td>Stream có cả phía đọc lẫn phía ghi</td></tr><tr id="term-transform"><td>transform</td><td>/trænsˈfɔrm/</td><td>biến đổi</td><td>Duplex có đầu ra được tạo từ dữ liệu ghi vào</td></tr><tr id="term-backpressure"><td>backpressure</td><td>/ˈbækˌprɛʃɚ/</td><td>tín hiệu giảm tốc</td><td>Đích báo cho nguồn chờ vì dữ liệu đang dồn lại</td></tr><tr id="term-high-water-mark"><td>high water mark</td><td>/ˌhaɪ ˈwɔtɚ ˌmɑrk/</td><td>ngưỡng đệm</td><td>Ngưỡng stream dùng để quyết định khi nào cần giảm tốc</td></tr><tr id="term-drain"><td>drain</td><td>/dreɪn/</td><td>xả hàng đợi</td><td>Sự kiện writable báo có thể tiếp tục ghi sau khi đã yêu cầu chờ</td></tr><tr id="term-worker-thread"><td>worker thread</td><td>/ˈwɝkɚ θrɛd/</td><td>luồng worker</td><td>Luồng chạy JavaScript riêng trong cùng process Node.js</td></tr><tr id="term-child-process"><td>child process</td><td>/ˌtʃaɪld ˈprɑsɛs/</td><td>tiến trình con</td><td>Tiến trình OS riêng, có thể chạy executable ngoài Node.js</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-byte-luong-du-lieu-va-noi-chay-tac-vu">WHAT: Byte, luồng dữ liệu và nơi chạy tác vụ</h3>
+<p><code>Buffer</code> biểu diễn byte. <code>Buffer.from(text, &#39;utf8&#39;)</code> mã hóa chuỗi, còn <code>buf.toString(&#39;utf8&#39;)</code> giải mã. Một ký tự UTF-8 có thể chiếm nhiều byte và vắt qua hai chunk. <code>buf.subarray()</code> tạo view trên cùng vùng nhớ. <code>Buffer.from(buf)</code> sao chép byte của view đó. Với <code>Buffer.from(arrayBuffer)</code>, vùng nhớ được chia sẻ, nên cần phân biệt hai overload khi review. <a href="https://nodejs.org/docs/latest-v22.x/api/buffer.html" target="_blank" rel="noopener noreferrer">Node.js, Buffer</a></p>
+<p><code>Readable</code> phát hoặc cung cấp từng chunk, <code>Writable</code> nhận chunk, <code>Duplex</code> có cả hai phía và <code>Transform</code> sinh đầu ra từ đầu vào. Socket TCP là một duplex với hai chiều độc lập. Gzip là transform và có thể gom nhiều chunk đầu vào trước khi có output. Kích thước chunk và ranh giới dòng hay record có thể khác nhau. <a href="https://nodejs.org/docs/latest-v22.x/api/stream.html#types-of-streams" target="_blank" rel="noopener noreferrer">Node.js, Streams</a></p>
+<h3 id="why-toc-do-cua-khau-cham-nhat-quyet-dinh-luong-du-lieu-tich-lai">WHY: Tốc độ của khâu chậm nhất quyết định lượng dữ liệu tích lại</h3>
+<p>Nếu nguồn đọc nhanh hơn đích ghi, các chunk chờ sẽ giữ bộ nhớ. Ở writable, <code>write()</code> trả <code>false</code> khi cần giảm tốc. Chunk vừa truyền đã được writable nhận, nên nguồn chờ <code>&#39;drain&#39;</code> rồi gửi <strong>chunk kế tiếp</strong>. <code>highWaterMark</code> là ngưỡng điều tiết, tính theo byte cho luồng byte và theo số phần tử với object mode. Readable đã gọi <code>setEncoding()</code> đếm theo đơn vị mã UTF-16. Một chunk lớn hoặc producer tiếp tục ghi sau <code>false</code> vẫn có thể đẩy lượng đệm qua ngưỡng. <a href="https://nodejs.org/docs/latest-v22.x/api/stream.html#buffering" target="_blank" rel="noopener noreferrer">Node.js, Buffering</a>, <a href="https://nodejs.org/docs/latest-v22.x/api/stream.html#writablewritechunk-encoding-callback" target="_blank" rel="noopener noreferrer">Node.js, <code>writable.write()</code></a></p>
+<h3 id="how-dieu-tiet-du-lieu-roi-chon-noi-thuc-thi">HOW: Điều tiết dữ liệu, rồi chọn nơi thực thi</h3>
+<p>Dùng <code>await pipeline(...)</code> từ <code>node:stream/promises</code> khi một tác vụ sở hữu các stream của cả chuỗi. Cả <code>pipe()</code> và <code>pipeline()</code> điều tiết backpressure. <code>pipe()</code> trả về đích để nối tiếp, còn <code>pipeline()</code> phối hợp hoàn tất, truyền lỗi và hủy các stream còn hoạt động khi chuỗi lỗi. Có thể truyền <code>AbortSignal</code>; với async generator tự chờ I/O, hãy chuyển signal vào thao tác đang chờ. <a href="https://nodejs.org/docs/latest-v22.x/api/stream.html#streams-promises-api" target="_blank" rel="noopener noreferrer">Node.js, Streams Promises API</a></p>
+<p>Streaming giảm lượng dữ liệu giữ cùng lúc. Nếu transform vẫn chạy một phép tính JavaScript nặng trên mỗi chunk, phần CPU đó vẫn giữ main thread. <code>Worker</code> chạy JavaScript ở luồng riêng, nhận dữ liệu theo structured clone, transfer hoặc chia sẻ <code>SharedArrayBuffer</code>. <code>spawn()</code> khởi động executable riêng và cho đọc <code>stdout</code>/<code>stderr</code> theo luồng. Bài 4.1 giải thích đường I/O và libuv thread pool. <a href="https://nodejs.org/docs/latest-v22.x/api/worker_threads.html" target="_blank" rel="noopener noreferrer">Node.js, Worker Threads</a>, <a href="https://nodejs.org/docs/latest-v22.x/api/child_process.html" target="_blank" rel="noopener noreferrer">Node.js, Child Process</a></p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng Buffer nguyên khối khi payload nhỏ, có giới hạn rõ và thuật toán cần toàn bộ byte. Dùng stream khi có thể xử lý dần hoặc kích thước file lớn hơn ngân sách bộ nhớ của mỗi request.</li><li>Dùng worker pool có hàng đợi giới hạn khi JavaScript ngốn CPU và cần phục vụ nhiều tác vụ. Tính cả chi phí xếp hàng, clone và thời gian khởi động worker trước khi đổi kiến trúc.</li><li>Dùng <code>spawn()</code> để gọi công cụ ngoài hoặc cần xử lý output dần. <code>execFile()</code> tiện với executable và output nhỏ có giới hạn. <code>fork()</code> tạo tiến trình Node.js riêng kèm kênh IPC.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li><code>&#39;drain&#39;</code> cho phép ghi tiếp. <code>&#39;finish&#39;</code> báo writable đã xử lý các lần ghi sau khi gọi <code>end()</code>. Cần giao kèo riêng nếu nghiệp vụ đòi dữ liệu bền vững trên đĩa.</li><li><code>allocUnsafe()</code> có thể chứa byte cũ. Phải ghi kín vùng sẽ đọc hoặc trả ra. <code>Buffer.alloc()</code> khởi tạo bằng zero khi cần buffer sạch.</li><li><code>async</code> hoặc việc chia CPU thành stream chunk không tự chuyển đoạn JavaScript sang worker.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Xét chuỗi <code>createReadStream → gzip → createWriteStream</code>. Cả phía đọc lẫn phía ghi của transform đều có bộ đệm riêng. Theo dõi một chunk giúp tìm được tầng giữ dữ liệu khi đích chậm.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Cơ chế</th><th>Dấu hiệu quan sát được</th></tr></thead><tbody><tr><td>1. Kéo dữ liệu</td><td>Readable yêu cầu dữ liệu từ nguồn qua <code>_read()</code> khi cần</td><td><code>readableLength</code> cho biết lượng dữ liệu đang đệm phía đọc</td></tr><tr><td>2. Đưa vào gzip</td><td>Writable phía vào của transform nhận chunk rồi xử lý qua <code>_transform()</code></td><td>Khi callback của lượt biến đổi chưa hoàn tất, lượt kế vẫn chờ</td></tr><tr><td>3. Đưa ra file</td><td>Chunk đã nén được ghi vào writable của file</td><td><code>writableLength</code> tăng khi có dữ liệu được giữ để ghi</td></tr><tr><td>4. Điều tiết</td><td>Nếu <code>write()</code> của đích trả <code>false</code>, liên kết <code>pipe</code> tạm dừng phía đọc ở ngay trước nó</td><td>Nếu đích chậm kéo dài, áp lực lan ngược qua các bộ đệm của transform tới nguồn</td></tr><tr><td>5. Tiếp tục</td><td>Sau <code>&#39;drain&#39;</code>, liên kết tiếp tục đưa dữ liệu tới đích</td><td>Chunk đã được nhận trước đó chỉ xuất hiện một lần</td></tr><tr><td>6. Kết thúc</td><td>Transform có cơ hội flush, writable kết thúc sau khi xử lý dữ liệu</td><td>Promise của <code>pipeline()</code> resolve khi chuỗi hoàn tất hoặc reject khi lỗi</td></tr></tbody></table></div>
+<p>Với custom writable, chỉ gọi callback <code>_write</code> khi khâu ghi đại diện đã hoàn thành hoặc báo lỗi. Nếu callback chạy sớm trong khi dữ liệu thật đang xếp vào hàng đợi riêng, backpressure của stream đo nhầm chỗ. Với custom readable, <code>push()</code> trả <code>false</code> là tín hiệu dừng cấp thêm và chờ <code>_read()</code> sau đó. Trong object mode, một object vài byte và một object giữ hàng megabyte đều tính một phần tử. Khi đo bộ nhớ, tính cả các buffer bên ngoài V8 heap và các tác vụ đang thực thi. <a href="https://nodejs.org/docs/latest-v22.x/api/stream.html#api-for-stream-implementers" target="_blank" rel="noopener noreferrer">Node.js, Stream implementers</a>, <a href="https://nodejs.org/docs/latest-v22.x/api/process.html#processmemoryusage" target="_blank" rel="noopener noreferrer">Node.js, <code>process.memoryUsage()</code></a></p>
+<p><code>postMessage()</code> clone dữ liệu theo mặc định. Khi chuyển một <code>ArrayBuffer</code> phù hợp qua transfer list, phía gửi mất quyền truy cập backing store và các view cùng backing store bị detach. Một số backing store của Node, chẳng hạn pool nội bộ của <code>Buffer</code>, được đánh dấu không thể transfer. Với Node.js 22, đưa một đối tượng đã được đánh dấu vào transfer list có thể ném <code>DataCloneError</code>. Nếu muốn chia sẻ dữ liệu đang thay đổi qua <code>SharedArrayBuffer</code>, thiết kế phạm vi ghi và đồng bộ bằng <code>Atomics</code> khi cần. <a href="https://nodejs.org/docs/latest-v22.x/api/worker_threads.html#considerations-when-transferring-typedarrays-and-buffers" target="_blank" rel="noopener noreferrer">Node.js 22, Transferring TypedArrays and Buffers</a>, <a href="https://nodejs.org/docs/latest-v22.x/api/worker_threads.html#workermarkasuntransferableobject" target="_blank" rel="noopener noreferrer">Node.js 22, <code>markAsUntransferable</code></a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Sơ đồ «nguồn dừng khi đích đầy» mô tả tín hiệu giữa hai stream liền nhau. Trong Node.js 22, từng phía của mỗi stream tự đệm và tác vụ I/O đã gửi có thể còn đang chạy. <code>highWaterMark</code> cũng có giá trị mặc định phụ thuộc loại stream và phiên bản. Để chẩn đoán, đọc <code>writableHighWaterMark</code>, <code>readableHighWaterMark</code> và cấu hình của chính instance. Worker dùng V8 isolate riêng nhưng cùng process. Child process có PID, không gian địa chỉ và vòng đời cấp OS riêng. <a href="https://nodejs.org/docs/latest-v22.x/api/stream.html" target="_blank" rel="noopener noreferrer">Node.js 22, Streams</a>, <a href="https://nodejs.org/docs/latest-v22.x/api/worker_threads.html" target="_blank" rel="noopener noreferrer">Node.js 22, Worker Threads</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="6"><div class="diagram-head"><figcaption class="diagram-title">Theo dõi một chunk khi đích ghi chậm</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 6</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Đọc chunk</span></button><p class="flow-step-desc">Readable lấy thêm dữ liệu khi phía đọc có nhu cầu.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Biến đổi</span></button><p class="flow-step-desc">Transform nhận chunk và phát đầu ra khi đã xử lý đủ input.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Đích báo chờ</span></button><p class="flow-step-desc">Writable nhận chunk hiện tại và trả false từ write.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Tạm dừng nguồn</span></button><p class="flow-step-desc">Khâu gửi dừng trước chunk kế tiếp trong lúc đích xử lý hàng đợi.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Đích phát drain</span></button><p class="flow-step-desc">Khâu gửi tiếp tục lấy và ghi chunk kế tiếp.</p></li><li class="flow-step" data-step-index="5"><button type="button" class="flow-step-btn" data-flow-goto="5" aria-pressed="false"><span class="flow-step-num">6</span><span class="flow-step-name">Kết thúc chuỗi</span></button><p class="flow-step-desc">Pipeline đợi hoàn tất hoặc trả lỗi để caller xử lý tài nguyên.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Đọc chunk</div><p class="flow-active-desc" data-flow-active-desc>Readable lấy thêm dữ liệu khi phía đọc có nhu cầu.</p></div></figure>
+<p>Đọc từ trên xuống và đánh dấu chunk nào đã được đích nhận. Ở simulator <strong>Backpressure</strong>, cho phía sản xuất chạy nhanh hơn phía tiêu thụ. So lượng dữ liệu chờ qua vài bước giữa chế độ có và bỏ qua backpressure. Sau đó giảm tốc phía sản xuất để xem lúc nào hai cách cho kết quả giống nhau. Dùng case ghi file bên dưới để đối chiếu ngưỡng trong mô hình với <code>writableLength</code> trên Node.js.</p>
+      <div class="sim-stack"><div class="sim" data-sim="backpressure"></div></div>
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-view-dung-chung-byte-va-ban-sao-co-vung-nho-rieng">Ví dụ 1: View dùng chung byte và bản sao có vùng nhớ riêng</h3>
+<p>Lấy hai byte đầu để sửa header của một bản ghi nhị phân. Dự đoán thay đổi nào nhìn thấy từ buffer gốc.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { <span class="tk-type">Buffer</span> } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:buffer&#39;</span>;
+
+<span class="tk-kw">const</span> packet = <span class="tk-type">Buffer</span>.<span class="tk-kw">from</span>([<span class="tk-num">1</span>, <span class="tk-num">2</span>, <span class="tk-num">3</span>]);
+<span class="tk-kw">const</span> view = packet.<span class="tk-fn">subarray</span>(<span class="tk-num">0</span>, <span class="tk-num">2</span>);
+<span class="tk-kw">const</span> copy = <span class="tk-type">Buffer</span>.<span class="tk-kw">from</span>(view);
+view[<span class="tk-num">0</span>] = <span class="tk-num">9</span>;
+copy[<span class="tk-num">1</span>] = <span class="tk-num">8</span>;
+console.<span class="tk-fn">log</span>(packet.<span class="tk-fn">toString</span>(<span class="tk-str">&#39;hex&#39;</span>), copy.<span class="tk-fn">toString</span>(<span class="tk-str">&#39;hex&#39;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-type">Buffer</span>.<span class="tk-fn">byteLength</span>(<span class="tk-str">&#39;đ&#39;</span>, <span class="tk-str">&#39;utf8&#39;</span>), <span class="tk-str">&#39;đ&#39;</span>.length);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">090203 0108
+2 1</code></pre></div>
+<p><code>view[0]</code> ghi vào byte của packet. <code>copy</code> giữ bản sao hai byte ở thời điểm tạo nên lần ghi vào <code>copy[1]</code> chỉ đổi bản sao. <code>đ</code> có một đơn vị mã UTF-16 và hai byte UTF-8.</p>
+<p><strong>Lỗi thường gặp</strong> Truyền toàn bộ <code>view.buffer</code> cho API nhị phân dù view chỉ đại diện vùng từ <code>byteOffset</code> đến <code>byteOffset + byteLength</code>.</p>
+<p><strong>Ứng dụng production</strong> Dùng view cho parser đọc ngay. Sao chép phần cần giữ nếu buffer gốc sẽ được tái sử dụng hoặc view nhỏ làm giữ vùng cấp phát lớn.</p>
+<h3 id="vi-du-2-pipeline-doi-chu-theo-tung-chunk-va-doi-dich-hoan-tat">Ví dụ 2: Pipeline đổi chữ theo từng chunk và đợi đích hoàn tất</h3>
+<p>Nguồn hữu hạn đưa hai token ASCII qua một transform vào đích thu kết quả.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { <span class="tk-type">Readable</span>, <span class="tk-type">Transform</span>, <span class="tk-type">Writable</span> } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:stream&#39;</span>;
+<span class="tk-kw">import</span> { pipeline } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:stream/promises&#39;</span>;
+
+<span class="tk-kw">const</span> upper = <span class="tk-kw">new</span> <span class="tk-fn">Transform</span>({
+  <span class="tk-fn">transform</span>(chunk, encoding, done) {
+    <span class="tk-fn">done</span>(<span class="tk-kw">null</span>, chunk.<span class="tk-fn">toString</span>(<span class="tk-str">&#39;ascii&#39;</span>).<span class="tk-fn">toUpperCase</span>());
+  },
+});
+<span class="tk-kw">const</span> received = [];
+<span class="tk-kw">const</span> sink = <span class="tk-kw">new</span> <span class="tk-fn">Writable</span>({
+  <span class="tk-fn">write</span>(chunk, encoding, done) {
+    received.<span class="tk-fn">push</span>(chunk.<span class="tk-fn">toString</span>(<span class="tk-str">&#39;ascii&#39;</span>));
+    <span class="tk-fn">done</span>();
+  },
+});
+<span class="tk-kw">await</span> <span class="tk-fn">pipeline</span>(<span class="tk-type">Readable</span>.<span class="tk-kw">from</span>([<span class="tk-str">&#39;ab&#39;</span>, <span class="tk-str">&#39;cd&#39;</span>], { objectMode: <span class="tk-kw">false</span> }), upper, sink);
+console.<span class="tk-fn">log</span>(received.<span class="tk-fn">join</span>(<span class="tk-str">&#39; &#39;</span>), sink.writableFinished);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">AB CD true</code></pre></div>
+<p>Transform trả từng đầu ra qua callback. Writable dùng callback để báo đã nhận xong từng phần. Khi promise resolve, có thể đọc cả hai kết quả và trạng thái hoàn tất của đích.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng cùng cách giải mã từng chunk cho UTF-8 tùy ý. Case giải mã bên dưới tái hiện ký tự bị cắt.</p>
+<p><strong>Ứng dụng production</strong> Nối nguồn file, transform và đích lưu bằng <code>pipeline()</code>. Nếu cần công bố file chỉ khi tác vụ thành công, ghi vào đường dẫn tạm rồi chuyển sang tên chính sau khi hoàn tất, và dọn đường dẫn tạm khi lỗi.</p>
+<h3 id="vi-du-3-gui-tac-vu-javascript-sang-mot-worker">Ví dụ 3: Gửi tác vụ JavaScript sang một worker</h3>
+<p>Worker nhỏ bên dưới minh họa đường truyền dữ liệu và kết quả. Dùng URL dữ liệu để toàn bộ ví dụ chạy trong một file ESM.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { once } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:events&#39;</span>;
+<span class="tk-kw">import</span> { <span class="tk-type">Worker</span> } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:worker_threads&#39;</span>;
+
+<span class="tk-kw">const</span> source = <span class="tk-str">`
+  import { parentPort, workerData } from &#39;node:worker_threads&#39;;
+  const total = workerData.reduce((sum, value) =&gt; sum + value ** 2, 0);
+  parentPort.postMessage(total);
+`</span>;
+<span class="tk-kw">const</span> url = <span class="tk-kw">new</span> <span class="tk-fn">URL</span>(<span class="tk-str">&#39;data:text/javascript,&#39;</span> + <span class="tk-fn">encodeURIComponent</span>(source));
+<span class="tk-kw">const</span> worker = <span class="tk-kw">new</span> <span class="tk-fn">Worker</span>(url, { workerData: [<span class="tk-num">2</span>, <span class="tk-num">3</span>, <span class="tk-num">4</span>] });
+<span class="tk-kw">const</span> exit = <span class="tk-fn">once</span>(worker, <span class="tk-str">&#39;exit&#39;</span>);
+<span class="tk-kw">const</span> result = <span class="tk-fn">once</span>(worker, <span class="tk-str">&#39;message&#39;</span>);
+<span class="tk-kw">const</span> [[total], [code]] = <span class="tk-kw">await</span> <span class="tk-type">Promise</span>.<span class="tk-fn">all</span>([result, exit]);
+console.<span class="tk-fn">log</span>(total, code);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">29 0</code></pre></div>
+<p><code>workerData</code> được clone khi tạo worker. Worker tính tổng bình phương, gửi <code>29</code> và thoát khi công việc đã hết. <code>once</code> đợi message hoặc exit và reject nếu có sự kiện <code>&#39;error&#39;</code> trong lúc chờ. Với worker tùy ý, quản lý thêm trường hợp worker thoát mà chưa gửi kết quả và giới hạn thời gian chờ.</p>
+<p><strong>Lỗi thường gặp</strong> Tạo worker cho mỗi lần tính vài phần tử. Chi phí khởi động và clone có thể lớn hơn phép tính.</p>
+<p><strong>Ứng dụng production</strong> Tái sử dụng pool cho tác vụ CPU đủ lớn. Gắn ID cho mỗi job và giải phóng slot khi nhận kết quả, lỗi hoặc exit sớm.</p>
+<h3 id="vi-du-4-stream-output-tu-executable-rieng">Ví dụ 4: Stream output từ executable riêng</h3>
+<p>Dùng chính executable Node đang chạy để minh họa <code>spawn()</code>. Parent đọc hết <code>stdout</code> và đợi stdio đóng.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { spawn } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:child_process&#39;</span>;
+<span class="tk-kw">import</span> { once } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:events&#39;</span>;
+
+<span class="tk-kw">const</span> child = <span class="tk-fn">spawn</span>(process.execPath, [<span class="tk-str">&#39;-e&#39;</span>, <span class="tk-str">&#39;console.log(&quot;ready&quot;)&#39;</span>], {
+  stdio: [<span class="tk-str">&#39;ignore&#39;</span>, <span class="tk-str">&#39;pipe&#39;</span>, <span class="tk-str">&#39;inherit&#39;</span>],
+});
+<span class="tk-kw">const</span> closed = <span class="tk-fn">once</span>(child, <span class="tk-str">&#39;close&#39;</span>);
+<span class="tk-kw">const</span> output = <span class="tk-kw">async</span> () =&gt; {
+  <span class="tk-kw">let</span> text = <span class="tk-str">&#39;&#39;</span>;
+  <span class="tk-kw">for</span> <span class="tk-kw">await</span> (<span class="tk-kw">const</span> chunk <span class="tk-kw">of</span> child.stdout.<span class="tk-fn">setEncoding</span>(<span class="tk-str">&#39;utf8&#39;</span>)) text += chunk;
+  <span class="tk-kw">return</span> text.<span class="tk-fn">trim</span>();
+};
+<span class="tk-kw">const</span> [[code, signal], text] = <span class="tk-kw">await</span> <span class="tk-type">Promise</span>.<span class="tk-fn">all</span>([closed, <span class="tk-fn">output</span>()]);
+<span class="tk-kw">if</span> (code !== <span class="tk-num">0</span>) <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">`Child failed: ${code ?? signal}`</span>);
+console.<span class="tk-fn">log</span>(text, code);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">ready 0</code></pre></div>
+<p>Parent đọc đúng pipe của <code>stdout</code>. <code>stderr</code> dùng chung đích với parent nên không tạo pipe riêng cần đọc. Handler <code>&#39;close&#39;</code> chạy sau khi process kết thúc và các stream stdio của child đã đóng. Đoạn gom chuỗi phù hợp với output ngắn cố định trong ví dụ.</p>
+<p><strong>Lỗi thường gặp</strong> Chỉ đọc <code>stdout</code> khi cả <code>stdout</code> lẫn <code>stderr</code> đều cấu hình <code>pipe</code>. Nếu child ghi đầy pipe chưa được đọc, nó có thể kẹt ở thao tác ghi. <a href="https://nodejs.org/docs/latest-v22.x/api/child_process.html#child-process" target="_blank" rel="noopener noreferrer">Node.js, Child Process</a></p>
+<p><strong>Ứng dụng production</strong> Với output lớn, nối <code>stdout</code> vào đích xử lý dần và tiêu thụ <code>stderr</code> đồng thời hoặc chuyển nó đến đích log thích hợp. Kiểm tra mã thoát trước khi đánh dấu tác vụ hoàn tất.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cách xử lý</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td><code>readFile()</code> rồi xử lý Buffer</td><td>Dễ truy cập bất kỳ byte nào</td><td>Giữ dữ liệu cả file trong bộ nhớ, chi phí nhân theo số file cùng xử lý</td><td>File nhỏ có giới hạn và cần truy cập ngẫu nhiên</td></tr><tr><td><code>readable.pipe(writable)</code></td><td>Nối nhanh và có backpressure</td><td>Caller chịu trách nhiệm lỗi nguồn, cleanup và tín hiệu hoàn tất của cả chuỗi</td><td>Từng stream có chủ sở hữu và chính sách cleanup riêng</td></tr><tr><td><code>await pipeline(...)</code></td><td>Một điểm chờ kết quả hoặc lỗi, hỗ trợ abort</td><td>Có thể destroy đích hoặc nguồn còn mở, kể cả socket; cần kiểm tra vòng đời tài nguyên dùng chung</td><td>Tác vụ sở hữu chuỗi xử lý file từ đầu đến cuối</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Nơi chạy việc</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Main thread với I/O async</td><td>Ít chi phí truyền dữ liệu giữa luồng</td><td>JavaScript đồng bộ nặng làm request khác chờ</td><td>Gọi I/O có API bất đồng bộ, xử lý kết quả ngắn</td></tr><tr><td>Worker pool</td><td>Chạy JavaScript CPU song song và tái dùng worker</td><td>Phải giới hạn hàng đợi, truyền dữ liệu và xử lý job lỗi</td><td>Tính toán lặp lại và đủ nặng để bù chi phí điều phối</td></tr><tr><td>Child process</td><td>Chạy executable riêng, cách ly bộ nhớ theo process</td><td>Tốn tài nguyên khởi động và cần quản lý stdio, exit, timeout</td><td>CLI ngoài Node.js hoặc tác vụ cần ranh giới process</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Buffer là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nodejs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Buffer là dãy byte trong Node.js. Tôi dùng nó khi làm việc với file, socket hoặc dữ liệu nhị phân, rồi mới chọn encoding khi cần đổi các byte đó thành chuỗi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>Buffer</code> kế thừa <code>Uint8Array</code>. Một view có <code>byteOffset</code> và <code>byteLength</code>, và backing store có thể lớn hơn view. <code>Buffer.from(text, &#39;utf8&#39;)</code> cho byte của chuỗi. <strong>Bẫy follow-up.</strong> <code>text.length</code> đếm đơn vị mã UTF-16, nên giá trị này có thể khác <code>Buffer.byteLength(text, &#39;utf8&#39;)</code>.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Stream là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nodejs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Stream là giao diện để đọc hoặc ghi dữ liệu từng phần. Tôi dùng nó khi có thể xử lý dần đầu vào, ví dụ vừa đọc file vừa nén rồi ghi ra đích.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Readable cung cấp dữ liệu, writable nhận dữ liệu, duplex có cả hai phía và transform tạo đầu ra từ đầu vào. Chế độ byte và object có cách tính ngưỡng đệm khác nhau. <strong>Bẫy follow-up.</strong> Một <code>Transform</code> có thể gom nhiều chunk, tạo nhiều output hoặc chưa phát gì ở một lượt xử lý.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Backpressure là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nodejs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Backpressure là lúc khâu nhận yêu cầu khâu gửi chậm lại. Với writable, khi <code>write()</code> trả <code>false</code>, tôi chờ <code>&#39;drain&#39;</code> rồi mới gửi chunk tiếp theo.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Giá trị <code>false</code> trong đường ghi bình thường cho biết đệm đã chạm ngưỡng. Chunk hiện tại đã vào stream. Với producer tự viết, cần theo dõi cả lỗi và việc đích đóng trong lúc chờ. <strong>Bẫy follow-up.</strong> Gửi lại chunk vừa trả <code>false</code> làm dữ liệu bị lặp nếu lần ghi đầu thành công.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">pipe và pipeline khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nodejs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Cả hai đều điều tiết luồng. Khi một tác vụ sở hữu cả chuỗi, tôi dùng <code>await pipeline()</code> để có một chỗ nhận lỗi và chờ hoàn tất. Với <code>pipe()</code> tôi tự quản lý các phần đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>pipe()</code> trả đích để nối tiếp và thường gọi <code>end()</code> của đích khi nguồn kết thúc. Lỗi nguồn không tự đóng đích. <code>pipeline()</code> phối hợp vòng đời các stream và destroy các phần còn hoạt động khi lỗi. <strong>Bẫy follow-up.</strong> Nếu nối thẳng HTTP response, socket có thể bị đóng trước khi handler kịp gửi body lỗi. <a href="https://nodejs.org/docs/latest-v22.x/api/stream.html#streampipelinestreams-callback" target="_blank" rel="noopener noreferrer">Node.js, <code>stream.pipeline()</code></a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Worker thread khác child process thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nodejs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Worker chạy JavaScript ở luồng và isolate riêng trong cùng process. Child process có PID riêng và có thể chạy chương trình bất kỳ. Tôi chọn theo tác vụ cần chạy và mức cách ly cần có.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với worker có thể clone, chuyển quyền vùng nhớ hoặc chia sẻ <code>SharedArrayBuffer</code>. Child process trao đổi qua stdio hoặc IPC được cấu hình. <strong>Bẫy follow-up.</strong> Worker giúp tách CPU JavaScript ra khỏi main thread, còn một sự cố cấp process vẫn ảnh hưởng tất cả worker trong process đó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Tại sao highWaterMark 16 KiB vẫn thấy writableLength vượt 16 KiB?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nodejs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p><code>highWaterMark</code> là ngưỡng phát tín hiệu chờ. Nếu một chunk lớn được nhận, hoặc caller cứ ghi sau khi nhận <code>false</code>, đệm có thể vượt ngưỡng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Tôi sẽ xem kích thước chunk lớn nhất và log kết quả từng <code>write()</code>. Trong một chuỗi còn có đệm ở các stream khác, ngoài dữ liệu đang xử lý. <strong>Bẫy follow-up.</strong> Với object mode, giới hạn mười phần tử có thể chứa mười object rất lớn. Cần giới hạn kích thước từng object nếu có ngân sách byte.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Một dòng UTF-8 bị lỗi đúng chỗ nối hai chunk, bạn kiểm tra gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nodejs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi kiểm tra xem code có gọi <code>toString(&#39;utf8&#39;)</code> riêng trên từng chunk không. Nếu cắt giữa một ký tự, tôi dùng decoder có trạng thái để nhận đủ byte rồi mới giải mã.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Tái hiện bằng cách chia chuỗi <code>café</code> giữa hai byte cuối. <code>StringDecoder.write()</code> giữ chuỗi byte chưa đủ và <code>end()</code> xử lý phần còn lại khi hết dữ liệu. <strong>Bẫy follow-up.</strong> Giải mã đúng ký tự vẫn có thể trả hai mảnh của cùng một dòng. Parser dòng cần giữ phần chưa có ký tự phân cách. <a href="https://nodejs.org/docs/latest-v22.x/api/string_decoder.html" target="_blank" rel="noopener noreferrer">Node.js, String Decoder</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Khi nào một worker pool có thể làm đuôi latency dài hơn?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nodejs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Khi tốc độ job đến cao hơn tốc độ xử lý, job nằm chờ trong hàng đợi. Tôi đo riêng thời gian chờ và thời gian chạy, rồi xem lại giới hạn hàng đợi, kích thước job và số worker.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Một job lớn có thể chiếm slot lâu. Nếu tạo quá nhiều worker, chúng còn cạnh tranh CPU với main thread. Clone đầu vào lớn cũng tăng chi phí của caller. <strong>Bẫy follow-up.</strong> Main loop ít lag hơn vẫn có thể đi cùng thời gian xử lý request dài hơn vì request đang đợi worker rảnh.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Vì sao gửi một ArrayBuffer qua transfer list làm view khác cũng mất dữ liệu?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nodejs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Transfer chuyển quyền sở hữu backing store. Mọi view ở phía gửi trỏ vào cùng <code>ArrayBuffer</code> đều bị detach. Nếu còn cần đọc, tôi sẽ clone hoặc chuẩn bị một bản sao riêng để transfer.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với một <code>ArrayBuffer</code> tự cấp phát, có thể thấy <code>byteLength</code> về <code>0</code> ở phía gửi ngay sau <code>postMessage</code>. Kiểm tra mọi alias trước khi quyết định transfer. <strong>Bẫy follow-up.</strong> Buffer lấy từ pool nội bộ có quy tắc riêng. Muốn transfer tường minh, cấp một <code>ArrayBuffer</code> riêng vừa đủ cho dữ liệu.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Vì sao công cụ con chạy xong với input nhỏ nhưng treo khi ghi nhiều log?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nodejs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi xem <code>stdout</code> và <code>stderr</code> có đều được đọc không. Nếu một pipe đầy, chương trình con có thể kẹt ở lần ghi tiếp theo và parent cứ đợi nó thoát.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Dùng một fixture ghi nhiều byte vào <code>stderr</code> và giữ <code>stdout</code> bình thường. Kiểm lại cách khai báo <code>stdio</code>, chuyển <code>stderr</code> sang đích log hoặc đọc đồng thời với <code>stdout</code>. <strong>Bẫy follow-up.</strong> Nếu dùng <code>execFile()</code> và đã đọc ngầm cả hai bên, lỗi có thể đến từ <code>maxBuffer</code>; khi cần đọc dần, chuyển sang <code>spawn()</code>.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Tên sản phẩm hỏng dấu tại ranh giới byte UTF-8</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">nodejs</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Trình nhập ghép text từ một file UTF-8 mà nguồn có thể chia chunk ở bất kỳ byte nào.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Tên <code>café</code> thành <code>caf��</code> nếu nguồn chia ngay giữa hai byte của <code>é</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>Buffer.toString()</code> giải mã mỗi chunk độc lập. Một lần thấy byte mở đầu còn thiếu và lần kia thấy byte nối đứng lẻ.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block trên Node.js 22. Fixture cắt sau byte thứ tư, giữa <code>c3</code> và <code>a9</code> trong UTF-8.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>In <code>chunk.toString(&#39;hex&#39;)</code> ở ranh giới đọc và so với hex của toàn bộ giá trị để xác nhận nguồn vẫn đủ byte.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js <code>Buffer</code>, <code>StringDecoder</code> và fixture cắt chuỗi theo vị trí byte.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dùng cùng một <code>StringDecoder</code> cho cả nguồn và gọi <code>end()</code> đúng lúc hết luồng.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> bytes = <span class="tk-type">Buffer</span>.<span class="tk-kw">from</span>(<span class="tk-str">&#39;café&#39;</span>);
+<span class="tk-kw">const</span> chunks = [bytes.<span class="tk-fn">subarray</span>(<span class="tk-num">0</span>, <span class="tk-num">4</span>), bytes.<span class="tk-fn">subarray</span>(<span class="tk-num">4</span>)];
+<span class="tk-kw">const</span> text = chunks.<span class="tk-fn">map</span>(chunk =&gt; chunk.<span class="tk-fn">toString</span>(<span class="tk-str">&#39;utf8&#39;</span>)).<span class="tk-fn">join</span>(<span class="tk-str">&#39;&#39;</span>);
+console.<span class="tk-fn">log</span>(text);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">caf��</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { <span class="tk-type">StringDecoder</span> } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:string_decoder&#39;</span>;
+
+<span class="tk-kw">const</span> bytes = <span class="tk-type">Buffer</span>.<span class="tk-kw">from</span>(<span class="tk-str">&#39;café&#39;</span>);
+<span class="tk-kw">const</span> chunks = [bytes.<span class="tk-fn">subarray</span>(<span class="tk-num">0</span>, <span class="tk-num">4</span>), bytes.<span class="tk-fn">subarray</span>(<span class="tk-num">4</span>)];
+<span class="tk-kw">const</span> decoder = <span class="tk-kw">new</span> <span class="tk-fn">StringDecoder</span>(<span class="tk-str">&#39;utf8&#39;</span>);
+<span class="tk-kw">const</span> text = chunks.<span class="tk-fn">map</span>(chunk =&gt; decoder.<span class="tk-fn">write</span>(chunk)).<span class="tk-fn">join</span>(<span class="tk-str">&#39;&#39;</span>) + decoder.<span class="tk-fn">end</span>();
+console.<span class="tk-fn">log</span>(text);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">café</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Decoder thêm trạng thái giữa các lượt đọc và thay byte UTF-8 lỗi bằng ký tự thay thế. Nếu hợp đồng yêu cầu từ chối file lỗi, dùng decoder streaming với chế độ <code>fatal</code> và test dữ liệu dở ở cuối luồng.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Thử cắt đầu vào ở từng byte của ký tự nhiều byte, kể cả một ký tự bốn byte và phần cuối bị thiếu.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem hai chunk ở dạng hex. Nếu byte vẫn đủ mà ký tự bị hỏng, khả năng cao code đang giải mã riêng từng mảnh. Tôi giữ một decoder cho cả file rồi test lại đúng vị trí cắt.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Luồng xuất dữ liệu dồn nhiều bản ghi vào đệm ghi</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">memory</span>
+              
+              <span class="chip chip-sm">nodejs</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Producer xuất dữ liệu nhanh hơn đích ghi. Đích cần hoàn thành mỗi lần ghi bất đồng bộ mới nhận lượt tiếp theo.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Mức <code>writableLength</code> cao nhất của fixture là <code>3</code> dù ngưỡng ghi là một byte.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Vòng lặp vẫn gửi chunk tiếp theo dù <code>write()</code> trả <code>false</code>, khiến các chunk chờ chất vào đệm của writable.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai block trên Node.js 22. Giữ ba chunk một byte và dùng <code>setImmediate</code> để callback ghi chạy sau vòng đồng bộ.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Ghi lại kết quả của <code>write()</code> cùng <code>writableLength</code> ngay sau mỗi lượt. Xác nhận đích đã đi vào trạng thái cần drain ở lượt đầu.</p></div>
+<div class="case-field"><h4>Tools</h4><p><code>writableLength</code>, <code>writableNeedDrain</code> và một <code>Writable</code> kiểm soát được tốc độ trong test.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Sau khi đo đệm, chờ <code>&#39;drain&#39;</code> nếu lượt ghi vừa rồi báo cần dừng. Fixture chỉ có đường ghi thành công.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { once } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:events&#39;</span>;
+<span class="tk-kw">import</span> { <span class="tk-type">Writable</span> } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:stream&#39;</span>;
+
+<span class="tk-kw">const</span> sink = <span class="tk-kw">new</span> <span class="tk-fn">Writable</span>({
+  highWaterMark: <span class="tk-num">1</span>,
+  <span class="tk-fn">write</span>(chunk, encoding, done) { <span class="tk-fn">setImmediate</span>(done); },
+});
+<span class="tk-kw">let</span> peak = <span class="tk-num">0</span>;
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> chunk <span class="tk-kw">of</span> [<span class="tk-str">&#39;a&#39;</span>, <span class="tk-str">&#39;b&#39;</span>, <span class="tk-str">&#39;c&#39;</span>]) {
+  <span class="tk-kw">const</span> ready = sink.<span class="tk-fn">write</span>(chunk);
+  peak = <span class="tk-type">Math</span>.<span class="tk-fn">max</span>(peak, sink.writableLength);
+}
+<span class="tk-kw">const</span> finished = <span class="tk-fn">once</span>(sink, <span class="tk-str">&#39;finish&#39;</span>);
+sink.<span class="tk-fn">end</span>();
+<span class="tk-kw">await</span> finished;
+console.<span class="tk-fn">log</span>(peak);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">3</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { once } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:events&#39;</span>;
+<span class="tk-kw">import</span> { <span class="tk-type">Writable</span> } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:stream&#39;</span>;
+
+<span class="tk-kw">const</span> sink = <span class="tk-kw">new</span> <span class="tk-fn">Writable</span>({
+  highWaterMark: <span class="tk-num">1</span>,
+  <span class="tk-fn">write</span>(chunk, encoding, done) { <span class="tk-fn">setImmediate</span>(done); },
+});
+<span class="tk-kw">let</span> peak = <span class="tk-num">0</span>;
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> chunk <span class="tk-kw">of</span> [<span class="tk-str">&#39;a&#39;</span>, <span class="tk-str">&#39;b&#39;</span>, <span class="tk-str">&#39;c&#39;</span>]) {
+  <span class="tk-kw">const</span> ready = sink.<span class="tk-fn">write</span>(chunk);
+  peak = <span class="tk-type">Math</span>.<span class="tk-fn">max</span>(peak, sink.writableLength);
+  <span class="tk-kw">if</span> (!ready) <span class="tk-kw">await</span> <span class="tk-fn">once</span>(sink, <span class="tk-str">&#39;drain&#39;</span>);
+}
+<span class="tk-kw">const</span> finished = <span class="tk-fn">once</span>(sink, <span class="tk-str">&#39;finish&#39;</span>);
+sink.<span class="tk-fn">end</span>();
+<span class="tk-kw">await</span> finished;
+console.<span class="tk-fn">log</span>(peak);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">1</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Đợi drain giảm mức đệm và có thể làm producer chờ thường xuyên nếu ngưỡng quá nhỏ. Với đích có thể lỗi hoặc đóng giữa chừng, <code>pipeline()</code> xử lý vòng đời đầy đủ hơn so với vòng lặp demo.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test với đích ghi chậm, kiểm tra chunk đến đủ và đúng thứ tự, rồi thêm đường đích báo lỗi trong lúc producer đang chờ.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ log kết quả của <code>write()</code> và độ dài đệm. Nếu đệm tăng sau nhiều lượt trả <code>false</code>, producer đang bỏ qua tín hiệu. Tôi cho nó đợi trước chunk kế tiếp rồi chạy lại với cùng đích ghi chậm.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Bản xem trước mất byte sau khi gửi dữ liệu đi tính toán</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">state</span>
+              
+              <span class="chip chip-sm">nodejs</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Parent gửi dãy byte cho tác vụ tính toán, sau đó vẫn cần đọc dãy gốc để dựng bản xem trước.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Bên nhận thấy byte đầu <code>7</code>, còn view phía gửi có chiều dài <code>0</code> ngay sau khi gửi.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Transfer list chứa backing store của chính view vẫn được dùng để xem trước. <code>postMessage</code> chuyển quyền và detach vùng nhớ phía gửi.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai block. <code>MessageChannel</code> dùng cùng cơ chế clone và transfer của <code>postMessage</code> nhưng chạy trong một process mà không cần mở worker riêng.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đo <code>bytes.buffer.byteLength</code> trước và sau lời gọi. Kiểm tra transfer list và tìm mọi view cùng backing store.</p></div>
+<div class="case-field"><h4>Tools</h4><p><code>MessageChannel</code>, <code>Uint8Array</code> và debugger đặt breakpoint sau <code>postMessage</code>.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Bỏ backing store khỏi transfer list để gửi bản clone. Parent giữ quyền đọc view ban đầu.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { once } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:events&#39;</span>;
+<span class="tk-kw">import</span> { <span class="tk-type">MessageChannel</span> } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:worker_threads&#39;</span>;
+
+<span class="tk-kw">const</span> { port1, port2 } = <span class="tk-kw">new</span> <span class="tk-fn">MessageChannel</span>();
+<span class="tk-kw">const</span> bytes = <span class="tk-kw">new</span> <span class="tk-fn">Uint8Array</span>([<span class="tk-num">7</span>, <span class="tk-num">2</span>]);
+<span class="tk-kw">const</span> received = <span class="tk-fn">once</span>(port2, <span class="tk-str">&#39;message&#39;</span>);
+port1.<span class="tk-fn">postMessage</span>(bytes, [bytes.buffer]);
+<span class="tk-kw">const</span> [copy] = <span class="tk-kw">await</span> received;
+console.<span class="tk-fn">log</span>(bytes.byteLength, copy[<span class="tk-num">0</span>]);
+port1.<span class="tk-fn">close</span>();
+port2.<span class="tk-fn">close</span>();</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">0 7</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { once } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:events&#39;</span>;
+<span class="tk-kw">import</span> { <span class="tk-type">MessageChannel</span> } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:worker_threads&#39;</span>;
+
+<span class="tk-kw">const</span> { port1, port2 } = <span class="tk-kw">new</span> <span class="tk-fn">MessageChannel</span>();
+<span class="tk-kw">const</span> bytes = <span class="tk-kw">new</span> <span class="tk-fn">Uint8Array</span>([<span class="tk-num">7</span>, <span class="tk-num">2</span>]);
+<span class="tk-kw">const</span> received = <span class="tk-fn">once</span>(port2, <span class="tk-str">&#39;message&#39;</span>);
+port1.<span class="tk-fn">postMessage</span>(bytes);
+<span class="tk-kw">const</span> [copy] = <span class="tk-kw">await</span> received;
+console.<span class="tk-fn">log</span>(bytes.byteLength, copy[<span class="tk-num">0</span>]);
+port1.<span class="tk-fn">close</span>();
+port2.<span class="tk-fn">close</span>();</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">2 7</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Clone giữ cả hai bản dữ liệu và tốn thêm bộ nhớ khi payload lớn. Nếu bản xem trước chỉ cần một phần nhỏ, có thể giữ riêng phần đó rồi transfer dãy lớn.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Ghi rõ quyền sở hữu trong giao kèo của API gửi job. Kiểm tra bên gửi còn đọc được vùng nhớ nếu có bước sử dụng tiếp.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ đo <code>byteLength</code> ngay sau <code>postMessage</code>. Nếu nó về không và có transfer list, bên gửi đã chuyển quyền vùng nhớ. Trường hợp vẫn cần dựng preview, tôi giữ bản gốc và gửi bản clone.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Kết quả nhị phân của CLI bị giải mã thành text</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">nodejs</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một CLI trả một cờ nhị phân qua <code>stdout</code>. Parent dùng <code>execFile()</code> để nhận output nhỏ rồi đối chiếu từng byte.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>CLI trả <code>ff00</code>, parent đọc lại được <code>efbfbd00</code>. Mã thoát của CLI vẫn là <code>0</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>execFile()</code> mặc định giải mã output bằng UTF-8. Byte <code>ff</code> đơn lẻ thành <code>U+FFFD</code>, rồi khi tạo Buffer từ chuỗi, ký tự đó được mã hóa thành <code>efbfbd</code>.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block trên Node.js 22. Child ghi hai byte cố định vào <code>stdout</code>. Parent luôn in hex từ giá trị trả về.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Kiểm tra <code>Buffer.isBuffer(stdout)</code> và so output hex với byte mà child ghi trực tiếp.</p></div>
+<div class="case-field"><h4>Tools</h4><p><code>node:child_process</code>, <code>promisify</code> và hex dump từ <code>Buffer</code>.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đặt <code>encoding: &#39;buffer&#39;</code> để <code>stdout</code> trả byte nguyên dạng.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { execFile } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:child_process&#39;</span>;
+<span class="tk-kw">import</span> { promisify } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:util&#39;</span>;
+
+<span class="tk-kw">const</span> command = <span class="tk-str">&#39;process.stdout.write(Buffer.from([255, 0]))&#39;</span>;
+<span class="tk-kw">const</span> { stdout } = <span class="tk-kw">await</span> <span class="tk-fn">promisify</span>(execFile)(process.execPath, [<span class="tk-str">&#39;-e&#39;</span>, command]);
+console.<span class="tk-fn">log</span>(<span class="tk-type">Buffer</span>.<span class="tk-kw">from</span>(stdout).<span class="tk-fn">toString</span>(<span class="tk-str">&#39;hex&#39;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">efbfbd00</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { execFile } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:child_process&#39;</span>;
+<span class="tk-kw">import</span> { promisify } <span class="tk-kw">from</span> <span class="tk-str">&#39;node:util&#39;</span>;
+
+<span class="tk-kw">const</span> command = <span class="tk-str">&#39;process.stdout.write(Buffer.from([255, 0]))&#39;</span>;
+<span class="tk-kw">const</span> { stdout } = <span class="tk-kw">await</span> <span class="tk-fn">promisify</span>(execFile)(process.execPath, [<span class="tk-str">&#39;-e&#39;</span>, command], { encoding: <span class="tk-str">&#39;buffer&#39;</span> });
+console.<span class="tk-fn">log</span>(<span class="tk-type">Buffer</span>.<span class="tk-kw">from</span>(stdout).<span class="tk-fn">toString</span>(<span class="tk-str">&#39;hex&#39;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">ff00</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Chế độ buffer giữ nguyên byte. <code>execFile()</code> vẫn gom output và áp <code>maxBuffer</code>. Nếu output lớn hoặc kích thước khó đoán, đọc dần qua <code>spawn()</code>.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Đưa ít nhất một byte bất hợp lệ với UTF-8 vào fixture nhị phân. So byte đầu ra với giá trị gốc, đồng thời kiểm tra mã thoát.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi tách lỗi mã thoát khỏi lỗi chuyển kiểu output. Ở đây child chạy thành công, nhưng parent đã giải mã byte thành text. Tôi chọn <code>encoding: &#39;buffer&#39;</code> rồi kiểm lại hex của payload.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Node.js</td><td>Technical Skills + Experience</td><td>DNA Explorer</td><td>Đóng gói ứng dụng Node.js và PostgreSQL bằng Docker Compose.</td><td>Có minh chứng dự án</td><td>Dẫn chứng cho việc đóng gói ứng dụng Node.js. Kiến thức bổ trợ phỏng vấn về stream, backpressure, worker và tiến trình con.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">What does a Node.js Buffer hold?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Buffer của Node.js giữ dữ liệu gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>It holds bytes. I choose an encoding when I convert those bytes into a string.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó giữ byte. Tôi chọn encoding khi chuyển các byte đó thành chuỗi.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>byte /baɪt/ byte, convert /kənˈvɝt/ chuyển đổi</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Convert A into B</code> diễn tả việc chuyển A thành B.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">What do you do when write returns false?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn làm gì khi <code>write()</code> trả về <code>false</code>?</p></div><div class="en-field"><strong>Answer:</strong> <p>I wait for the <code>drain</code> event. Then I send the next chunk.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi chờ sự kiện <code>drain</code>. Sau đó tôi gửi chunk kế tiếp.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>wait /weɪt/ chờ, next /nɛkst/ kế tiếp</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Then</code> đứng đầu câu để chỉ hành động tiếp theo.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">Why use a streaming decoder for UTF-8 input?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao nên dùng decoder streaming cho đầu vào UTF-8?</p></div><div class="en-field"><strong>Answer:</strong> <p>A character can cross a chunk boundary. The decoder keeps unfinished bytes until the next chunk arrives.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Một ký tự có thể nằm trên hai chunk. Decoder giữ các byte chưa đủ cho tới khi chunk sau tới.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>character /ˈkærəktɚ/ ký tự, boundary /ˈbaʊndəri/ ranh giới</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Until + mệnh đề hiện tại đơn</code> xác định điểm kết thúc của việc chờ.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">When would you move work to a worker thread?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào bạn chuyển công việc sang worker thread?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would use a worker for heavy JavaScript calculations. The main thread can keep handling other requests while the worker runs.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ dùng worker cho phép tính JavaScript nặng. Main thread vẫn có thể xử lý request khác trong lúc worker chạy.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>calculation /ˌkælkjəˈleɪʃən/ phép tính, thread /θrɛd/ luồng</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>While + mệnh đề</code> diễn tả hai hoạt động cùng diễn ra.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">Why would you wait for a child process to close?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao bạn chờ sự kiện <code>close</code> của child process?</p></div><div class="en-field"><strong>Answer:</strong> <p>I want to know when the process has ended and its output streams are closed. I also check the exit code before I use the result.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi muốn biết khi nào process đã kết thúc và các luồng output đã đóng. Tôi cũng kiểm tra mã thoát trước khi dùng kết quả.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>exit code /ˈɛɡzɪt ˌkoʊd/ mã thoát, output /ˈaʊtˌpʊt/ đầu ra</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Has ended</code> ở hiện tại hoàn thành nhấn mạnh việc kết thúc đã xảy ra.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">What happens to the sender&#39;s view after a buffer transfer?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Điều gì xảy ra với view phía gửi sau khi transfer buffer?</p></div><div class="en-field"><strong>Answer:</strong> <p>The sender loses access to the transferred memory. If the sender still needs the bytes, I send a copy.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Bên gửi mất quyền truy cập vùng nhớ đã transfer. Nếu bên gửi vẫn cần các byte đó, tôi gửi một bản sao.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>sender /ˈsɛndɚ/ bên gửi, access /ˈæksɛs/ quyền truy cập</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Still</code> đứng trước động từ chính để nhấn mạnh nhu cầu còn tiếp diễn.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li><code>Buffer</code> lưu byte. <code>subarray()</code> tạo view dùng chung bộ nhớ. <code>Buffer.from(buffer)</code> sao chép phần byte trong view.</li><li>Readable cung cấp dữ liệu, writable nhận, duplex có hai chiều, transform tạo đầu ra từ đầu vào.</li><li>Worker chạy JavaScript ở một isolate khác trong cùng process. Child process có vòng đời và bộ nhớ riêng ở cấp hệ điều hành.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li><code>write() === false</code> nghĩa là chunk hiện tại đã được tiếp nhận trên đường ghi bình thường. Dừng trước lượt ghi tiếp theo rồi đợi <code>&#39;drain&#39;</code>.</li><li>Hai phía của transform có đệm riêng. Khi đích chậm, tín hiệu cần chờ lan ngược qua các liên kết.</li><li><code>pipeline()</code> điều phối lỗi và hoàn tất cả chuỗi. Transfer vùng nhớ phù hợp làm detach mọi view tương ứng ở phía gửi.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Đếm byte bằng <code>string.length</code>, hoặc giải mã từng chunk UTF-8 một cách độc lập.</li><li>Xem <code>highWaterMark</code> là mức trần bộ nhớ của cả tác vụ và bỏ qua kích thước mỗi chunk.</li><li>Đợi child thoát trước khi tiêu thụ hai luồng stdio đã đặt thành <code>pipe</code>.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Tái hiện nghẽn bằng writable chậm rồi đo <code>writableLength</code> và số chunk được xử lý trước khi sửa.</li><li>Giới hạn số job chờ của worker pool và đo riêng thời gian xếp hàng, thời gian chạy và chi phí truyền dữ liệu.</li><li>Với executable xuất nhị phân, chọn kiểu Buffer cho kết quả nhỏ và dùng stream cho output lớn.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Backing store, byte offset, object mode, high water mark, drain, pipeline, structured clone, transfer list, child stdio.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu pipeline đã ghi một phần file rồi transform báo lỗi, caller biết lúc nào được phép công bố file và dọn bản tạm bằng cách nào?</li><li>Nếu worker xử lý nhanh nhưng parent chậm khi gửi input lớn, bạn đo bằng cách nào để phân biệt thời gian clone với thời gian đợi slot?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 4.2:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="4.2" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 4: Backend Engineering</span>
+              <span data-part-progress-text="4">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="4" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/04-backend/01-nodejs-internals.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">4.1 — Node.js Internals: V8, libuv, Event Loop</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/04-backend/03-nestjs-architecture.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">4.3 — NestJS Architecture và Dependency Injection</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+  <script defer src="../../assets/js/simulators.js"></script>
+  <script defer src="../../assets/js/simulators/backpressure.js"></script>
+</body>
+</html>

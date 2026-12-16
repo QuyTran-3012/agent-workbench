@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>6.4 Monorepo với pnpm Workspaces — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="6.4" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson is-current" data-lesson-link="6.4" aria-current="page"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 6: Architecture &amp; Design System</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 6.4</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 6.4</span>
+        <span class="badge badge-p1">P1</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">40 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="6.4" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Monorepo với pnpm Workspaces</h1>
+      <div class="lesson-summary"><p>Khi một import chạy được ở máy dev nhưng hỏng trong bản deploy, bạn sẽ kiểm tra manifest, workspace link hay nội dung gói trước? Bài này đi từ đồ thị dependency đến những file mà Node thực sự tìm thấy. Mốc để kể về kinh nghiệm là việc thiết lập Next.js monorepo ở Smart Hub, có shared components, API layer và common styles dùng lại giữa các feature. Xem bài 11.1 để luyện phần kể về dự án.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Vẽ được chiều phụ thuộc giữa app, UI package và API client trong một workspace.</li><li>Giải thích được content-addressable store, virtual store, symlink và giới hạn của layout isolated.</li><li>Dự đoán được việc cài và đóng gói với <code>workspace:*</code>, <code>workspace:^</code> và <code>catalog:</code>.</li><li>Chọn được <code>dependencies</code>, <code>devDependencies</code> hoặc <code>peerDependencies</code> dựa trên nơi package chạy và ai cung cấp dependency.</li><li>Tái hiện được lỗi import chạy nhờ dependency ở root và kiểm chứng package từ tarball trong consumer riêng.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=monorepo" class="chip chip-link">Monorepo (pnpm workspaces)</a><a href="../../cv-skill-mapping.html?skill=shared-layer" class="chip chip-link">Shared components, API layer, common styles</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="chip chip-link">6.1 Frontend Architecture: Layered và Feature-based</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-monorepo"><td>monorepo</td><td>/ˈmɑnoʊˌrɛpoʊ/</td><td>repo nhiều dự án</td><td>Nhiều app hoặc package cùng nằm trong một repo Git</td></tr><tr id="term-workspace"><td>workspace</td><td>/ˈwɝkˌspeɪs/</td><td>không gian làm việc</td><td>Tập package mà package manager quản lý cùng nhau</td></tr><tr id="term-manifest"><td>manifest</td><td>/ˈmænəˌfɛst/</td><td>bản khai</td><td><code>package.json</code> khai danh tính, dependency, entry point và script của package</td></tr><tr id="term-content-addressable-store"><td>content-addressable store</td><td>/ˈkɑntɛnt əˈdrɛsəbəl stɔr/</td><td>kho định danh theo nội dung</td><td>Dùng hash nội dung để lưu và dùng lại file package</td></tr><tr id="term-virtual-store"><td>virtual store</td><td>/ˈvɝtʃuəl stɔr/</td><td>kho ảo</td><td>Với layout mặc định, <code>node_modules/.pnpm</code> chứa các bản package theo đồ thị đã phân giải</td></tr><tr id="term-symbolic-link"><td>symbolic link</td><td>/sɪmˈbɑlɪk lɪŋk/</td><td>liên kết tượng trưng</td><td>Trỏ đường dẫn dependency đến package đã được bố trí</td></tr><tr id="term-hard-link"><td>hard link</td><td>/ˈhɑrd lɪŋk/</td><td>liên kết cứng</td><td>Cho nhiều tên file tham chiếu cùng dữ liệu file trên một hệ thống tập tin</td></tr><tr id="term-phantom-dependency"><td>phantom dependency</td><td>/ˈfæntəm dɪˈpɛndənsi/</td><td>phụ thuộc không khai báo</td><td>Package import được nhờ cấu trúc cài đặt xung quanh</td></tr><tr id="term-peer-dependency"><td>peer dependency</td><td>/ˈpɪr dɪˈpɛndənsi/</td><td>phụ thuộc đồng cấp</td><td>Library khai dải phiên bản tương thích của dependency mà host cung cấp</td></tr><tr id="term-catalog"><td>catalog</td><td>/ˈkætəˌlɔɡ/</td><td>danh mục phiên bản</td><td>Tập dải phiên bản dùng lại trong các manifest ở workspace</td></tr><tr id="term-lockfile"><td>lockfile</td><td>/ˈlɑkˌfaɪl/</td><td>tệp khóa</td><td>Ghi graph đã resolve, gồm phiên bản và ngữ cảnh peer khi cần</td></tr><tr id="term-tarball"><td>tarball</td><td>/ˈtɑrˌbɔl/</td><td>gói nén tar</td><td>Artifact dùng để kiểm tra file và manifest mà consumer thực sự nhận</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-mot-repo-nhieu-manifest-va-nhieu-duong-phat-hanh">WHAT: Một repo, nhiều manifest và nhiều đường phát hành</h3>
+<p>Monorepo tổ chức nhiều dự án trong một repo Git. Với pnpm 10, <code>pnpm-workspace.yaml</code> đánh dấu root và liệt kê glob chọn package. <code>apps/web</code> có thể dùng <code>packages/ui</code>, <code>packages/api-client</code> và <code>packages/styles</code> qua tên package. Mỗi package có manifest riêng. App gọi API qua client, còn UI dùng chung có thể nhận dữ liệu qua props. Khi cần bàn sâu về ranh giới giữa feature và lớp dùng chung, xem bài 6.1 và 6.3. <a href="https://pnpm.io/10.x/workspaces" target="_blank" rel="noopener noreferrer">pnpm 10, Workspace</a></p>
+<h3 id="why-thay-thay-doi-xuyen-package-ngay-trong-cung-mot-pull-request">WHY: Thấy thay đổi xuyên package ngay trong cùng một pull request</h3>
+<p>Nếu UI package đổi entry point, cùng một pull request có thể sửa consumer, cập nhật lockfile và chạy kiểm tra trên cả hai. App vẫn có thể build và deploy riêng khi artifact mang đủ dependency của nó. Chi phí tăng ở phần xác định package nào cần chạy lại, quyền sở hữu package và phối hợp thay đổi API dùng chung. Một lần đổi lockfile có thể liên quan đến nhiều consumer.</p>
+<h3 id="how-khai-canh-phu-thuoc-va-giao-dien-o-dung-cho">HOW: Khai cạnh phụ thuộc và giao diện ở đúng chỗ</h3>
+<ul><li>App khai <code>&quot;@demo/ui&quot;: &quot;workspace:^&quot;</code> để buộc pnpm lấy package local theo tên. Cả <code>workspace:*</code> và <code>workspace:^</code> đều lấy bản local. Khi pack, <code>workspace:*</code> chuyển thành phiên bản chính xác của package đích, còn <code>workspace:^</code> chuyển thành dải caret của bản đó. Một dải tường minh như <code>workspace:^2.0.0</code> đòi hỏi phiên bản local thỏa dải ngay lúc cài.</li><li>Đặt dải phiên bản của thư viện dùng lặp lại ở <code>catalog</code> mặc định hoặc <code>catalogs</code> có tên. Mỗi package vẫn phải khai nó trong <code>dependencies</code>, <code>devDependencies</code> hoặc <code>peerDependencies</code> tùy vai trò. Catalog cung cấp dải, còn lockfile lưu kết quả resolve.</li><li>Giữ public API của shared package trong <code>exports</code>. Quyết định consumer nhận source để bundler biên dịch hay nhận <code>dist</code> đã build. Cách thứ hai cần thứ tự build và kiểm tra file trong artifact. Alias trỏ thẳng tới source trong bundler của app có thể che lỗi package, nên thử import bằng một consumer tối thiểu. <a href="https://pnpm.io/10.x/catalogs" target="_blank" rel="noopener noreferrer">pnpm 10, Catalogs</a>, <a href="https://nodejs.org/docs/latest-v22.x/api/packages.html#package-entry-points" target="_blank" rel="noopener noreferrer">Node.js 22, Package entry points</a></li></ul>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<p>Workspace hợp khi các app thường đổi cùng shared contract, cùng đội review và muốn thử thay đổi chéo package trước khi merge. Với nhiều repo cần quyền truy cập tách biệt hoặc chu kỳ release độc lập, phát hành package có version cho từng consumer có thể đơn giản hơn. Một component nội bộ chỉ dùng ở một feature có thể ở lại feature cho tới khi cần một giao diện dùng chung ổn định.</p>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Monorepo cho biết code nằm ở đâu. Task runner như Nx hoặc Turborepo bổ sung orchestration và cache task khi cấu hình. Đây là kiến thức bổ trợ phỏng vấn.</li><li><code>dependencies</code> thuộc package cần thư viện lúc chạy. <code>devDependencies</code> phục vụ build, lint hoặc test ở môi trường phát triển. Nếu app cần một package lúc chạy và artifact còn import tên package đó, package ấy phải có mặt trong môi trường runtime.</li><li>Nếu UI cần dùng cùng React với host, khai React là peer và để app cung cấp một phiên bản tương thích. UI có thể thêm React vào devDependencies để test riêng. Một thư viện format nội bộ mà UI trực tiếp dùng thường là dependency thường, vì host không cần chia sẻ instance với UI.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Giả sử <code>apps/web</code> dùng UI local và trực tiếp khai <code>clsx</code> qua catalog. UI cũng khai <code>clsx</code> nếu code của UI import nó. Các ví dụ dùng pnpm 10 với <code>nodeLinker: isolated</code> và Node theo realpath mặc định.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Việc pnpm hoặc Node làm</th><th>Có thể kiểm ở đâu</th></tr></thead><tbody><tr><td>1. Tìm package</td><td>pnpm đọc glob workspace và mỗi manifest. Spec <code>workspace:</code> giới hạn mục tiêu vào workspace. Spec <code>catalog:</code> lấy dải đã khai cho đúng tên</td><td><code>pnpm-workspace.yaml</code>, <code>package.json</code></td></tr><tr><td>2. Resolve graph</td><td>pnpm chọn phiên bản theo spec và lockfile, rồi resolve các peer theo ngữ cảnh consumer. Một version UI từ registry có thể có nhiều snapshot nếu bộ peer khác nhau</td><td><code>importers</code> và <code>snapshots</code> trong <code>pnpm-lock.yaml</code></td></tr><tr><td>3. Dùng lại nội dung</td><td>File từ các package registry được lưu theo hash trong content-addressable store. Hai version có file giống nhau có thể dùng lại cùng dữ liệu</td><td><code>pnpm store path</code> chỉ ra store đang dùng</td></tr><tr><td>4. Tạo layout</td><td>Với cấu hình mặc định, file package registry hiện diện trong <code>node_modules/.pnpm</code>. Symlink nối dependency direct từ importer và nối các dependency cần thiết quanh mỗi package. Dependency <code>workspace:</code> thông thường link tới thư mục workspace</td><td>Xem realpath của từng package và cây <code>node_modules</code></td></tr><tr><td>5. Resolve import</td><td>Node tìm package từ vị trí module đang import và lần ra các <code>node_modules</code> cha khi cần. Sau khi tìm thấy package, <code>exports</code> giới hạn các entry point nếu được khai</td><td><code>createRequire</code> từ module cần kiểm hoặc <code>import.meta.resolve</code> trong ESM</td></tr></tbody></table></div>
+<p>Layout isolated giới hạn các dependency bắc cầu xuất hiện ở <code>node_modules</code> công khai. pnpm 10 mặc định vẫn hoist ẩn vào <code>.pnpm/node_modules</code>, nơi các package trong virtual store có thể tìm thấy dependency không khai báo. Code trong workspace cũng có thể thấy dependency đặt ở <code>node_modules</code> của root do Node đi lên thư mục cha. <code>publicHoistPattern</code> có thể đưa một số dependency ra root, còn <code>shamefullyHoist</code> mở rộng việc đó cho mọi dependency. Để bắt phantom dependency, so từng import với manifest của chính package chứa import và thử consumer ngoài workspace. <a href="https://pnpm.io/10.x/symlinked-node-modules-structure" target="_blank" rel="noopener noreferrer">pnpm 10, Symlinked node_modules</a>, <a href="https://pnpm.io/10.x/settings#dependency-hoisting-settings" target="_blank" rel="noopener noreferrer">pnpm 10, Dependency Hoisting Settings</a>, <a href="https://pnpm.io/10.x/how-peers-are-resolved" target="_blank" rel="noopener noreferrer">pnpm 10, How peers are resolved</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Khi vẽ nhanh, dùng hai mũi tên: importer → package, package → dependency của nó. Content store giữ dữ liệu file để dùng lại. Virtual store biểu diễn cách lắp file và các cạnh của một lần cài. Tùy <code>packageImportMethod</code> và filesystem, pnpm 10 có thể đưa file từ store vào virtual store bằng clone, hard link hoặc copy. Symlink nối các đường dẫn trong layout. Peer context có thể tách một package version thành nhiều bản trên layout dù nội dung file dùng lại được. Các chi tiết này thuộc implementation pnpm. Node quyết định cách phân giải tên khi chạy, còn semver và các protocol trong manifest được xử lý ở bước cài. <a href="https://pnpm.io/10.x/settings#packageimportmethod" target="_blank" rel="noopener noreferrer">pnpm 10, packageImportMethod</a>, <a href="https://nodejs.org/docs/latest-v22.x/api/modules.html#loading-from-node_modules-folders" target="_blank" rel="noopener noreferrer">Node.js 22, Modules</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="5"><div class="diagram-head"><figcaption class="diagram-title">Lần một import từ app đến artifact</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 5</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Tìm importer</span></button><p class="flow-step-desc">Ghi file chứa import và manifest của package sở hữu file đó.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Đọc spec</span></button><p class="flow-step-desc">Xem tên dependency, loại khai báo và dải phiên bản đã yêu cầu.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Đối chiếu lockfile</span></button><p class="flow-step-desc">Xem package được resolve từ workspace hay registry và peer nào được ghép.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Kiểm tra realpath</span></button><p class="flow-step-desc">Resolve từ đúng importer để phát hiện đường đi nhờ node_modules ở root.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Thử consumer riêng</span></button><p class="flow-step-desc">Cài artifact ngoài workspace và gọi public API mà app sẽ dùng.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Tìm importer</div><p class="flow-active-desc" data-flow-active-desc>Ghi file chứa import và manifest của package sở hữu file đó.</p></div></figure>
+<p>Đọc từ bước đầu rồi dừng ở nơi kết quả lệch kỳ vọng. Nếu pnpm báo lỗi ngay lúc resolve <code>workspace:</code>, kiểm tên, glob và range trước. Nếu cài được nhưng import subpath lỗi, xem <code>exports</code> và tarball. Nếu package resolve được từ thư mục root, vẫn cần lặp phép đo từ file gọi trong app hoặc library vì điểm xuất phát ảnh hưởng kết quả.</p>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-link-mot-ui-package-that-vao-hai-thu-muc-co-manifest-rieng">Ví dụ 1: Link một UI package thật vào hai thư mục có manifest riêng</h3>
+<p>Trong thư mục trống, chạy <code>npm init -y</code> để tạo manifest ở root rồi đặt các file dưới đây. Ví dụ dùng pnpm 10, một app và một thư viện thuần JS để nhìn rõ điểm phân giải.</p>
+<p><code>pnpm-workspace.yaml</code></p>
+<div class="code"><div class="code-head"><span class="code-lang">yaml</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-yaml"><span class="tk-prop">packages</span>:
+  - apps/*
+  - packages/*</code></pre></div>
+<p><code>packages/ui/package.json</code></p>
+<div class="code"><div class="code-head"><span class="code-lang">json</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-json">{
+  <span class="tk-prop">&quot;name&quot;</span>: <span class="tk-str">&quot;@demo/ui&quot;</span>,
+  <span class="tk-prop">&quot;version&quot;</span>: <span class="tk-str">&quot;1.2.0&quot;</span>,
+  <span class="tk-prop">&quot;exports&quot;</span>: <span class="tk-str">&quot;./index.mjs&quot;</span>
+}</code></pre></div>
+<p><code>apps/web/package.json</code></p>
+<div class="code"><div class="code-head"><span class="code-lang">json</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-json">{
+  <span class="tk-prop">&quot;name&quot;</span>: <span class="tk-str">&quot;@demo/web&quot;</span>,
+  <span class="tk-prop">&quot;version&quot;</span>: <span class="tk-str">&quot;1.0.0&quot;</span>,
+  <span class="tk-prop">&quot;private&quot;</span>: <span class="tk-kw">true</span>,
+  <span class="tk-prop">&quot;dependencies&quot;</span>: { <span class="tk-prop">&quot;@demo/ui&quot;</span>: <span class="tk-str">&quot;workspace:^&quot;</span> }
+}</code></pre></div>
+<p><code>packages/ui/index.mjs</code> và <code>apps/web/check.mjs</code> lần lượt chứa các dòng sau.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">export</span> <span class="tk-kw">const</span> badgeLabel = (count) =&gt; <span class="tk-str">`${count} drafts`</span>;</code></pre></div>
+<div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { badgeLabel } <span class="tk-kw">from</span> <span class="tk-str">&quot;@demo/ui&quot;</span>;
+console.<span class="tk-fn">log</span>(<span class="tk-fn">badgeLabel</span>(<span class="tk-num">3</span>));</code></pre></div>
+<div class="code"><div class="code-head"><span class="code-lang">bash</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-bash"><span class="tk-kw">pnpm</span> install
+<span class="tk-kw">pnpm</span><span class="tk-prop"> --filter</span> @demo/web exec <span class="tk-kw">node</span> check.mjs</code></pre></div>
+<p>Kết quả là <code>3 drafts</code>. pnpm tìm hai workspace member, nối dependency từ web tới UI local, rồi Node mở <code>index.mjs</code> theo <code>exports</code>. Nếu đóng gói app bằng <code>pnpm pack</code>, dependency đó trong manifest của tarball sẽ là <code>^1.2.0</code>.</p>
+<p><strong>Lỗi thường gặp</strong> Thêm workspace glob rồi kỳ vọng app tự thấy mọi package mà không khai dependency.</p>
+<p><strong>Ứng dụng production</strong> Đổi API component và cập nhật nơi gọi trong một pull request. Cú pháp <code>pnpm --filter &#39;@demo/web...&#39;</code> chọn app cùng dependency workspace của nó. <code>pnpm --filter &#39;...@demo/ui&#39;</code> chọn UI cùng các consumer phụ thuộc vào UI. <a href="https://pnpm.io/10.x/filtering" target="_blank" rel="noopener noreferrer">pnpm 10, Filtering</a></p>
+<h3 id="vi-du-2-dung-catalog-o-hai-vi-tri-cua-hop-dong-react">Ví dụ 2: Dùng catalog ở hai vị trí của hợp đồng React</h3>
+<p>Tiếp tục từ workspace ở ví dụ 1. Thêm default catalog như sau.</p>
+<div class="code"><div class="code-head"><span class="code-lang">yaml</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-yaml"><span class="tk-prop">packages</span>:
+  - apps/*
+  - packages/*
+<span class="tk-prop">catalog</span>:
+<span class="tk-prop">  react</span>: ^<span class="tk-num">18.3</span>.<span class="tk-num">1</span></code></pre></div>
+<p>Thay manifest của <code>packages/ui</code> bằng block dưới. Thêm <code>&quot;react&quot;: &quot;catalog:&quot;</code> vào <code>dependencies</code> của <code>apps/web</code>, giữ khai báo <code>@demo/ui</code> đang có.</p>
+<div class="code"><div class="code-head"><span class="code-lang">json</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-json">{
+  <span class="tk-prop">&quot;name&quot;</span>: <span class="tk-str">&quot;@demo/ui&quot;</span>,
+  <span class="tk-prop">&quot;version&quot;</span>: <span class="tk-str">&quot;1.2.0&quot;</span>,
+  <span class="tk-prop">&quot;exports&quot;</span>: <span class="tk-str">&quot;./index.mjs&quot;</span>,
+  <span class="tk-prop">&quot;peerDependencies&quot;</span>: { <span class="tk-prop">&quot;react&quot;</span>: <span class="tk-str">&quot;catalog:&quot;</span> },
+  <span class="tk-prop">&quot;devDependencies&quot;</span>: { <span class="tk-prop">&quot;react&quot;</span>: <span class="tk-str">&quot;catalog:&quot;</span> }
+}</code></pre></div>
+<p>Chạy <code>pnpm install</code> ở root, rồi vào <code>packages/ui</code> chạy <code>pnpm pack</code>. Trong <code>package/package.json</code> của tarball, cả hai chỗ khai React đều ghi <code>^18.3.1</code>. App lấy dải ở catalog để cung cấp React. UI khai dải tương thích cho consumer và có bản cài để phát triển tại chỗ. Nếu UI đã kiểm thử và hỗ trợ một dải rộng hơn dải dùng để phát triển, có thể khai peer range riêng.</p>
+<p><strong>Lỗi thường gặp</strong> Đổi range trong catalog rồi bỏ qua lockfile hoặc nghĩ mọi package dùng React tự động nhận thay đổi. Chỉ manifest có tham chiếu catalog tương ứng mới nhận range đó.</p>
+<p><strong>Ứng dụng production</strong> Dùng catalog mặc định cho phiên bản chủ lực. Khi cần nâng theo đợt, named catalog như <code>catalog:react19</code> cho phép một nhóm consumer chuyển trước sau khi kiểm tương thích.</p>
+<h3 id="vi-du-3-kiem-chung-node-tim-duoc-phantom-dependency-o-thu-muc-cha">Ví dụ 3: Kiểm chứng Node tìm được phantom dependency ở thư mục cha</h3>
+<p>Block dựng một package giả trong root <code>node_modules</code> rồi resolve từ <code>apps/web</code>. Dùng resolver thật của Node. Fixture chỉ tái hiện đường tra tên, phần cài đặt không cần pnpm hay registry.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { mkdirSync, mkdtempSync, rmSync, writeFileSync } <span class="tk-kw">from</span> <span class="tk-str">&quot;node:fs&quot;</span>;
+<span class="tk-kw">import</span> { createRequire } <span class="tk-kw">from</span> <span class="tk-str">&quot;node:module&quot;</span>;
+<span class="tk-kw">import</span> { tmpdir } <span class="tk-kw">from</span> <span class="tk-str">&quot;node:os&quot;</span>;
+<span class="tk-kw">import</span> { join } <span class="tk-kw">from</span> <span class="tk-str">&quot;node:path&quot;</span>;
+
+<span class="tk-kw">const</span> root = <span class="tk-fn">mkdtempSync</span>(<span class="tk-fn">join</span>(<span class="tk-fn">tmpdir</span>(), <span class="tk-str">&quot;workspace-&quot;</span>));
+<span class="tk-kw">try</span> {
+  <span class="tk-kw">const</span> app = <span class="tk-fn">join</span>(root, <span class="tk-str">&quot;apps&quot;</span>, <span class="tk-str">&quot;web&quot;</span>);
+  <span class="tk-kw">const</span> rootDependency = <span class="tk-fn">join</span>(root, <span class="tk-str">&quot;node_modules&quot;</span>, <span class="tk-str">&quot;formatter-demo&quot;</span>);
+  <span class="tk-fn">mkdirSync</span>(app, { recursive: <span class="tk-kw">true</span> });
+  <span class="tk-fn">mkdirSync</span>(rootDependency, { recursive: <span class="tk-kw">true</span> });
+  <span class="tk-kw">const</span> manifest = { name: <span class="tk-str">&quot;web&quot;</span>, dependencies: {} };
+  <span class="tk-fn">writeFileSync</span>(<span class="tk-fn">join</span>(app, <span class="tk-str">&quot;package.json&quot;</span>), JSON.<span class="tk-fn">stringify</span>(manifest));
+  <span class="tk-fn">writeFileSync</span>(<span class="tk-fn">join</span>(rootDependency, <span class="tk-str">&quot;index.cjs&quot;</span>), <span class="tk-str">&quot;exports.label = &#39;from root&#39;;&quot;</span>);
+  <span class="tk-fn">writeFileSync</span>(<span class="tk-fn">join</span>(rootDependency, <span class="tk-str">&quot;package.json&quot;</span>), <span class="tk-str">&#39;{&quot;main&quot;:&quot;index.cjs&quot;}&#39;</span>);
+
+  <span class="tk-kw">const</span> resolveFromApp = <span class="tk-fn">createRequire</span>(<span class="tk-fn">join</span>(app, <span class="tk-str">&quot;entry.cjs&quot;</span>));
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;declared:&quot;</span>, <span class="tk-type">Object</span>.<span class="tk-fn">hasOwn</span>(manifest.dependencies, <span class="tk-str">&quot;formatter-demo&quot;</span>));
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;loaded:&quot;</span>, <span class="tk-fn">resolveFromApp</span>(<span class="tk-str">&quot;formatter-demo&quot;</span>).label);
+} <span class="tk-kw">finally</span> {
+  <span class="tk-fn">rmSync</span>(root, { recursive: <span class="tk-kw">true</span>, force: <span class="tk-kw">true</span> });
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">declared: false
+loaded: from root</code></pre></div>
+<p><code>createRequire</code> bắt đầu từ đường dẫn entry của app. Nó dò các thư mục cha và thấy package ở root. Manifest của app không quyết định việc loader có được tra tên đó hay không.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng phiên Node mở ở root để kết luận mọi package con resolve cùng một đường dẫn.</p>
+<p><strong>Ứng dụng production</strong> Khi tách app khỏi workspace, tạo smoke test chạy đúng file entry trong artifact. Đối chiếu từng dependency runtime với manifest của package import trước khi sửa cài đặt.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Lựa chọn</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td><code>workspace:*</code></td><td>Bắt buộc package local, khi pack sinh phiên bản chính xác</td><td>Consumer của bản phát hành cần đúng version đó, tăng số lần cập nhật khi release riêng</td><td>Package nội bộ thường phát hành cùng nhau</td></tr><tr><td><code>workspace:^</code></td><td>Bắt buộc package local, tarball khai dải caret để consumer nhận bản tương thích theo semver</td><td>Cần giữ quy ước semver, đặc biệt lúc thay đổi API giữa các app</td><td>Package có release riêng và contract công khai</td></tr><tr><td><code>catalog:</code></td><td>Một chỗ quản lý dải version của thư viện dùng lặp lại</td><td>Đổi catalog có thể ảnh hưởng nhiều manifest, cần kiểm graph và lockfile</td><td>Đồng bộ dependency theo nhóm consumer</td></tr><tr><td>Dải semver trực tiếp</td><td>Đọc manifest là biết chính sách version riêng của package</td><td>Nhiều manifest có thể lệch dải theo thời gian</td><td>Package cần dải khác hoặc được duy trì độc lập</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Monorepo là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">monorepo</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Monorepo là một repo chứa nhiều app hoặc package. Cái lợi là có thể sửa shared package và app dùng nó trong cùng một pull request. Nếu mỗi app deploy riêng, tôi sẽ nhìn manifest và bước build của từng app để biết nó cần mang theo gì.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với pnpm, workspace tập hợp các package để cài và liên kết qua manifest. Có thể dùng một lockfile chung khi bật <code>sharedWorkspaceLockfile</code>, mặc định của pnpm 10. <strong>Bẫy follow-up.</strong> Cùng repo vẫn có thể release riêng. Điều kiện là pipeline build đúng graph và tạo artifact đủ dependency.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">pnpm khác npm ở điểm nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">monorepo</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Với pnpm, tôi chú ý hai điểm. Nó dùng store theo nội dung để tái sử dụng file, rồi dùng các link để thể hiện graph cài đặt. Layout isolated mặc định làm code app ít vô tình nhìn thấy dependency bắc cầu hơn cây đã hoist công khai.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>npm cũng có cache và workspace. Khác biệt đang nói nằm ở cách pnpm đưa nội dung đã tải vào virtual store và bố trí đường dẫn nhìn thấy từ importer. <strong>Bẫy follow-up.</strong> Cài cùng version hai lần chưa chắc chỉ có một package instance khi chạy. Nếu ngữ cảnh peer khác nhau thì đường resolve có thể khác.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Peer dependency là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">monorepo</span><span class="chip chip-sm">shared-layer</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Peer dependency là lời khai rằng library cần dùng một dependency tương thích trong môi trường của consumer. Ví dụ UI cần dùng React mà app đang render. Tôi khai dải mà UI hỗ trợ và chọn version rõ ràng ở app.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>pnpm 10 mặc định có <code>autoInstallPeers</code> cho peer bắt buộc còn thiếu. Khi các yêu cầu của peer xung đột, pnpm không tự chọn một bản thay người dùng. Có thể dùng <code>strictPeerDependencies: true</code> để biến peer thiếu hoặc không hợp lệ còn tồn tại thành lỗi cài. <strong>Bẫy follow-up.</strong> Peer range mô tả tính tương thích. Muốn kiểm cùng React instance thì đo đường resolve và xem bundler có đưa thêm một bản React vào bundle hay không. <a href="https://pnpm.io/10.x/settings#peer-dependency-settings" target="_blank" rel="noopener noreferrer">pnpm 10, Peer Dependency Settings</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">workspace protocol dùng để làm gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">monorepo</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi dùng <code>workspace:</code> để buộc pnpm lấy package local. Nếu không tìm thấy package local phù hợp, install báo lỗi. Khi pack, pnpm đổi spec đó thành dependency spec mà consumer bên ngoài có thể cài.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>workspace:^</code> trên UI version <code>1.2.0</code> ra <code>^1.2.0</code>, còn <code>workspace:*</code> ra <code>1.2.0</code>. <code>workspace:^2.0.0</code> viết sẵn một dải nên local <code>1.2.0</code> không thỏa. <strong>Bẫy follow-up.</strong> Pack viết lại spec trong manifest, còn các package phụ thuộc phải được phân phối riêng. Nếu consumer cài từ registry, registry phải có bản thỏa spec.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Phantom dependency là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">monorepo</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Đó là package mình import được dù manifest của package đang gọi chưa khai nó. Thường là do một thư mục cha hoặc cơ chế hoist làm tên đó lộ ra. Tôi sẽ kiểm tra từ file đang import thay vì chạy thử ở root.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Ngay với <code>nodeLinker: isolated</code>, root <code>node_modules</code> vẫn nằm trên đường Node đi lên từ <code>apps/web</code>. Dependency ở root có thể biến mất khi deploy app riêng. <strong>Bẫy follow-up.</strong> Nếu dependency thường chỉ đứng trong <code>devDependencies</code> nhưng app deploy giữ import runtime, cài production-only vẫn có thể làm lỗi lộ ra dù tên đã xuất hiện trong manifest.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Nếu hai app dùng hai dải React, catalog hay peer sẽ quyết định bản nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">monorepo</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Catalog cho biết từng app yêu cầu dải nào. Peer của UI cho biết nó hỗ trợ những bản React nào. Muốn biết bản nào được dùng thật, tôi xem graph đã resolve rồi kiểm từ app nếu còn nghi ngờ.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Cùng một library đã đóng gói có thể xuất hiện ở nhiều peer context. Hai app render độc lập có thể dùng hai version tương thích với library. <strong>Bẫy follow-up.</strong> Nếu UI workspace đang được link thẳng tới source, cách phân giải từ chính thư mục source và devDependency của UI cũng đáng kiểm. Dùng tarball để kiểm hợp đồng phân phối riêng với cách dev trong workspace.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">pnpm báo cùng một version của UI hai lần trong lockfile, có cần ép dedupe không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">monorepo</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ mở phần snapshot để xem hai bản có ghép với bộ peer khác nhau không. Nếu mỗi consumer cần một bộ tương thích riêng, hai snapshot có thể là kết quả đúng. Tôi chỉ đồng bộ dải sau khi kiểm được các consumer chạy chung một bộ.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với peer, pnpm cần biểu diễn cả phiên bản package và dependencies thực tế trong ngữ cảnh đó. Gộp số version nhìn thấy trong log chưa trả lời được câu hỏi này. <strong>Bẫy follow-up.</strong> Số snapshot là thông tin graph, còn lượng dữ liệu dùng trên đĩa chịu ảnh hưởng của content-addressable store và cách import file.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Một shared UI package nên export gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Smart Hub</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">shared-layer</span><span class="chip chip-sm">monorepo</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Ở Smart Hub tôi thiết lập monorepo Next.js có shared components, API layer và common styles. Nếu phải thiết kế public API của một package, tôi sẽ export các entry point mà consumer cần và kiểm chúng từ một app nhỏ dùng đúng manifest.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Ví dụ <code>@demo/ui</code> cho component, <code>@demo/ui/styles.css</code> cho CSS nếu UI chủ ý phân phối CSS riêng. Đường dẫn cần xuất hiện trong <code>exports</code> và file phải có trong artifact. <strong>Bẫy follow-up.</strong> Thêm subpath vào <code>exports</code> vẫn hỏng nếu bước build hoặc trường <code>files</code> bỏ file đích. Xem bài 6.3 cho giao diện component dùng lại.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Frozen install báo lockfile lệch sau khi sửa catalog, xử lý thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">monorepo</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ xác nhận CI và máy dev dùng cùng phiên bản pnpm, rồi cài lại ở môi trường phát triển để cập nhật lockfile. Sau đó tôi xem diff của các importer bị ảnh hưởng và chạy lại frozen install trên cây sạch.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>pnpm install --frozen-lockfile</code> dùng lockfile sẵn có và lỗi nếu cần cập nhật nó. Chính sách CI này làm thay đổi graph hiện ra trong pull request. <strong>Bẫy follow-up.</strong> Frozen install thành công mới xác nhận bước cài. Nó chưa kiểm CSS có trong tarball hay runtime resolve đúng entry point. <a href="https://pnpm.io/10.x/cli/install#--frozen-lockfile" target="_blank" rel="noopener noreferrer">pnpm 10, Install</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Shared API client được dùng bởi hai app, làm sao chọn phạm vi test sau khi đổi contract?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">shared-layer</span><span class="chip chip-sm">monorepo</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ chạy kiểm tra của API client trước rồi kiểm các app phụ thuộc vào nó. Ví dụ nếu response có thể trả một mã lỗi mới, tôi sẽ thử cả cách client chuyển lỗi và cách từng app hiển thị hoặc xử lý lỗi đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Từ graph manifest, filter <code>...@demo/api-client</code> chọn package đó và dependents. Mỗi consumer cần script kiểm tương ứng. <strong>Bẫy follow-up.</strong> Consumer dùng alias trỏ thẳng source mà bỏ dependency trong manifest sẽ vắng khỏi graph này. Sửa cạnh phụ thuộc trước khi tin kết quả lọc.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Gói format chỉ tìm thấy dependency khi chạy trong workspace</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">monorepo</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: <code>@demo/format</code> import <code>is-number</code>. Root cài thư viện này cho một tác vụ riêng, còn bản phân phối chỉ gồm tarball của <code>@demo/format</code>.</p></div>
+<div class="case-field"><h4>Symptom</h4><p><code>node index.mjs</code> trong workspace in <code>true</code>. Chạy entry đã cài từ tarball bên ngoài workspace ném <code>ERR_MODULE_NOT_FOUND</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Node tại workspace lần lên root và tìm được thư viện. Manifest của <code>@demo/format</code> thiếu dependency runtime nên consumer sạch không cài thư viện đó.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Tạo workspace như ví dụ 1, chỉ cần glob <code>packages/*</code>. Đặt manifest bên dưới và <code>index.mjs</code> vào <code>packages/format</code>. File entry gồm <code>import isNumber from &quot;is-number&quot;;</code> và <code>console.log(isNumber(&quot;42&quot;));</code>. Ở root chạy <code>pnpm add -w is-number@7.0.0</code>. Từ package chạy <code>node index.mjs</code> rồi <code>pnpm pack</code>. Ở thư mục mới nằm ngoài workspace, chạy <code>npm init -y</code> và <code>pnpm add</code> với đường dẫn tuyệt đối của tarball. Chạy <code>node node_modules/@demo/format/index.mjs</code>. Sau khi sửa manifest, chạy lại <code>pnpm install</code> và <code>pnpm pack</code>, rồi lặp phép thử ở consumer sạch khác. Bản sau in <code>true</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Thêm <code>console.log(import.meta.resolve(&quot;is-number&quot;))</code> trước bước thử logic trong workspace để thấy đường đã resolve. Mở manifest nằm trong tarball để xác nhận consumer nhận khai báo nào.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js 22, <code>pnpm pack</code>, <code>pnpm why is-number</code> tại workspace, công cụ <code>tar</code> để đọc artifact.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Khai <code>is-number</code> trong <code>dependencies</code> của đúng package có import runtime.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">json</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-json">{
+  <span class="tk-prop">&quot;name&quot;</span>: <span class="tk-str">&quot;@demo/format&quot;</span>,
+  <span class="tk-prop">&quot;version&quot;</span>: <span class="tk-str">&quot;1.0.0&quot;</span>,
+  <span class="tk-prop">&quot;exports&quot;</span>: <span class="tk-str">&quot;./index.mjs&quot;</span>
+}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">json</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-json">{
+  <span class="tk-prop">&quot;name&quot;</span>: <span class="tk-str">&quot;@demo/format&quot;</span>,
+  <span class="tk-prop">&quot;version&quot;</span>: <span class="tk-str">&quot;1.0.0&quot;</span>,
+  <span class="tk-prop">&quot;exports&quot;</span>: <span class="tk-str">&quot;./index.mjs&quot;</span>,
+  <span class="tk-prop">&quot;dependencies&quot;</span>: { <span class="tk-prop">&quot;is-number&quot;</span>: <span class="tk-str">&quot;7.0.0&quot;</span> }
+}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Khai đúng dependency làm graph phân phối phản ánh chi phí thật của thư viện. Nếu chức năng rất nhỏ, sau khi sửa có thể đánh giá có cần giữ dependency này hay không dựa trên hợp đồng đầu vào cần hỗ trợ.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm tra import và manifest theo từng package. Thêm phép thử cài tarball vào consumer nằm ngoài workspace nếu package dự kiến được phân phối.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu ở repo chạy được còn bản đóng gói lỗi, tôi sẽ resolve từ file đang import rồi kiểm manifest trong tarball. Ở đây workspace root che mất một khai báo thiếu. Tôi sẽ khai dependency tại package dùng nó và thử cài lại ở thư mục sạch.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: App chạy bản registry thay vì package local đang sửa</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">architecture</span>
+              
+              <span class="chip chip-sm">monorepo</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một workspace thử fork <code>is-number</code> dưới cùng tên. Cấu hình ghi <code>linkWorkspacePackages: false</code> và app cần chạy bản local để thử hành vi mới.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Sửa entry của fork không làm kết quả kiểm tra đổi. App vẫn in <code>registry</code> theo phép thử bên dưới.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>&quot;7.0.0&quot;</code> là spec registry thông thường trong cấu hình này. <code>linkWorkspacePackages: false</code> để các liên kết local được yêu cầu tường minh qua <code>workspace:</code>.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Dùng glob <code>apps/*</code> và <code>packages/*</code> như ví dụ 1, thêm <code>linkWorkspacePackages: false</code> vào workspace YAML. Trong <code>packages/number/package.json</code> khai <code>{&quot;name&quot;:&quot;is-number&quot;,&quot;version&quot;:&quot;7.0.0&quot;,&quot;exports&quot;:&quot;./index.mjs&quot;}</code> và trong entry viết <code>export default &quot;local&quot;;</code>. Trong <code>apps/web/check.mjs</code> viết <code>import value from &quot;is-number&quot;;</code> rồi <code>console.log(typeof value === &quot;function&quot; ? &quot;registry&quot; : value);</code>. Bản trước dùng registry có <code>is-number@7.0.0</code>. Chạy <code>pnpm install</code> rồi <code>pnpm --filter @demo/web exec node check.mjs</code>. Lặp lại sau khi sửa để thấy <code>local</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So mục <code>apps/web</code> trong lockfile trước và sau. <code>import.meta.resolve(&quot;is-number&quot;)</code> trong app cho thấy đường dẫn đổi từ virtual store sang package local.</p></div>
+<div class="case-field"><h4>Tools</h4><p>pnpm 10, Node.js 22 và diff <code>pnpm-lock.yaml</code>.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dùng <code>workspace:7.0.0</code> để buộc đúng version local. Khi app được pack, spec viết lại thành <code>7.0.0</code>.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">json</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-json">{
+  <span class="tk-prop">&quot;name&quot;</span>: <span class="tk-str">&quot;@demo/web&quot;</span>,
+  <span class="tk-prop">&quot;version&quot;</span>: <span class="tk-str">&quot;1.0.0&quot;</span>,
+  <span class="tk-prop">&quot;private&quot;</span>: <span class="tk-kw">true</span>,
+  <span class="tk-prop">&quot;dependencies&quot;</span>: { <span class="tk-prop">&quot;is-number&quot;</span>: <span class="tk-str">&quot;7.0.0&quot;</span> }
+}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">json</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-json">{
+  <span class="tk-prop">&quot;name&quot;</span>: <span class="tk-str">&quot;@demo/web&quot;</span>,
+  <span class="tk-prop">&quot;version&quot;</span>: <span class="tk-str">&quot;1.0.0&quot;</span>,
+  <span class="tk-prop">&quot;private&quot;</span>: <span class="tk-kw">true</span>,
+  <span class="tk-prop">&quot;dependencies&quot;</span>: { <span class="tk-prop">&quot;is-number&quot;</span>: <span class="tk-str">&quot;workspace:7.0.0&quot;</span> }
+}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Spec exact buộc app cập nhật manifest khi fork đổi version. Nếu đem cấu hình đi phân phối, cần bảo đảm registry của consumer chứa đúng fork dưới tên và version phù hợp, hoặc phát hành fork dưới tên riêng.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Review source resolution trong lockfile khi thêm liên kết nội bộ. Đặt namespace riêng cho package nội bộ để tránh nhầm với tên public.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu sửa source mà app không đổi, tôi sẽ xem nó đang load package ở đâu. Fixture này vẫn lấy bản registry theo spec <code>7.0.0</code>. Tôi dùng <code>workspace:7.0.0</code> để thiếu bản local thì install báo ngay.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Hai bản React đi vào cùng đường render của app</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">rendering</span>
+              
+              <span class="chip chip-sm">monorepo</span><span class="chip chip-sm">shared-layer</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một UI library phát hành JS giữ import React. App dùng React 18.3.1 và render component của library qua <code>react-dom/server</code>.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Khi chạy từ consumer, component gọi hook gây lỗi invalid hook call. Resolve React từ app và từ entry của library cho hai đường dẫn khác nhau.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Library khai React 18.2.0 là dependency riêng. Hook trong library đọc dispatcher của bản React đó, trong khi renderer đang thiết lập dispatcher của React 18.3.1.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Đặt manifest bên dưới vào thư mục gói. <code>index.mjs</code> chứa <code>import React from &quot;react&quot;;</code> và <code>export function Count() { return React.useState(0)[0]; }</code>. Chạy <code>pnpm pack</code>. Ở consumer riêng dùng pnpm isolated, cài <code>react@18.3.1</code>, <code>react-dom@18.3.1</code> và tarball bằng đường dẫn tuyệt đối. Chạy file <code>.mjs</code> chứa <code>import React from &quot;react&quot;;</code>, <code>import { renderToString } from &quot;react-dom/server&quot;;</code>, <code>import { Count } from &quot;@demo/ui&quot;;</code> và <code>console.log(renderToString(React.createElement(Count)));</code>. Sau sửa, pack và cài vào consumer sạch khác, kết quả là <code>0</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Từ file <code>.mjs</code> trong consumer, thêm <code>import { createRequire } from &quot;node:module&quot;;</code>. So <code>createRequire(import.meta.url).resolve(&quot;react&quot;)</code> với <code>createRequire(import.meta.resolve(&quot;@demo/ui&quot;)).resolve(&quot;react&quot;)</code>. Đọc vị trí lỗi hook để đối chiếu với khả năng gọi hook sai nơi.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js 22, <code>pnpm why react</code>, <code>pnpm pack</code> và một smoke test render phía server.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Chuyển React sang peer range đã kiểm thử. App cung cấp React, còn file JS của library giữ import React để consumer phân giải.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">json</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-json">{
+  <span class="tk-prop">&quot;name&quot;</span>: <span class="tk-str">&quot;@demo/ui&quot;</span>,
+  <span class="tk-prop">&quot;version&quot;</span>: <span class="tk-str">&quot;1.0.0&quot;</span>,
+  <span class="tk-prop">&quot;exports&quot;</span>: <span class="tk-str">&quot;./index.mjs&quot;</span>,
+  <span class="tk-prop">&quot;dependencies&quot;</span>: { <span class="tk-prop">&quot;react&quot;</span>: <span class="tk-str">&quot;18.2.0&quot;</span> }
+}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">json</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-json">{
+  <span class="tk-prop">&quot;name&quot;</span>: <span class="tk-str">&quot;@demo/ui&quot;</span>,
+  <span class="tk-prop">&quot;version&quot;</span>: <span class="tk-str">&quot;1.0.0&quot;</span>,
+  <span class="tk-prop">&quot;exports&quot;</span>: <span class="tk-str">&quot;./index.mjs&quot;</span>,
+  <span class="tk-prop">&quot;peerDependencies&quot;</span>: { <span class="tk-prop">&quot;react&quot;</span>: <span class="tk-str">&quot;^18.2.0&quot;</span> }
+}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>App chịu trách nhiệm chọn React nằm trong dải hỗ trợ. Nếu UI cần test trực tiếp tại repo, thêm một devDependency React phục vụ test. Với app dùng bundler, kiểm thêm cấu hình external của library và đường resolve cuối cùng.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Smoke test component có hook từ gói đã pack. Theo dõi peer range mỗi khi nâng React và kiểm các consumer được hỗ trợ. <a href="https://react.dev/warnings/invalid-hook-call-warning" target="_blank" rel="noopener noreferrer">React, Invalid Hook Call Warning</a></p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu hook hợp lệ mà vẫn lỗi, tôi sẽ so đường resolve React từ app và library. Trong case này mỗi bên đang giữ một bản khác nhau. Tôi chuyển React thành peer, để app cung cấp bản tương thích rồi thử render từ tarball.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Tarball thiếu stylesheet dù subpath đã được export</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">deployment</span>
+              
+              <span class="chip chip-sm">monorepo</span><span class="chip chip-sm">shared-layer</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: UI cho app nạp stylesheet qua <code>@demo/ui/styles.css</code>. Đường dẫn hoạt động khi app link thẳng tới workspace.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Consumer sạch báo không tìm thấy file CSS khi resolve subpath của tarball. Import JS <code>@demo/ui</code> vẫn được.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>exports</code> trỏ đúng file <code>styles.css</code> ở working tree. Field <code>files</code> chỉ cho <code>index.mjs</code> vào tarball. CSS tồn tại lúc link local nhưng vắng ở bản phân phối.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Tạo <code>index.mjs</code> chứa <code>export const ready = true;</code> và <code>styles.css</code> chứa <code>.badge { color: navy; }</code> cạnh manifest. Chạy <code>pnpm pack</code> rồi <code>tar -tf</code> với tarball vừa in. Bản lỗi vắng <code>package/styles.css</code>. Cài tarball vào consumer sạch và chạy <code>node -p &quot;require.resolve(&#39;@demo/ui/styles.css&#39;)&quot;</code>. Sau sửa, danh sách có <code>package/styles.css</code> và cùng lệnh in đường dẫn tới file. Lệnh chỉ kiểm độ phân giải, bundler của app phụ trách nạp CSS.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So entry trong <code>exports</code> với danh sách file trong tarball trước khi chỉnh cấu hình bundler.</p></div>
+<div class="case-field"><h4>Tools</h4><p><code>pnpm pack</code>, <code>tar -tf</code> và <code>require.resolve</code> trong consumer đã cài.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Thêm stylesheet vào trường <code>files</code> để đường dẫn export thực sự có đích.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">json</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-json">{
+  <span class="tk-prop">&quot;name&quot;</span>: <span class="tk-str">&quot;@demo/ui&quot;</span>,
+  <span class="tk-prop">&quot;version&quot;</span>: <span class="tk-str">&quot;1.0.0&quot;</span>,
+  <span class="tk-prop">&quot;exports&quot;</span>: { <span class="tk-prop">&quot;.&quot;</span>: <span class="tk-str">&quot;./index.mjs&quot;</span>, <span class="tk-prop">&quot;./styles.css&quot;</span>: <span class="tk-str">&quot;./styles.css&quot;</span> },
+  <span class="tk-prop">&quot;files&quot;</span>: [<span class="tk-str">&quot;index.mjs&quot;</span>]
+}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">json</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-json">{
+  <span class="tk-prop">&quot;name&quot;</span>: <span class="tk-str">&quot;@demo/ui&quot;</span>,
+  <span class="tk-prop">&quot;version&quot;</span>: <span class="tk-str">&quot;1.0.0&quot;</span>,
+  <span class="tk-prop">&quot;exports&quot;</span>: { <span class="tk-prop">&quot;.&quot;</span>: <span class="tk-str">&quot;./index.mjs&quot;</span>, <span class="tk-prop">&quot;./styles.css&quot;</span>: <span class="tk-str">&quot;./styles.css&quot;</span> },
+  <span class="tk-prop">&quot;files&quot;</span>: [<span class="tk-str">&quot;index.mjs&quot;</span>, <span class="tk-str">&quot;styles.css&quot;</span>]
+}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Allowlist file giúp gói nhỏ và dễ xem, nhưng mỗi asset mới phải được thêm cùng lúc với public entry. Nếu CSS sinh từ build, quy trình pack cần chạy sau bước tạo file.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm tra các public entry dự kiến phân phối bằng cài đặt từ tarball và kiểm build consumer đối với asset cần bundler.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ mở tarball vì link local đọc được cả working tree. Ở đây <code>exports</code> ghi đúng đường, nhưng danh sách file đem đi pack thiếu CSS. Tôi thêm file vào gói rồi thử lại từ consumer sạch.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Monorepo (pnpm workspaces)</td><td>Technical Skills + Experience</td><td>Smart Hub</td><td>Thiết lập Next.js monorepo.</td><td>Có minh chứng dự án</td><td>Kể phạm vi đã làm. Khi được hỏi catalog, peer context hoặc Nx/Turborepo, giải thích như Kiến thức bổ trợ phỏng vấn.</td></tr><tr><td>Shared components, API layer, common styles</td><td>Experience</td><td>Smart Hub</td><td>Shared components, API layer và common styles được dùng lại giữa các feature.</td><td>Có minh chứng dự án</td><td>Mô tả những phần dùng chung nếu có dữ kiện thật. Khi nêu <code>exports</code> và smoke test tarball, trình bày như phương án trong tình huống giả định.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">Why keep several packages in one repository?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao để nhiều package trong cùng một repo?</p></div><div class="en-field"><strong>Answer:</strong> <p>We can change a shared package and its apps in one pull request. Each app can still have its own build and release.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Ta có thể sửa package dùng chung và các app trong cùng một pull request. Mỗi app vẫn có thể có build và release riêng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>shared /ʃɛrd/ dùng chung, release /rɪˈlis/ bản phát hành</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Its apps</code> chỉ các app sử dụng package vừa nhắc đến.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">What does pnpm reuse across installs?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>pnpm dùng lại thứ gì giữa các lần cài?</p></div><div class="en-field"><strong>Answer:</strong> <p>pnpm saves package files in a store based on their content. Different installs can reuse those files from the store.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>pnpm lưu file package trong store theo nội dung của file. Các lần cài khác nhau có thể dùng lại file từ store.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>content /ˈkɑntɛnt/ nội dung, reuse /riˈjuz/ dùng lại</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Based on</code> chỉ tiêu chí dùng để lưu file trong câu đầu.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">What happens if a required local workspace package is missing?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Điều gì xảy ra nếu thiếu package local được yêu cầu qua <code>workspace:</code>?</p></div><div class="en-field"><strong>Answer:</strong> <p>pnpm stops the install when it cannot find a matching workspace package. I would check the package name, workspace paths, and version range.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>pnpm dừng cài nếu không tìm được workspace package phù hợp. Tôi sẽ kiểm tên package, các đường dẫn workspace và dải phiên bản.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>matching /ˈmætʃɪŋ/ phù hợp, range /reɪndʒ/ dải</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>When it cannot find</code> nêu điều kiện xảy ra lỗi.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">Why would a UI library declare React as a peer?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao UI library khai React là peer?</p></div><div class="en-field"><strong>Answer:</strong> <p>The UI library needs to use the React instance from its app. The peer range tells the app which versions the library supports.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>UI library cần dùng React instance của app. Dải peer cho app biết các phiên bản mà library hỗ trợ.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>instance /ˈɪnstəns/ thực thể, support /səˈpɔrt/ hỗ trợ</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Which versions</code> mở đầu câu hỏi gián tiếp sau <code>tells the app</code>.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">How can a catalog help with a dependency upgrade?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Catalog giúp gì khi nâng cấp một dependency?</p></div><div class="en-field"><strong>Answer:</strong> <p>I can update a version range in one place. Then I check the lockfile and test the packages that use that catalog entry.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi có thể cập nhật dải phiên bản tại một chỗ. Sau đó tôi xem lockfile và test các package dùng mục catalog đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>upgrade /ˈʌpˌɡreɪd/ lần nâng cấp, entry /ˈɛntri/ mục</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>That use that catalog entry</code> giới hạn nhóm package cần kiểm tra.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">How would you check a package before publishing it?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ kiểm package trước khi phát hành như thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would pack it and install the tarball in a clean consumer. Then I would import the public entries that the real app uses.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ pack rồi cài tarball trong một consumer sạch. Sau đó tôi thử import các entry công khai mà app thật dùng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>publish /ˈpʌblɪʃ/ phát hành, clean /klin/ sạch</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Would + động từ nguyên mẫu</code> mô tả cách xử lý trong tình huống giả định.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Monorepo là cách tổ chức source. Workspace xác định package nào cùng tham gia lần cài. Shared package có manifest, public entry và consumer cụ thể.</li><li>Catalog tập trung dải phiên bản. Lockfile giữ graph đã resolve. <code>workspace:</code> yêu cầu lấy package local và được đổi spec khi pack.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Từ manifest, pnpm resolve package và peer context, dùng lại file trong content-addressable store, rồi bố trí graph ở virtual store. Node đọc graph qua đường dẫn và <code>exports</code> khi chạy.</li><li>Khai peer cho dependency host cần chia sẻ. Dùng dependency thường khi package tự sở hữu dependency runtime. Dev dependency phục vụ các bước phát triển và kiểm thử package.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Thấy import chạy ở repo rồi kết luận manifest đầy đủ. Node có thể đang nhìn thấy <code>node_modules</code> của root.</li><li>Đổi sang <code>workspace:*</code> mà quên tarball dùng version chính xác. Thêm <code>exports</code> mà bỏ file đích khi pack.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Pin phiên bản pnpm dùng trong pipeline, cập nhật lockfile khi đổi graph và dùng frozen install để kiểm tra.</li><li>Resolve từ đúng file import, so peer context, rồi thử gói từ tarball ở ngoài workspace. Dùng filter theo dependents khi sửa hợp đồng dùng chung.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li><code>nodeLinker: isolated</code>, content-addressable store, virtual store, <code>workspace:^</code>, <code>catalog:</code>, peer context, phantom dependency, <code>exports</code>.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu hai bản package có nội dung giống hệt nhưng peer khác version, chuyện gì có thể khác giữa dung lượng lưu trữ và số instance khi chạy?</li><li>Nếu chỉ bundle của app hỏng còn consumer Node resolve được, bước nào của build hoặc phân phối cần kiểm tiếp?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 6.4:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="6.4" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 6: Architecture &amp; Design System</span>
+              <span data-part-progress-text="6">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="6" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">6.3 — Reusable Components, Composition và Separation of Concerns</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">6.5 — Design System, Design Tokens và Storybook</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

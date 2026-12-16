@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4.5 REST API và HTTP Semantics — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="4.5" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson is-current" data-lesson-link="4.5" aria-current="page"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 4: Backend Engineering</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 4.5</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 4.5</span>
+        <span class="badge badge-p0">P0</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">45 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="4.5" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>REST API và HTTP Semantics</h1>
+      <div class="lesson-summary"><p>Khi nào API nên trả 409, khi nào client phải gửi lại toàn bộ representation, và vì sao trang thứ hai có thể lặp dữ liệu? Bài này nối quyết định ở backend với cách UI xử lý lỗi, cập nhật dữ liệu và tải thêm kết quả. Phần mở rộng REST API cho approval workflow ở Attainia là điểm tựa trong CV để nói về hợp đồng API.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Chọn HTTP method theo hiệu ứng mà client yêu cầu và giải thích được safety, idempotency.</li><li>Chọn status và header cho các đường tạo, cập nhật, từ chối quyền và phát hiện xung đột.</li><li>Dự đoán được kết quả của PUT, PATCH và cập nhật có điều kiện với <code>If-Match</code>.</li><li>Tái hiện một trang bị lặp với offset và xây được cursor theo khóa sắp xếp duy nhất.</li><li>Chọn cách đưa version vào request và nêu phép kiểm giữ tương thích cho client cũ.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=rest-api" class="chip chip-link">REST APIs</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="chip chip-link">4.4 NestJS Request Lifecycle</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-resource"><td>resource</td><td>/ˈrisɔrs/</td><td>tài nguyên</td><td>Đối tượng được định danh qua URI</td></tr><tr id="term-representation"><td>representation</td><td>/ˌrɛprɪzɛnˈteɪʃən/</td><td>biểu diễn</td><td>Dữ liệu thể hiện trạng thái của tài nguyên theo một định dạng</td></tr><tr id="term-safe-method"><td>safe method</td><td>/ˈseɪf ˌmɛθəd/</td><td>phương thức an toàn</td><td>Semantics mang tính đọc theo yêu cầu của client</td></tr><tr id="term-idempotent"><td>idempotent</td><td>/ˌaɪdəmˈpoʊtənt/</td><td>lặp cùng hiệu ứng dự kiến</td><td>Gửi nhiều request giống nhau có cùng hiệu ứng dự kiến như gửi một lần</td></tr><tr id="term-media-type"><td>media type</td><td>/ˈmidiə ˌtaɪp/</td><td>kiểu nội dung</td><td>Định dạng và quy tắc diễn giải một representation</td></tr><tr id="term-precondition"><td>precondition</td><td>/ˌprikənˈdɪʃən/</td><td>điều kiện tiên quyết</td><td>Điều kiện để server thực hiện method lên trạng thái hiện tại</td></tr><tr id="term-entity-tag"><td>entity tag</td><td>/ˈɛntəti ˌtæɡ/</td><td>nhãn biểu diễn</td><td>Validator mà origin dùng để phân biệt các representation</td></tr><tr id="term-pagination"><td>pagination</td><td>/ˌpædʒəˈneɪʃən/</td><td>phân trang</td><td>Chia tập kết quả có thứ tự thành nhiều lượt lấy</td></tr><tr id="term-offset"><td>offset</td><td>/ˈɔfˌsɛt/</td><td>số dòng bỏ qua</td><td>Vị trí tương đối trong tập kết quả ở lượt query hiện tại</td></tr><tr id="term-cursor"><td>cursor</td><td>/ˈkɝsɚ/</td><td>con trỏ trang</td><td>Token chứa hoặc tham chiếu điểm tiếp tục và ngữ cảnh truy vấn</td></tr><tr id="term-versioning"><td>versioning</td><td>/ˈvɝʒənɪŋ/</td><td>quản lý phiên bản</td><td>Cho client chọn hợp đồng API cần dùng</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-tai-nguyen-representation-va-hop-dong-http">WHAT: Tài nguyên, representation và hợp đồng HTTP</h3>
+<p>REST là một kiểu kiến trúc. Các ràng buộc liên quan trực tiếp tới thiết kế API gồm uniform interface, giao tiếp stateless, cache và phân lớp. Client gửi request đủ ngữ cảnh để server xử lý. Server vẫn lưu trạng thái tài nguyên. Ví dụ <code>/requisitions/42</code> định danh một phiếu, còn JSON trả về là một representation của phiếu. Một tài nguyên có thể có nhiều representation. Với thao tác hủy cần lưu dấu vết, có thể dùng <code>POST /requisitions/42/cancellations</code> để tạo yêu cầu hủy theo hợp đồng của domain. <a href="https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm" target="_blank" rel="noopener noreferrer">Fielding, REST</a></p>
+<h3 id="why-ui-quyet-dinh-buoc-ke-tiep-tu-tin-hieu-tren-wire">WHY: UI quyết định bước kế tiếp từ tín hiệu trên wire</h3>
+<p>Với <code>201 Created</code> ở collection, <code>Location</code> cho client URI của tài nguyên chính mới tạo. <code>204 No Content</code> xác nhận thành công và kết thúc sau headers. <code>202 Accepted</code> chỉ xác nhận đã nhận để xử lý, nên nếu có job bất đồng bộ thì đưa đường dẫn theo dõi. Khi lỗi, <code>401</code> yêu cầu thông tin xác thực hợp lệ và response phải có challenge <code>WWW-Authenticate</code> phù hợp. <code>403</code> là server hiểu yêu cầu nhưng từ chối thực hiện, ví dụ người đã đăng nhập thiếu quyền. <code>404</code> cũng có thể được dùng để che sự tồn tại của tài nguyên bị cấm. Chi tiết xác thực và phân quyền xem bài 8.1 và 8.3.</p>
+<h3 id="how-chon-method-dua-tren-hieu-ung-du-kien">HOW: Chọn method dựa trên hiệu ứng dự kiến</h3>
+<ul><li><code>GET</code>, <code>HEAD</code>, <code>OPTIONS</code> và <code>TRACE</code> có semantics safe, nên cũng idempotent. Truy cập log hoặc bộ đếm kỹ thuật có thể phát sinh. Client gọi GET để đọc, nên chức năng hủy hoặc duyệt phiếu phải dùng một method thay đổi trạng thái.</li><li><code>PUT</code> yêu cầu tạo hoặc thay trạng thái của URI đích theo representation gửi lên. Server có thể quản lý riêng ID, audit và trường chỉ đọc. <code>DELETE</code> yêu cầu gỡ liên kết của URI đích với chức năng hiện tại. Cả hai idempotent theo semantics HTTP. DELETE có thể trả <code>204</code> lần đầu và <code>404</code> lần sau mà trạng thái đích vẫn vắng mặt.</li><li><code>PATCH</code> gửi chỉ dẫn sửa đổi theo media type của patch document. Server phải áp dụng cả tập thay đổi một cách nguyên tử. Method này không mặc định safe hay idempotent. Một bản sửa đặt đúng giá trị cố định có thể lặp được ở cấp ứng dụng. Bản sửa thêm phần tử vào cuối mảng có thể sinh thêm phần tử sau mỗi lần gửi.</li><li><code>POST</code> yêu cầu tài nguyên đích xử lý nội dung theo semantics riêng, ví dụ tạo phiếu trong collection. Khi muốn retry thao tác tạo an toàn cần hợp đồng riêng, xem bài 4.7. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-9" target="_blank" rel="noopener noreferrer">RFC 9110, Methods</a>, <a href="https://www.rfc-editor.org/rfc/rfc5789.html#section-2" target="_blank" rel="noopener noreferrer">RFC 5789, PATCH</a></li></ul>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng offset khi người dùng cần nhảy tới số trang và tập kết quả nhỏ hoặc thay đổi ít. Dùng keyset khi cần tải tiếp trên một thứ tự có khóa phân định duy nhất, ví dụ <code>created_at DESC, id DESC</code>.</li><li>Giữ version hiện tại cho thay đổi tương thích theo hợp đồng của client. Đổi shape, kiểu, ý nghĩa field hoặc điều kiện bắt buộc có thể làm client cũ hỏng. Đưa hợp đồng mới ra song song và đo lưu lượng còn dùng bản cũ trước ngày ngừng hỗ trợ.</li><li>Dùng <code>Content-Type</code> để mô tả body đã gửi và <code>Accept</code> để nêu loại response mong muốn. API có thể trả <code>415</code> nếu định dạng request không được hỗ trợ, hoặc <code>406</code> nếu không có representation hợp lệ theo thương lượng và server không chọn gửi fallback.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Idempotency nói về hiệu ứng dự kiến. Response, số log và thời điểm quan sát có thể khác nhau. Một GET vẫn có thể đọc ra dữ liệu mới do người dùng khác ghi.</li><li>JSON hợp lệ chưa đủ để xử lý. <code>400</code> là lỗi request theo nghĩa rộng, ví dụ JSON hỏng. <code>422 Unprocessable Content</code> phù hợp khi server hiểu loại nội dung, cú pháp hợp lệ, nhưng không thể xử lý chỉ dẫn, ví dụ ngày kết thúc trước ngày bắt đầu. <code>409 Conflict</code> biểu thị xung đột với trạng thái hiện tại, ví dụ gửi yêu cầu hủy cho phiếu đã khóa.</li><li>Cursor có thể gói cả một offset. Hiệu năng tìm theo khóa chỉ có khi query thực sự dùng mốc khóa và có execution plan phù hợp. Keyset cũng không tự tạo snapshot xuyên nhiều request. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15" target="_blank" rel="noopener noreferrer">RFC 9110, Status Codes</a>, <a href="https://www.postgresql.org/docs/current/queries-limit.html" target="_blank" rel="noopener noreferrer">PostgreSQL, LIMIT and OFFSET</a></li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Giả sử UI chỉnh một phiếu bằng JSON Patch. Hai tab đọc cùng một representation và cầm strong ETag <code>&quot;v7&quot;</code>. API nhận <code>PATCH</code> kèm <code>If-Match: &quot;v7&quot;</code>. ETag là token opaque đối với client. Server có thể lấy từ version nếu cách sinh tag bảo đảm strong validator cho đúng representation.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Cơ chế</th><th>Dấu hiệu quan sát</th></tr></thead><tbody><tr><td>1. Đọc tài nguyên</td><td>Origin trả representation hiện tại và <code>ETag: &quot;v7&quot;</code></td><td>Cả hai tab lưu chính xác giá trị header, gồm dấu nháy</td></tr><tr><td>2. Nhận bản sửa</td><td>Route chọn tài nguyên, kiểm request và quyền rồi hiểu chỉ dẫn theo <code>Content-Type</code></td><td>Patch document hợp lệ mới được xét cập nhật</td></tr><tr><td>3. Kiểm điều kiện</td><td><code>If-Match</code> so strong với tag hiện tại, hoặc <code>*</code> yêu cầu có representation hiện tại</td><td>Weak tag cùng phần nội dung vẫn không thỏa strong comparison</td></tr><tr><td>4. Áp dụng thay đổi</td><td>API kiểm điều kiện và ghi nguyên tử, ví dụ update có điều kiện theo revision hoặc dùng transaction với khóa phù hợp</td><td>Tab A đổi trạng thái từ v7 sang v8</td></tr><tr><td>5. Xử lý ghi cũ</td><td>Tab B gửi tag v7, điều kiện thất bại và server trả <code>412</code> cho lần sửa chưa được áp dụng</td><td>UI lấy lại dữ liệu và cho người dùng quyết định việc ghép thay đổi</td></tr></tbody></table></div>
+<p>Nếu chỉ đọc revision rồi update không kèm điều kiện, hai handler có thể đều đọc v7 rồi cùng ghi. Kiểm tra ở bước ghi mới ràng buộc kết quả. RFC 9110 cũng cho phép response 2xx trong trường hợp origin xác định được thay đổi yêu cầu đã thành công trước đó. Bài này dùng nhánh 412 cho hai bản sửa khác nhau. Với GET có điều kiện, <code>If-None-Match</code> dùng weak comparison. Nếu tag khớp và điều kiện đó khiến GET không chạy, response là <code>304 Not Modified</code> để dùng lại representation đã lưu. <code>Cache-Control: no-cache</code> yêu cầu cache xác thực trước khi dùng lại, còn <code>no-store</code> yêu cầu không lưu. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-13" target="_blank" rel="noopener noreferrer">RFC 9110, Conditional Requests</a>, <a href="https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2" target="_blank" rel="noopener noreferrer">RFC 9111, Cache-Control</a></p>
+<p>Với keyset giảm dần theo cặp <code>(created_at, id)</code> không null, đoạn sau cursor chọn hàng có cặp nhỏ hơn cặp cuối trang trước. Nếu cùng timestamp, ID so tiếp. API thường lấy <code>limit + 1</code> để biết có trang tiếp, trả tối đa <code>limit</code> và dùng hàng cuối <strong>đã trả</strong> làm mốc. Scope phân quyền và bộ lọc vẫn áp dụng lại ở request kế tiếp. Nếu filter, sort hoặc version đổi, API nên yêu cầu client bắt đầu trang mới. <a href="https://www.postgresql.org/docs/current/functions-comparisons.html#ROW-WISE-COMPARISON" target="_blank" rel="noopener noreferrer">PostgreSQL, Row Constructor Comparison</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Bài dùng một biến revision và một mảng để mô phỏng header và thứ tự. HTTP quy định wire semantics, còn API chọn cách lưu revision, chọn version và serialize cursor. Cơ sở dữ liệu chọn execution plan theo filter, order và index. Nếu dùng header riêng để chọn API version, response cacheable cần <code>Vary</code> theo header đó để cache biết các biến thể. URL version tách cache theo URI. NestJS có các chế độ chọn version theo URI, header, media type hoặc extractor tùy chỉnh. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-12.5.5" target="_blank" rel="noopener noreferrer">RFC 9110, Vary</a>, <a href="https://docs.nestjs.com/techniques/versioning" target="_blank" rel="noopener noreferrer">NestJS, Versioning</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-seq" data-diagram="seq"><figcaption class="diagram-title">Hai tab cùng sửa một phiếu</figcaption><div class="diagram-scroll"><svg role="img" aria-labelledby="diag-title-seq-11" viewBox="0 0 755 712" width="755" height="712" class="diagram-svg diagram-seq"><title id="diag-title-seq-11">Hai tab cùng sửa một phiếu</title><defs><marker id="seq-arrow-11" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="diag-arrowhead"/></marker></defs><line x1="82" y1="54" x2="82" y2="658" class="diag-lifeline"/><line x1="252" y1="54" x2="252" y2="658" class="diag-lifeline"/><line x1="459" y1="54" x2="459" y2="658" class="diag-lifeline"/><line x1="673" y1="54" x2="673" y2="658" class="diag-lifeline"/><g class="seq-actor"><rect x="28" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="40" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Tab A</tspan></text></g><g class="seq-actor"><rect x="198" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="252" y="40" text-anchor="middle" class="diag-node-text"><tspan x="252" dy="0">Tab B</tspan></text></g><g class="seq-actor"><rect x="405" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="459" y="40" text-anchor="middle" class="diag-node-text"><tspan x="459" dy="0">API</tspan></text></g><g class="seq-actor"><rect x="619" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="673" y="40" text-anchor="middle" class="diag-node-text"><tspan x="673" dy="0">DB</tspan></text></g><g class="seq-msg"><line x1="82" y1="102" x2="455" y2="102" class="diag-arrow" marker-end="url(#seq-arrow-11)"/><rect x="228.5" y="76" width="84" height="20" rx="4" class="diag-label-bg"/><text x="270.5" y="89" text-anchor="middle" class="diag-edge-text"><tspan x="270.5" dy="0">GET phiếu</tspan></text></g><g class="seq-msg"><line x1="459" y1="150" x2="86" y2="150" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-11)"/><rect x="207" y="124" width="127" height="20" rx="4" class="diag-label-bg"/><text x="270.5" y="137" text-anchor="middle" class="diag-edge-text"><tspan x="270.5" dy="0">200 với ETag v7</tspan></text></g><g class="seq-msg"><line x1="252" y1="198" x2="455" y2="198" class="diag-arrow" marker-end="url(#seq-arrow-11)"/><rect x="313.5" y="172" width="84" height="20" rx="4" class="diag-label-bg"/><text x="355.5" y="185" text-anchor="middle" class="diag-edge-text"><tspan x="355.5" dy="0">GET phiếu</tspan></text></g><g class="seq-msg"><line x1="459" y1="246" x2="256" y2="246" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-11)"/><rect x="292" y="220" width="127" height="20" rx="4" class="diag-label-bg"/><text x="355.5" y="233" text-anchor="middle" class="diag-edge-text"><tspan x="355.5" dy="0">200 với ETag v7</tspan></text></g><g class="seq-msg"><line x1="82" y1="294" x2="455" y2="294" class="diag-arrow" marker-end="url(#seq-arrow-11)"/><rect x="184.5" y="268" width="172" height="20" rx="4" class="diag-label-bg"/><text x="270.5" y="281" text-anchor="middle" class="diag-edge-text"><tspan x="270.5" dy="0">PATCH với If-Match v7</tspan></text></g><g class="seq-msg"><line x1="459" y1="342" x2="669" y2="342" class="diag-arrow" marker-end="url(#seq-arrow-11)"/><rect x="476" y="316" width="180" height="20" rx="4" class="diag-label-bg"/><text x="566" y="329" text-anchor="middle" class="diag-edge-text"><tspan x="566" dy="0">Ghi nếu revision bằng 7</tspan></text></g><g class="seq-msg"><line x1="673" y1="390" x2="463" y2="390" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-11)"/><rect x="498" y="364" width="136" height="20" rx="4" class="diag-label-bg"/><text x="566" y="377" text-anchor="middle" class="diag-edge-text"><tspan x="566" dy="0">Đã ghi revision 8</tspan></text></g><g class="seq-msg"><line x1="459" y1="438" x2="86" y2="438" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-11)"/><rect x="250" y="412" width="41" height="20" rx="4" class="diag-label-bg"/><text x="270.5" y="425" text-anchor="middle" class="diag-edge-text"><tspan x="270.5" dy="0">204</tspan></text></g><g class="seq-msg"><line x1="252" y1="486" x2="455" y2="486" class="diag-arrow" marker-end="url(#seq-arrow-11)"/><rect x="269.5" y="460" width="172" height="20" rx="4" class="diag-label-bg"/><text x="355.5" y="473" text-anchor="middle" class="diag-edge-text"><tspan x="355.5" dy="0">PATCH với If-Match v7</tspan></text></g><g class="seq-msg"><line x1="459" y1="534" x2="669" y2="534" class="diag-arrow" marker-end="url(#seq-arrow-11)"/><rect x="476" y="508" width="180" height="20" rx="4" class="diag-label-bg"/><text x="566" y="521" text-anchor="middle" class="diag-edge-text"><tspan x="566" dy="0">Ghi nếu revision bằng 7</tspan></text></g><g class="seq-msg"><line x1="673" y1="582" x2="463" y2="582" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-11)"/><rect x="476.5" y="556" width="179" height="20" rx="4" class="diag-label-bg"/><text x="566" y="569" text-anchor="middle" class="diag-edge-text"><tspan x="566" dy="0">Không có dòng được ghi</tspan></text></g><g class="seq-msg"><line x1="459" y1="630" x2="256" y2="630" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-11)"/><rect x="269" y="604" width="173" height="20" rx="4" class="diag-label-bg"/><text x="355.5" y="617" text-anchor="middle" class="diag-edge-text"><tspan x="355.5" dy="0">412 Precondition Failed</tspan></text></g><g class="seq-actor"><rect x="28" y="658" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="682" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Tab A</tspan></text></g><g class="seq-actor"><rect x="198" y="658" width="108" height="38" rx="8" class="diag-node-box"/><text x="252" y="682" text-anchor="middle" class="diag-node-text"><tspan x="252" dy="0">Tab B</tspan></text></g><g class="seq-actor"><rect x="405" y="658" width="108" height="38" rx="8" class="diag-node-box"/><text x="459" y="682" text-anchor="middle" class="diag-node-text"><tspan x="459" dy="0">API</tspan></text></g><g class="seq-actor"><rect x="619" y="658" width="108" height="38" rx="8" class="diag-node-box"/><text x="673" y="682" text-anchor="middle" class="diag-node-text"><tspan x="673" dy="0">DB</tspan></text></g></svg></div></figure>
+<p>Đọc từ trên xuống. Hai tab giữ cùng revision cho đến lần ghi của A. Để kiểm vị trí xảy ra xung đột, so header gửi đi của B với revision ở DB tại lúc ghi. Sơ đồ giả định tài nguyên còn tồn tại và cả hai tab đều có quyền.</p>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-hai-lan-xoa-cung-mot-uri">Ví dụ 1: Hai lần xóa cùng một URI</h3>
+<p>Mô hình dưới đây biểu diễn trạng thái có hoặc không có liên kết tới một mục.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> requisitions = <span class="tk-kw">new</span> <span class="tk-type">Set</span>([<span class="tk-str">&quot;R42&quot;</span>]);
+
+<span class="tk-kw">function</span> <span class="tk-fn">deleteRequisition</span>(id) {
+  <span class="tk-kw">return</span> requisitions.<span class="tk-kw">delete</span>(id) ? <span class="tk-num">204</span> : <span class="tk-num">404</span>;
+}
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> attempt <span class="tk-kw">of</span> [<span class="tk-num">1</span>, <span class="tk-num">2</span>]) {
+  console.<span class="tk-fn">log</span>(attempt, <span class="tk-fn">deleteRequisition</span>(<span class="tk-str">&quot;R42&quot;</span>), requisitions.<span class="tk-fn">has</span>(<span class="tk-str">&quot;R42&quot;</span>));
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">1 204 false
+2 404 false</code></pre></div>
+<p>Lần đầu <code>Set.delete</code> gỡ mục và trả <code>true</code>. Lần hai tập đã thiếu mục đó nên trả <code>false</code>. Cả hai lần đều để mục vắng mặt. Mô hình chỉ minh họa một lựa chọn status của API.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng khác biệt status làm bằng chứng DELETE mất tính idempotent.</p>
+<p><strong>Ứng dụng production</strong> Đặc tả rõ khi nào API trả <code>404</code> cho mục đã xóa và UI nào có thể coi trạng thái vắng mặt là đã đạt mục tiêu.</p>
+<h3 id="vi-du-2-phan-biet-kieu-noi-dung-gui-len-va-kieu-muon-nhan">Ví dụ 2: Phân biệt kiểu nội dung gửi lên và kiểu muốn nhận</h3>
+<p>Gửi một chỉ dẫn thay trường <code>title</code> đã tồn tại trên phiếu. Giả sử token fixture còn hợp lệ, revision hiện tại là v7 và API hỗ trợ JSON Patch.</p>
+<div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">PATCH</span> /v1/requisitions/42 <span class="tk-kw">HTTP/1.1</span>
+<span class="tk-prop">Host</span>: api.example.test
+<span class="tk-prop">Authorization</span>: Bearer fixture-token
+<span class="tk-prop">Content-Type</span>: application/json-patch+json
+<span class="tk-prop">Accept</span>: application/json
+<span class="tk-prop">If-Match</span>: &quot;v7&quot;
+<span class="tk-prop">Content-Length</span>: 51
+
+[{&quot;op&quot;:&quot;replace&quot;,&quot;path&quot;:&quot;/title&quot;,&quot;value&quot;:&quot;Revised&quot;}]</code></pre></div>
+<div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">HTTP/1.1</span> <span class="tk-num">204</span> No Content</code></pre></div>
+<p>Body là 51 byte ASCII khi không tính dấu xuống dòng sau JSON. <code>Content-Type</code> hướng server tới bộ diễn giải JSON Patch và <code>Accept</code> nêu loại representation mà client muốn nếu response có body. Khi revision còn khớp và patch thành công, ví dụ này chọn <code>204</code>. Nếu gửi lại sau lần ghi với tag đã cũ, API có thể trả <code>412</code> theo chính sách ở phần internals.</p>
+<p><strong>Lỗi thường gặp</strong> Gửi object <code>{&quot;title&quot;:&quot;Revised&quot;}</code> trong khi khai báo JSON Patch. Dạng document của JSON Patch là một mảng operation. <a href="https://www.rfc-editor.org/rfc/rfc6902.html#section-3" target="_blank" rel="noopener noreferrer">RFC 6902, JSON Patch</a></p>
+<p><strong>Ứng dụng production</strong> Khai báo media type patch được hỗ trợ trong hợp đồng và có thể quảng bá qua <code>Accept-Patch</code>. Client có thể GET lại để lấy tag mới sau response <code>204</code> không chứa ETag.</p>
+<h3 id="vi-du-3-tiep-tuc-sau-hang-cuoi-khi-hai-hang-co-cung-timestamp">Ví dụ 3: Tiếp tục sau hàng cuối khi hai hàng có cùng timestamp</h3>
+<p>Timestamp trong fixture là số nguyên biểu diễn thứ tự thời gian. Dữ liệu đầu vào đã được sắp giảm dần theo <code>(time, id)</code>.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> rows = [{ time: <span class="tk-num">90</span>, id: <span class="tk-num">5</span> }, { time: <span class="tk-num">90</span>, id: <span class="tk-num">4</span> }, { time: <span class="tk-num">80</span>, id: <span class="tk-num">3</span> }];
+<span class="tk-kw">const</span> first = rows.<span class="tk-fn">slice</span>(<span class="tk-num">0</span>, <span class="tk-num">1</span>);
+<span class="tk-kw">const</span> cursor = first.<span class="tk-fn">at</span>(-<span class="tk-num">1</span>);
+<span class="tk-kw">const</span> next = rows.<span class="tk-fn">filter</span>(row =&gt;
+  row.time &lt; cursor.time ||
+  (row.time === cursor.time &amp;&amp; row.id &lt; cursor.id)
+).<span class="tk-fn">slice</span>(<span class="tk-num">0</span>, <span class="tk-num">1</span>);
+
+console.<span class="tk-fn">log</span>(first[<span class="tk-num">0</span>].id, next[<span class="tk-num">0</span>].id);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">5 4</code></pre></div>
+<p>Bước đầu giữ cặp <code>(90, 5)</code>. Ở bước tiếp, hàng 4 qua điều kiện thứ hai vì trùng timestamp và có ID nhỏ hơn. Hàng 3 qua điều kiện thứ nhất, được giữ cho trang kế tiếp. Với SQL, điều kiện tương ứng là <code>(created_at, id) &lt; ($1, $2)</code> cùng thứ tự giảm dần đã công bố.</p>
+<p><strong>Lỗi thường gặp</strong> Gói mỗi timestamp hoặc giảm độ chính xác timestamp khi serialize cursor. Cả hai đều có thể làm mốc lệch khỏi hàng đã trả.</p>
+<p><strong>Ứng dụng production</strong> Giữ nguyên độ chính xác từ DB, kiểm dữ liệu cursor lúc giải mã và xem bài 5.2 để chọn index cùng thứ tự khóa và filter.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cách phân trang</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Offset và limit</td><td>Dễ biểu diễn số trang, dễ nhảy trang</td><td>Offset sâu vẫn phải bỏ qua các hàng trước. Chèn hoặc xóa trước mốc làm dịch vị trí</td><td>Danh sách quản trị nhỏ cần truy cập theo số trang</td></tr><tr><td>Keyset với cursor</td><td>Đi tiếp từ một mốc giá trị, có thể seek với index phù hợp</td><td>Khó nhảy ngẫu nhiên. Cần sort duy nhất và chính sách khi sort key đổi</td><td>Cuộn liên tục hoặc lấy lần lượt qua danh sách lớn</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Cách chọn version</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>URI như <code>/v1/requisitions</code></td><td>Dễ thấy trong log, route và cache key</td><td>Đường dẫn đổi khi client nâng version</td><td>API với client cần nâng cấp theo lịch riêng</td></tr><tr><td>Header riêng như <code>X-API-Version</code></td><td>Giữ URI ổn định</td><td>Gateway phải chuyển header, cache phải phân biệt biến thể</td><td>Hệ thống đã có client SDK hoặc gateway thống nhất</td></tr><tr><td>Media type trong <code>Accept</code></td><td>Gắn lựa chọn với representation</td><td>Cần thương lượng, xử lý fallback và <code>Vary: Accept</code> rõ ràng</td><td>Nhiều representation thực sự cùng tồn tại cho một tài nguyên</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">REST API là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi thiết kế quanh tài nguyên có URI, cho client đọc hoặc yêu cầu thay đổi qua giao diện thống nhất. Mỗi request gửi đủ ngữ cảnh để xử lý. Ví dụ URI chỉ tới một phiếu và response JSON cho biết trạng thái phiếu đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Stateless là ràng buộc của tương tác, còn server vẫn có thể lưu trạng thái tài nguyên. Uniform interface của REST còn gồm message tự mô tả và hypermedia dẫn dắt trạng thái ứng dụng. <strong>Bẫy follow-up.</strong> API trao JSON qua HTTP có thể dùng nhiều nguyên tắc REST mà chưa đáp ứng mọi ràng buộc của kiểu kiến trúc đó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Safe và idempotent khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Safe nói client chỉ yêu cầu đọc. Idempotent nói lặp cùng request có hiệu ứng dự kiến như gửi một lần. GET thuộc cả hai. DELETE có thể thay đổi trạng thái, nhưng gỡ cùng một URI thêm lần nữa vẫn để URI đó vắng mặt.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Semantics cho phép side effect phụ như log từng request. Nếu dùng GET để duyệt phiếu, crawler hoặc prefetch có thể kích hoạt việc duyệt. <strong>Bẫy follow-up.</strong> GET đọc hai giá trị khác nhau sau khi có cập nhật từ nơi khác vẫn có thể là safe và idempotent.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">PUT và PATCH khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Với PUT tôi gửi trạng thái muốn đặt tại URI đã biết. Với PATCH tôi gửi chỉ dẫn để sửa trạng thái hiện tại, theo định dạng API hỗ trợ. Tôi chọn PATCH nếu form chỉ gửi những thay đổi đã thực hiện.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>PUT có thể trả 201 khi tạo thành công ở URI chưa tồn tại, hoặc 200 hay 204 khi sửa URI đã có. PATCH có thể idempotent tùy operation. <strong>Bẫy follow-up.</strong> JSON Patch thêm vào <code>/-</code> nối cuối mảng ở mỗi lần gửi. Việc dùng cùng payload chưa đủ để lặp an toàn.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">401 và 403 khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu request thiếu thông tin xác thực hợp lệ, tôi trả 401 với challenge theo cơ chế xác thực. Nếu server hiểu yêu cầu nhưng từ chối, ví dụ tài khoản hợp lệ thiếu quyền duyệt, tôi trả 403.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>WWW-Authenticate</code> chỉ cách xác thực cho 401. UI có thể đi vào luồng xác thực theo hợp đồng cụ thể. Với 403 do thiếu quyền, gửi lại cùng thông tin xác thực thường không giúp. <strong>Bẫy follow-up.</strong> Server có thể chọn 404 khi không muốn xác nhận rằng tài nguyên tồn tại.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Khi nào trả 409, khi nào trả 422?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi dùng 409 khi request đụng trạng thái hiện tại, ví dụ phiếu đã khóa. Tôi dùng 422 khi API hiểu body và cú pháp hợp lệ nhưng chỉ dẫn sai nghiệp vụ, ví dụ khoảng ngày bị đảo đầu cuối.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Trả mã lỗi nghiệp vụ ổn định giúp UI biết phải tải lại phiếu hay sửa field. JSON sai cú pháp có thể trả 400 trước khi tới service. <strong>Bẫy follow-up.</strong> Nếu client gửi <code>If-Match</code> và điều kiện đó thất bại, dùng <code>412</code> cho trường hợp cập nhật chưa được áp dụng thay vì gộp vào 409.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Khi nào dùng offset, khi nào dùng cursor?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi dùng offset nếu phải nhảy trang và dữ liệu đủ nhỏ. Nếu UI tải thêm theo thứ tự, tôi ưu tiên cursor dạng keyset. Mốc cần chứa cả khóa sort lẫn trường phân định để không mất các dòng trùng giá trị sort.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Cursor đại diện cho một điểm trong thứ tự. Hai query phải dùng cùng chiều sort và bộ lọc tương ứng. <strong>Bẫy follow-up.</strong> Với khóa sort có thể đổi giữa hai lượt, hàng đã xem có thể dịch xuống sau mốc và xuất hiện lại. Snapshot nhất quán là yêu cầu bổ sung.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Content-Type và Accept khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Content-Type mô tả body đang gửi. Accept mô tả định dạng response mà client có thể nhận. Với PATCH tôi có thể gửi JSON Patch và yêu cầu server trả JSON thông thường nếu có response body.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Hai header thuộc hai hướng quyết định khác nhau. API có thể từ chối body lạ với <code>415</code>, còn thương lượng response không thành có thể dẫn tới <code>406</code>. <strong>Bẫy follow-up.</strong> Accept không chuyển một object JSON thành patch document. Server vẫn đọc input theo Content-Type của request.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Làm sao tránh tab lưu muộn ghi đè dữ liệu mới?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi trả ETag khi đọc và yêu cầu UI gửi lại bằng If-Match khi lưu. Backend ràng buộc revision ngay lúc ghi. Nếu revision không còn khớp thì trả 412 để UI tải lại và cho người dùng xem thay đổi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Dùng strong validator cho representation đang sửa và gắn kiểm tra với update. Nếu hai bước tách riêng ra, một request có thể chen giữa chúng. <strong>Bẫy follow-up.</strong> <code>If-Match: *</code> chỉ kiểm tra sự tồn tại của representation nên nó không bảo vệ một revision cụ thể.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Đổi amount từ number sang string có cần version mới không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu number là kiểu đã công bố, tôi xem đây là thay đổi phá tương thích. Tôi sẽ giữ payload cũ cho client cũ, rồi công bố payload mới qua version hoặc field mới tùy lộ trình nâng cấp.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Contract test cần kiểm cả kiểu, ý nghĩa dữ liệu và mã lỗi. Thêm field thường tương thích với client dung nạp field lạ, nhưng strict decoder có thể từ chối. <strong>Bẫy follow-up.</strong> Có version trên URL vẫn chưa bảo vệ client nếu server đổi shape ngay trên URL cũ.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Tại sao CDN có thể trả nhầm payload v2 cho request v1?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ so URI, header chọn version và cache key của hai request. Nếu API chọn version bằng header mà cache chỉ dùng URI, một variant có thể bị dùng chung. Tôi sẽ cấu hình cache tách theo header đó và kiểm tra Vary.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Tái hiện bằng cách prime cache với v2 rồi gọi v1 ở cùng URI với header khác. Kiểm cả khả năng gateway chuyển header và cache thực thi chính sách. <strong>Bẫy follow-up.</strong> Tách version vẫn chưa đủ để cache nội dung riêng tư theo đúng giới hạn người dùng.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Client gửi bản ghi thiếu trường qua PUT rồi mất giá trị mặc định</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">rest-api</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Endpoint nhận cả PUT và PATCH cho cấu hình một danh mục. PUT thay toàn bộ phần client quản lý, còn merge patch chỉ gửi các trường cần sửa. Giá trị mặc định của tiền tệ khi trường vắng trong PUT là USD.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>UI đổi mỗi tên danh mục nhưng tiền tệ từ JPY thành USD.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Client dùng PUT với payload của form sửa một trường. Server hiểu payload theo hợp đồng thay toàn bộ và dùng mặc định cho trường bị bỏ.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai block độc lập. Mỗi block bắt đầu bằng JPY và gửi cùng nội dung đổi tên. Trong fixture, nhánh PATCH mô hình hóa merge patch với các field chuỗi không null.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So Network method, Content-Type và các field đã gửi với hợp đồng endpoint. Kiểm tra trạng thái server trước và sau request để loại trừ lỗi chỉ hiển thị ở UI.</p></div>
+<div class="case-field"><h4>Tools</h4><p>DevTools Network, truy vết request theo ID và contract test cho hai method.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Gửi PATCH theo media type merge patch vì form chỉ sở hữu trường <code>name</code>. Fixture chọn nhánh theo method và lược bỏ lớp HTTP.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> current = { name: <span class="tk-str">&quot;Catalog&quot;</span>, currency: <span class="tk-str">&quot;JPY&quot;</span> };
+<span class="tk-kw">function</span> <span class="tk-fn">update</span>(method, input) {
+  <span class="tk-kw">return</span> method === <span class="tk-str">&quot;PUT&quot;</span>
+    ? { currency: <span class="tk-str">&quot;USD&quot;</span>, ...input }
+    : { ...current, ...input };
+}
+<span class="tk-kw">const</span> saved = <span class="tk-fn">update</span>(<span class="tk-str">&quot;PUT&quot;</span>, { name: <span class="tk-str">&quot;Supplies&quot;</span> });
+console.<span class="tk-fn">log</span>(saved.name, saved.currency);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">Supplies USD</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> current = { name: <span class="tk-str">&quot;Catalog&quot;</span>, currency: <span class="tk-str">&quot;JPY&quot;</span> };
+<span class="tk-kw">function</span> <span class="tk-fn">update</span>(method, input) {
+  <span class="tk-kw">return</span> method === <span class="tk-str">&quot;PUT&quot;</span>
+    ? { currency: <span class="tk-str">&quot;USD&quot;</span>, ...input }
+    : { ...current, ...input };
+}
+<span class="tk-kw">const</span> saved = <span class="tk-fn">update</span>(<span class="tk-str">&quot;PATCH&quot;</span>, { name: <span class="tk-str">&quot;Supplies&quot;</span> });
+console.<span class="tk-fn">log</span>(saved.name, saved.currency);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">Supplies JPY</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>PATCH cho phép UI gửi payload nhỏ nhưng cần thống nhất nghĩa của field vắng và <code>null</code>. Với JSON Merge Patch, <code>null</code> trong object patch yêu cầu xóa member. <a href="https://www.rfc-editor.org/rfc/rfc7396.html#section-2" target="_blank" rel="noopener noreferrer">RFC 7396, JSON Merge Patch</a></p></div>
+<div class="case-field"><h4>Prevention</h4><p>Thêm contract test gửi payload chỉ có <code>name</code> rồi đọc lại <code>currency</code>. Giữ test riêng cho biểu diễn toàn bộ của PUT.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu đổi tên mà tiền tệ cũng đổi, tôi sẽ xem UI có gửi PUT với body chỉ chứa tên không. Với hợp đồng này, server đã thay bản cấu hình và áp mặc định. Tôi đổi form sang gửi merge patch rồi kiểm rằng tiền tệ cũ vẫn giữ nguyên.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Mục cuối trang đầu lặp lại khi danh sách có bản ghi mới</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">rest-api</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một danh sách cuộn dần theo ID giảm dần. Có thêm một mục mới sau khi UI lấy trang đầu.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Trang đầu có ID 5 và 4. Trang tiếp lại bắt đầu bằng ID 4.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Offset 2 tính trên danh sách mới. Mục 6 đã chiếm một vị trí trước hai hàng đã đọc nên vị trí cũ của ID 4 bị dịch.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy mỗi block độc lập. In trang đầu, chèn ID 6, sau đó lấy hai mục kế tiếp.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Lưu hai request và chụp thứ tự hàng tại mỗi lượt đọc. Đối chiếu vị trí của ID 4 trước và sau khi chèn.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Fixture có thứ tự cố định, DevTools Network và log tham số truy vấn trang.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dùng ID cuối trang trước làm mốc loại trừ. Với thứ tự giảm dần, trang sau chọn ID nhỏ hơn mốc.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> ids = [<span class="tk-num">5</span>, <span class="tk-num">4</span>, <span class="tk-num">3</span>, <span class="tk-num">2</span>];
+<span class="tk-kw">const</span> first = ids.<span class="tk-fn">slice</span>(<span class="tk-num">0</span>, <span class="tk-num">2</span>);
+ids.<span class="tk-fn">unshift</span>(<span class="tk-num">6</span>);
+<span class="tk-kw">const</span> next = ids.<span class="tk-fn">slice</span>(first.length, first.length + <span class="tk-num">2</span>);
+console.<span class="tk-fn">log</span>(first.<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>), next.<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">5,4 4,3</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> ids = [<span class="tk-num">5</span>, <span class="tk-num">4</span>, <span class="tk-num">3</span>, <span class="tk-num">2</span>];
+<span class="tk-kw">const</span> first = ids.<span class="tk-fn">slice</span>(<span class="tk-num">0</span>, <span class="tk-num">2</span>);
+ids.<span class="tk-fn">unshift</span>(<span class="tk-num">6</span>);
+<span class="tk-kw">const</span> next = ids.<span class="tk-fn">filter</span>(id =&gt; id &lt; first.<span class="tk-fn">at</span>(-<span class="tk-num">1</span>)).<span class="tk-fn">slice</span>(<span class="tk-num">0</span>, <span class="tk-num">2</span>);
+console.<span class="tk-fn">log</span>(first.<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>), next.<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">5,4 3,2</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Mục 6 ở phía trước cursor, nên người dùng cần tải lại từ đầu để thấy nó. Keyset phù hợp khi thao tác hiện tại là tải tiếp danh sách.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Viết test chèn giữa hai lượt lấy trang. Với nhiều khóa sort, thêm test có giá trị khóa chính của sort trùng nhau.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem hàng mới vào trước hay sau vị trí đã đọc. Ở đây offset đếm lại trên danh sách đổi vị trí. Vì UI cần tải tiếp, tôi dùng ID cuối làm điểm tiếp tục, rồi cho lần làm mới danh sách lấy các mục mới ở trên.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Form duyệt hiện lại hộp đăng nhập cho người đã xác thực</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">auth</span>
+              
+              <span class="chip chip-sm">rest-api</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Frontend mở luồng đăng nhập lại trên 401. Một endpoint duyệt phiếu dùng 401 cho cả thiếu quyền.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Người dùng đăng nhập lại nhưng vẫn bị trả về hộp đăng nhập khi bấm duyệt.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Backend dùng cùng status cho credential vắng và quyền vắng. UI vì thế xử lý từ chối quyền như thất bại xác thực.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai block với request vắng principal và request có principal chỉ được đọc. Fixture mô phỏng quyết định status của guard và nhánh UI.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So kết quả kiểm credential với quyết định policy trước khi map sang HTTP. Đối chiếu status đó với nhánh xử lý ở interceptor phía client.</p></div>
+<div class="case-field"><h4>Tools</h4><p>DevTools Network và log quyết định quyền chỉ chứa mã lý do cùng request ID.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Giữ 401 cho thiếu xác thực. Trả 403 khi principal hợp lệ thiếu quyền. Adapter thật gửi thêm challenge cho nhánh 401.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">status</span>(principal) {
+  <span class="tk-kw">if</span> (!principal) <span class="tk-kw">return</span> <span class="tk-num">401</span>;
+  <span class="tk-kw">if</span> (!principal.canApprove) <span class="tk-kw">return</span> <span class="tk-num">401</span>;
+  <span class="tk-kw">return</span> <span class="tk-num">204</span>;
+}
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> principal <span class="tk-kw">of</span> [<span class="tk-kw">null</span>, { canApprove: <span class="tk-kw">false</span> }]) {
+  <span class="tk-kw">const</span> code = <span class="tk-fn">status</span>(principal);
+  console.<span class="tk-fn">log</span>(code, code === <span class="tk-num">401</span> ? <span class="tk-str">&quot;sign-in&quot;</span> : <span class="tk-str">&quot;denied&quot;</span>);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">401 sign-in
+401 sign-in</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">status</span>(principal) {
+  <span class="tk-kw">if</span> (!principal) <span class="tk-kw">return</span> <span class="tk-num">401</span>;
+  <span class="tk-kw">if</span> (!principal.canApprove) <span class="tk-kw">return</span> <span class="tk-num">403</span>;
+  <span class="tk-kw">return</span> <span class="tk-num">204</span>;
+}
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> principal <span class="tk-kw">of</span> [<span class="tk-kw">null</span>, { canApprove: <span class="tk-kw">false</span> }]) {
+  <span class="tk-kw">const</span> code = <span class="tk-fn">status</span>(principal);
+  console.<span class="tk-fn">log</span>(code, code === <span class="tk-num">401</span> ? <span class="tk-str">&quot;sign-in&quot;</span> : <span class="tk-str">&quot;denied&quot;</span>);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">401 sign-in
+403 denied</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>403 giúp UI giải thích người dùng thiếu quyền. Nếu endpoint cần che sự tồn tại của một tài nguyên, thiết kế trả 404 nhất quán cho người không được biết về tài nguyên đó.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Đặt hai test auth riêng với credential thiếu và với credential hợp lệ nhưng thiếu quyền. Kiểm cả challenge ở nhánh 401.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu đăng nhập lại vẫn quay về hộp đăng nhập, tôi sẽ tách kết quả xác thực và kết quả phân quyền trên cùng request. Người dùng ở đây đã xác thực được. Trả 403 cho nhánh thiếu quyền giúp UI hiển thị lý do đúng và giữ 401 cho nhánh cần đăng nhập.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Bản sửa cũ ghi đè tên do endpoint bỏ qua If-Match</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">rest-api</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Hai tab mở cùng bản ghi ở revision 1, rồi mỗi tab thay tên theo ý khác nhau. Cả hai client gửi tag đọc được lúc mở form.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Tab A báo đã lưu. Ngay sau đó tên A bị ghi đè bởi tab B dù B gửi tag cũ.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Handler nhận <code>If-Match</code> nhưng không dùng nó để ràng buộc thao tác ghi.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block với cùng giá trị tag <code>&quot;v1&quot;</code> cho hai lần ghi. Quan sát status lần hai và tên cuối.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Kiểm header ở gateway và handler. So revision của DB sau lần A với điều kiện thực sự trong câu lệnh ghi từ B.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Hai request HTTP tuần tự, log revision và test update có điều kiện.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Kiểm tra tag cùng thao tác ghi. Fixture đồng bộ dùng đúng một tag cụ thể với bản ghi luôn tồn tại. Ứng dụng thật cần parse cú pháp header và ghi có điều kiện nguyên tử.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> row = { revision: <span class="tk-num">1</span>, name: <span class="tk-str">&quot;Initial&quot;</span> };
+<span class="tk-kw">function</span> <span class="tk-fn">save</span>(ifMatch, name) {
+  row.name = name;
+  row.revision++;
+  <span class="tk-kw">return</span> <span class="tk-num">204</span>;
+}
+console.<span class="tk-fn">log</span>(<span class="tk-fn">save</span>(<span class="tk-str">&#39;&quot;v1&quot;&#39;</span>, <span class="tk-str">&quot;A&quot;</span>), <span class="tk-fn">save</span>(<span class="tk-str">&#39;&quot;v1&quot;&#39;</span>, <span class="tk-str">&quot;B&quot;</span>), row.name);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">204 204 B</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> row = { revision: <span class="tk-num">1</span>, name: <span class="tk-str">&quot;Initial&quot;</span> };
+<span class="tk-kw">function</span> <span class="tk-fn">save</span>(ifMatch, name) {
+  <span class="tk-kw">if</span> (ifMatch !== <span class="tk-str">&#39;&quot;v&#39;</span> + row.revision + <span class="tk-str">&#39;&quot;&#39;</span>) <span class="tk-kw">return</span> <span class="tk-num">412</span>;
+  row.name = name;
+  row.revision++;
+  <span class="tk-kw">return</span> <span class="tk-num">204</span>;
+}
+console.<span class="tk-fn">log</span>(<span class="tk-fn">save</span>(<span class="tk-str">&#39;&quot;v1&quot;&#39;</span>, <span class="tk-str">&quot;A&quot;</span>), <span class="tk-fn">save</span>(<span class="tk-str">&#39;&quot;v1&quot;&#39;</span>, <span class="tk-str">&quot;B&quot;</span>), row.name);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">204 412 A</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Client phải giữ validator và có luồng xử lý xung đột. Hai sửa đổi ở hai field khác nhau vẫn có thể xung đột nếu validator bao phủ toàn representation.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Chạy test hai cập nhật cùng revision và kiểm đúng một lần ghi thành công. Kiểm cả dữ liệu cuối cùng trong nguồn lưu.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ lấy ETag của cùng một lần đọc rồi gửi hai bản sửa. Nếu cả hai đều ghi được, tôi sẽ đưa revision vào điều kiện ghi. Khi update thứ hai không khớp nữa, API trả 412 để người dùng thấy bản mới trước khi sửa tiếp.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>REST APIs</td><td>Technical Skills + Experience</td><td>Attainia</td><td>Mở rộng REST API cho approval workflow, gồm kiểm tra sửa và xóa, thay workflow, hủy hoặc lưu trữ requisition.</td><td>Có minh chứng dự án</td><td>Kể phần API đã làm theo CV. Kiến thức bổ trợ phỏng vấn gồm conditional request, keyset pagination và versioning.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">What makes a GET request safe?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Điều gì làm cho GET là một request safe?</p></div><div class="en-field"><strong>Answer:</strong> <p>The client asks to read a resource. The server may still write an access log.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Client yêu cầu đọc tài nguyên. Server vẫn có thể ghi access log.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>resource /ˈrisɔrs/ tài nguyên, access /ˈæksɛs/ truy cập</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>May + động từ nguyên mẫu</code> diễn tả khả năng được phép xảy ra.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">Can two DELETE requests return different status codes?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Hai request DELETE giống nhau có thể trả status khác nhau không?</p></div><div class="en-field"><strong>Answer:</strong> <p>Yes. The first call can remove the item. The second call can return 404 because the item is already gone.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Có. Lần gọi đầu có thể xóa mục. Lần gọi sau có thể trả 404 vì mục đã vắng mặt.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>remove /rɪˈmuv/ gỡ bỏ, gone /ɡɔn/ đã vắng mặt</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Because + mệnh đề</code> nêu nguyên nhân trả 404.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">When would you choose PATCH for an edit form?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào bạn chọn PATCH cho form chỉnh sửa?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would use PATCH when the form sends only the intended changes. The API must document the patch format it accepts.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ dùng PATCH khi form chỉ gửi những thay đổi muốn thực hiện. API phải tài liệu hóa định dạng patch mà nó nhận.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>edit /ˈɛdɪt/ chỉnh sửa, format /ˈfɔrˌmæt/ định dạng</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Would use</code> diễn đạt lựa chọn trong tình huống được hỏi.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">What should the UI do after a stale edit gets a 412?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>UI nên làm gì khi bản sửa từ dữ liệu cũ nhận 412?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would load the latest version. Then I would show the differences before the user submits another edit.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ tải phiên bản mới nhất. Sau đó tôi sẽ hiển thị khác biệt trước khi người dùng gửi bản sửa khác.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>stale /steɪl/ đã cũ, submit /səbˈmɪt/ gửi</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Before + chủ ngữ + hiện tại đơn</code> mô tả thứ tự giữa hai hành động.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">Why does a keyset cursor need a tie-breaker?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao cursor của keyset cần trường phân định khi trùng khóa sort?</p></div><div class="en-field"><strong>Answer:</strong> <p>Two rows can share the same timestamp. A unique ID tells the server which row came last on the previous page.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Hai hàng có thể trùng timestamp. ID duy nhất giúp server biết hàng nào đứng cuối trang trước.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>timestamp /ˈtaɪmˌstæmp/ dấu thời gian, previous /ˈpriviəs/ trước đó</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Which row came last</code> là câu hỏi gián tiếp, dùng trật tự chủ ngữ rồi động từ.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">What would you test when releasing a new API version?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn kiểm thử gì khi phát hành version API mới?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would test both versions with real client payloads. I would check caching too if a header selects the version.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ kiểm cả hai version bằng payload từ client thực tế. Tôi cũng sẽ kiểm cơ chế cache nếu header quyết định version.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>release /rɪˈlis/ phát hành, cache /kæʃ/ bộ nhớ đệm</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>If + hiện tại đơn</code> nêu điều kiện để thực hiện phép kiểm.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Resource có URI, representation có media type. Mỗi request đến API stateless mang đủ ngữ cảnh để xử lý.</li><li>Safe mô tả tính chất đọc của yêu cầu. Idempotent mô tả hiệu ứng dự kiến khi gửi request giống nhau nhiều lần.</li><li>PUT đặt trạng thái tại URI đích. PATCH áp dụng chỉ dẫn theo định dạng được công bố. POST xử lý body theo hợp đồng tài nguyên.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li><code>Content-Type</code> chọn cách xử lý body. <code>Accept</code> thương lượng định dạng trả về. <code>Vary</code> cho cache biết header nào được dùng để chọn biến thể.</li><li><code>If-Match</code> dùng strong comparison và cần được ràng buộc với lần ghi thật. <code>If-None-Match</code> trên GET có thể dẫn đến 304 khi tag khớp.</li><li>Offset bỏ qua số dòng cố định. Keyset tìm tiếp sau cặp giá trị ở hàng cuối đã trả, theo cùng bộ lọc và thứ tự.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Dùng GET cho thao tác duyệt, hoặc đòi mọi lần DELETE phải có cùng status để được gọi là idempotent.</li><li>Trả 401 cho mọi lỗi quyền và làm UI đăng nhập lặp. Trả 409 cho điều kiện <code>If-Match</code> thất bại trong đường cập nhật.</li><li>Gửi body của form sửa một field qua PUT khi hợp đồng coi field vắng là mặc định.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Kiểm request và response qua Network, gồm cả method, status, header và representation.</li><li>Đặt test hai lần ghi với cùng revision. Kiểm insert giữa hai lượt lấy trang và giá trị trùng sort key.</li><li>Mở version mới song song khi hợp đồng đổi. Kiểm client cũ đi qua cùng proxy và cache như lúc phát hành thật.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Uniform interface, safe method, idempotency, strong ETag, precondition, content negotiation, stable sort, keyset, <code>Vary</code>.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu API đổi sort từ thời điểm tạo sang thời điểm sửa, cursor cũ cần được xử lý ra sao?</li><li>Nếu GET lấy tài nguyên với <code>If-None-Match</code> nhận 304, client lấy body ở đâu và còn cần kiểm header cache nào?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 4.5:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="4.5" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 4: Backend Engineering</span>
+              <span data-part-progress-text="4">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="4" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">4.4 — NestJS Request Lifecycle</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/04-backend/06-dto-validation-logging.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">4.6 — DTO, Validation, Error Handling và Logging</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

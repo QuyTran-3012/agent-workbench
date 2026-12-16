@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2.3 Component Design, Communication và Custom Hooks — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="2.3" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson is-current" data-lesson-link="2.3" aria-current="page"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 2: React &amp; Next.js</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 2.3</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 2.3</span>
+        <span class="badge badge-p1">P1</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">40 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="2.3" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Component Design, Communication và Custom Hooks</h1>
+      <div class="lesson-summary"><p>Một ô chọn dòng, thanh công cụ và khung xem trước đều cần biết dòng nào đang được chọn. Ai giữ giá trị đó, component con báo thay đổi thế nào, và khi nào nên trích logic thành custom Hook? Bài này giúp bạn trả lời từ hợp đồng giữa các component, rồi liên hệ với kinh nghiệm làm màn hình React ở PIM và thiết lập shared components ở Smart Hub.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Chỉ ra owner của từng state trong một màn hình có nhiều component cùng đọc hoặc sửa dữ liệu.</li><li>Thiết kế được một cặp prop và callback diễn tả giá trị hiện tại và thay đổi do người dùng đề nghị.</li><li>Phân biệt được state cục bộ, state do cha kiểm soát và giá trị dẫn xuất từ props.</li><li>Trích được logic có state thành custom Hook và dự đoán kết quả khi hai component cùng gọi Hook đó.</li><li>Dùng vị trí, type và key để giải thích vì sao một component giữ hoặc mất state khi đổi dữ liệu.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=react" class="chip chip-link">React</a><a href="../../cv-skill-mapping.html?skill=component-design" class="chip chip-link">Component-based Design</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="chip chip-link">2.2 React Hooks, Lifecycle và Stale Closure</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-component"><td>component</td><td>/kəmˈpoʊnənt/</td><td>thành phần giao diện</td><td>Đơn vị React kết hợp giao diện với hợp đồng đầu vào</td></tr><tr id="term-prop"><td>prop</td><td>/prɑp/</td><td>đầu vào của component</td><td>Giá trị cha cung cấp cho một lần render của con</td></tr><tr id="term-callback"><td>callback</td><td>/ˈkɔlˌbæk/</td><td>hàm gọi lại</td><td>Hàm cha truyền để con báo một tương tác hoặc đề nghị thay đổi</td></tr><tr id="term-state-ownership"><td>state ownership</td><td>/ˈsteɪt ˈoʊnɚˌʃɪp/</td><td>quyền sở hữu state</td><td>Nơi quyết định giá trị hiện tại và thực hiện cập nhật</td></tr><tr id="term-controlled"><td>controlled</td><td>/kənˈtroʊld/</td><td>do bên gọi điều khiển</td><td>Giá trị đang xét đến từ prop của cha</td></tr><tr id="term-uncontrolled"><td>uncontrolled</td><td>/ˌʌnkənˈtroʊld/</td><td>tự giữ giá trị</td><td>Giá trị do component hoặc DOM quản lý sau khởi tạo</td></tr><tr id="term-derived-state"><td>derived state</td><td>/dɪˈraɪvd steɪt/</td><td>trạng thái dẫn xuất</td><td>Giá trị tính được từ dữ liệu đã có, thường tính trong render</td></tr><tr id="term-composition"><td>composition</td><td>/ˌkɑmpəˈzɪʃən/</td><td>lắp ghép thành phần</td><td>Ghép component qua props, children hoặc các điểm mở rộng</td></tr><tr id="term-custom-hook"><td>custom Hook</td><td>/ˈkʌstəm hʊk/</td><td>Hook tự viết</td><td>Hàm theo quy tắc Hooks để đóng gói logic có thể dùng lại</td></tr><tr id="term-identity"><td>identity</td><td>/aɪˈdɛntəti/</td><td>danh tính</td><td>Căn cứ React dùng để nối state cũ với phần tử ở lần render mới</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-thiet-ke-tu-du-lieu-va-thao-tac">WHAT: Thiết kế từ dữ liệu và thao tác</h3>
+<p>Component nên có hợp đồng cụ thể. Danh sách nhận <code>rows</code> và <code>selectedId</code>, hiển thị dòng được chọn rồi báo <code>onSelect(id)</code> khi người dùng bấm. Component cha có thể chấp nhận, từ chối hoặc chuẩn hóa ID trước khi truyền prop mới xuống. Danh sách chỉ có thể vẽ giá trị cha đã truyền cho lần render đó.</p>
+<p>Một component có thể được kiểm soát về lựa chọn và vẫn tự quản lý việc mở phần trợ giúp. Với input gốc, <code>value</code> hoặc <code>checked</code> cùng <code>onChange</code> tạo hợp đồng controlled, còn <code>defaultValue</code> hoặc <code>defaultChecked</code> thiết lập giá trị ban đầu cho DOM. Với component tự viết, tên <code>defaultX</code> cũng nên mang nghĩa khởi tạo một lần và cần được mô tả trong API. <a href="https://react.dev/learn/sharing-state-between-components" target="_blank" rel="noopener noreferrer">React, Sharing State Between Components</a>, <a href="https://react.dev/reference/react-dom/components/input" target="_blank" rel="noopener noreferrer">React, input</a></p>
+<h3 id="why-hai-ban-sao-cua-cung-mot-lua-chon-de-lech-nhau">WHY: Hai bản sao của cùng một lựa chọn dễ lệch nhau</h3>
+<p>Nếu bảng và preview đều giữ <code>selectedId</code>, thao tác ở bảng phải cập nhật đồng thời cả hai nơi. Một lần reset từ toolbar hoặc thay danh sách có thể bỏ sót một nơi. Đưa ID lên cha chung gần nhất giúp bảng, preview và toolbar cùng đọc một nguồn. Khi đã có <code>rows</code> và <code>selectedId</code>, tra ra <code>selectedRow</code> trong render để luôn dùng dữ liệu mới nhất. Giá trị lưu độc lập chỉ cần thiết nếu nghiệp vụ thực sự có hai khái niệm, chẳng hạn draft đang sửa và bản đã lưu.</p>
+<h3 id="how-dat-state-truoc-roi-dat-ranh-gioi-component-va-hook">HOW: Đặt state trước, rồi đặt ranh giới component và Hook</h3>
+<p>Liệt kê state tối thiểu, các nơi đọc, các nơi ghi và điều kiện reset. Đặt state tại component gần nhất có thể điều phối các nơi đó. Truyền dữ liệu xuống và truyền callback theo ý định lên, như <code>onSelect(id)</code> hoặc <code>onApply(filters)</code>. Những component chỉ cung cấp layout có thể nhận <code>children</code> để bên gọi tự ghép nội dung. Xem bài 6.3 để đào sâu thiết kế component tái sử dụng.</p>
+<p>Custom Hook phù hợp khi muốn gom một quy trình dùng React, chẳng hạn lưu draft và cung cấp thao tác reset. Gọi các Hook thông thường ở top level của component hoặc custom Hook, trước early return và ngoài nhánh, vòng lặp, event handler. Tên bắt đầu bằng <code>use</code> theo sau là chữ hoa. Với phép tính thuần như lọc danh sách, dùng hàm thường để gọi được ở cả render, handler và test. Chi tiết Effect và closure theo render xem bài 2.2. <a href="https://react.dev/learn/reusing-logic-with-custom-hooks" target="_blank" rel="noopener noreferrer">React, Reusing Logic with Custom Hooks</a>, <a href="https://react.dev/reference/rules/rules-of-hooks" target="_blank" rel="noopener noreferrer">React, Rules of Hooks</a></p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Đặt state tại ô nhập nếu thay đổi chỉ ảnh hưởng giá trị đang gõ. Nâng state lên cha khi nút Reset, preview hoặc kiểm tra liên trường cần cùng giá trị ngay lúc gõ.</li><li>Dùng prop và callback khi phạm vi chia sẻ gọn trong một cây tính năng. Nếu nhiều nhánh xa cùng đọc và cập nhật, xem Context và Redux Toolkit ở bài 2.4.</li><li>Tách custom Hook khi tên Hook diễn đạt một hành vi cụ thể và đầu ra đủ nhỏ để caller hiểu cách dùng. Nếu cần thay đổi markup độc lập với hành vi, giữ JSX tại component gọi Hook.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Hai component gọi cùng một custom Hook thường nhận hai bộ local state riêng. Muốn chia sẻ giá trị, gọi Hook một lần ở owner hoặc để các caller cùng đọc một nguồn chung theo thiết kế.</li><li><code>useState(prop)</code> chỉ thiết lập state cho lần mount. Prop đổi sau đó vẫn để lại draft cũ, trừ khi ứng dụng có chính sách đồng bộ hoặc reset riêng.</li><li>Callback <code>onSelect</code> là hàm JavaScript được truyền qua prop. Việc con gọi nó khác với DOM event bubbling và React không tự tìm component cha để gọi một prop trùng tên.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Giả sử <code>Workspace</code> giữ <code>selectedId = &quot;A&quot;</code>, truyền nó cho <code>ItemList</code> và tính tiêu đề của <code>Preview</code>. Component con nhận <code>onSelect</code> từ cha.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>React và ứng dụng làm gì</th><th>Quan sát được</th></tr></thead><tbody><tr><td>1. Render cây</td><td>Cha đọc snapshot state và tạo các phần tử con với props</td><td>Danh sách đánh dấu A, preview đọc dữ liệu dòng A</td></tr><tr><td>2. Nhận tương tác</td><td>Handler của nút B gọi <code>onSelect(&quot;B&quot;)</code></td><td>Callback mang ID nghiệp vụ qua ranh giới component</td></tr><tr><td>3. Lên lịch cập nhật</td><td>Owner gọi setter, React đưa cập nhật vào hàng đợi</td><td>Giá trị đọc trong handler đang chạy vẫn thuộc render cũ</td></tr><tr><td>4. Tính giao diện mới</td><td>Với cập nhật được xử lý, owner đọc B và tạo props tương ứng</td><td>Danh sách và preview được tính từ cùng ID</td></tr><tr><td>5. Commit</td><td>React áp dụng thay đổi giao diện đã chọn để commit</td><td>Người dùng thấy B được chọn và nội dung của B</td></tr></tbody></table></div>
+<p>Các primitive Hook bên trong custom Hook gắn với lần gọi ở component đang render. Ví dụ <code>RecordEditor</code> gọi <code>useDraft(&quot;Tên&quot;)</code> rồi <code>useDraft(&quot;Ghi chú&quot;)</code>. Cả hai lượt gọi cùng đi qua một thân hàm <code>useDraft</code>, nhưng hai <code>useState</code> được React theo dõi ở hai vị trí gọi khác nhau trong cùng component. Khi <code>RecordEditor</code> render lại, thứ tự Hook ổn định cho React biết state nào ứng với ô nào. Khi mount một <code>RecordEditor</code> khác, instance mới có state riêng. Context hoặc external store có thể là nguồn chung mà một custom Hook đọc, dù local state của các caller vẫn riêng.</p>
+<p>State sống theo danh tính của component trong cây. Ở cùng vị trí, cùng type và cùng key, đổi prop thường giữ state. Đổi key hoặc type khiến React dùng instance mới tại ranh giới đó và reset state bên dưới. Key cần ổn định theo bản ghi khi render một danh sách có thể sắp xếp lại. Key được so sánh giữa các phần tử cùng cha và component không nhận nó như prop thông thường. Truyền thêm <code>recordId</code> nếu con cần đọc ID. <a href="https://react.dev/learn/preserving-and-resetting-state" target="_blank" rel="noopener noreferrer">React, Preserving and Resetting State</a>, <a href="https://react.dev/learn/rendering-lists" target="_blank" rel="noopener noreferrer">React, Rendering Lists</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Khi giải thích trên bảng, vẽ owner, dữ liệu đi xuống, callback đi lên và vài ô state theo thứ tự gọi. React có thể batch các cập nhật và chạy lại hoặc bỏ một lượt render trước commit. Mô hình ô state phục vụ việc giải thích quy tắc Hooks. Cấu trúc Fiber, hàng đợi và lịch thực thi thuộc implementation, xem bài 2.1. Hợp đồng component nên dựa vào snapshot trong render và handler, cùng chính sách giữ hoặc reset state, để vẫn đúng dù React đổi cách lập lịch. <a href="https://react.dev/learn/state-as-a-snapshot" target="_blank" rel="noopener noreferrer">React, State as a Snapshot</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-seq" data-diagram="seq"><figcaption class="diagram-title">Chọn một dòng và cập nhật cả hai vùng nhìn</figcaption><div class="diagram-scroll"><svg role="img" aria-labelledby="diag-title-seq-3" viewBox="0 0 698 492" width="698" height="492" class="diagram-svg diagram-seq"><title id="diag-title-seq-3">Chọn một dòng và cập nhật cả hai vùng nhìn</title><defs><marker id="seq-arrow-3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="diag-arrowhead"/></marker></defs><line x1="82" y1="54" x2="82" y2="438" class="diag-lifeline"/><line x1="252" y1="54" x2="252" y2="438" class="diag-lifeline"/><line x1="446" y1="54" x2="446" y2="438" class="diag-lifeline"/><line x1="616" y1="54" x2="616" y2="438" class="diag-lifeline"/><g class="seq-actor"><rect x="28" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="40" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Người dùng</tspan></text></g><g class="seq-actor"><rect x="198" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="252" y="40" text-anchor="middle" class="diag-node-text"><tspan x="252" dy="0">Danh sách</tspan></text></g><g class="seq-actor"><rect x="392" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="446" y="40" text-anchor="middle" class="diag-node-text"><tspan x="446" dy="0">Workspace</tspan></text></g><g class="seq-actor"><rect x="562" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="616" y="40" text-anchor="middle" class="diag-node-text"><tspan x="616" dy="0">Preview</tspan></text></g><g class="seq-msg"><line x1="446" y1="102" x2="256" y2="102" class="diag-arrow" marker-end="url(#seq-arrow-3)"/><rect x="269" y="76" width="160" height="20" rx="4" class="diag-label-bg"/><text x="349" y="89" text-anchor="middle" class="diag-edge-text"><tspan x="349" dy="0">rows và selectedId A</tspan></text></g><g class="seq-msg"><line x1="446" y1="150" x2="612" y2="150" class="diag-arrow" marker-end="url(#seq-arrow-3)"/><rect x="473" y="124" width="116" height="20" rx="4" class="diag-label-bg"/><text x="531" y="137" text-anchor="middle" class="diag-edge-text"><tspan x="531" dy="0">dữ liệu dòng A</tspan></text></g><g class="seq-msg"><line x1="82" y1="198" x2="248" y2="198" class="diag-arrow" marker-end="url(#seq-arrow-3)"/><rect x="105.5" y="172" width="123" height="20" rx="4" class="diag-label-bg"/><text x="167" y="185" text-anchor="middle" class="diag-edge-text"><tspan x="167" dy="0">bấm nút dòng B</tspan></text></g><g class="seq-msg"><line x1="252" y1="246" x2="442" y2="246" class="diag-arrow" marker-end="url(#seq-arrow-3)"/><rect x="304" y="220" width="90" height="20" rx="4" class="diag-label-bg"/><text x="349" y="233" text-anchor="middle" class="diag-edge-text"><tspan x="349" dy="0">onSelect B</tspan></text></g><g class="seq-note"><rect x="187" y="268" width="325" height="50" rx="6" class="diag-note-box"/><text x="349" y="286" text-anchor="middle" class="diag-note-text"><tspan x="349" dy="0">Workspace lên lịch đổi selectedId, rồi tính</tspan><tspan x="349" dy="17">giao diện từ B</tspan></text></g><g class="seq-msg"><line x1="446" y1="362" x2="256" y2="362" class="diag-arrow" marker-end="url(#seq-arrow-3)"/><rect x="298.5" y="336" width="101" height="20" rx="4" class="diag-label-bg"/><text x="349" y="349" text-anchor="middle" class="diag-edge-text"><tspan x="349" dy="0">selectedId B</tspan></text></g><g class="seq-msg"><line x1="446" y1="410" x2="612" y2="410" class="diag-arrow" marker-end="url(#seq-arrow-3)"/><rect x="473" y="384" width="116" height="20" rx="4" class="diag-label-bg"/><text x="531" y="397" text-anchor="middle" class="diag-edge-text"><tspan x="531" dy="0">dữ liệu dòng B</tspan></text></g><g class="seq-actor"><rect x="28" y="438" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="462" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Người dùng</tspan></text></g><g class="seq-actor"><rect x="198" y="438" width="108" height="38" rx="8" class="diag-node-box"/><text x="252" y="462" text-anchor="middle" class="diag-node-text"><tspan x="252" dy="0">Danh sách</tspan></text></g><g class="seq-actor"><rect x="392" y="438" width="108" height="38" rx="8" class="diag-node-box"/><text x="446" y="462" text-anchor="middle" class="diag-node-text"><tspan x="446" dy="0">Workspace</tspan></text></g><g class="seq-actor"><rect x="562" y="438" width="108" height="38" rx="8" class="diag-node-box"/><text x="616" y="462" text-anchor="middle" class="diag-node-text"><tspan x="616" dy="0">Preview</tspan></text></g></svg></div></figure>
+<p>Đọc từ trên xuống. Hai mũi tên cuối là luồng props của render mới, còn <code>onSelect</code> là lời gọi hàm trong handler. Khi thiết kế, thử thêm thao tác «Bỏ chọn» vào toolbar. Nếu toolbar chỉ cần gọi setter ở Workspace và cả hai vùng tự hiển thị lại, owner đã đủ phạm vi. Nếu yêu cầu đổi thành «mỗi panel chọn một dòng riêng», tách state về từng panel để thao tác bên này khỏi tác động bên kia.</p>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <p>Với các ví dụ JSX, thay component mặc định trong <code>src/App.jsx</code> của một app React 19 chạy trong browser. Ví dụ JS thuần chạy độc lập trên Node.</p>
+<h3 id="vi-du-1-chon-mot-ma-va-hien-thi-chi-tiet-o-component-anh-em">Ví dụ 1: Chọn một mã và hiển thị chi tiết ở component anh em</h3>
+<p>Danh sách và khung chi tiết cần phản ánh cùng một lựa chọn. Cha giữ ID, bảng chỉ báo lại thao tác.</p>
+<div class="code"><div class="code-head"><span class="code-lang">jsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-jsx"><span class="tk-kw">import</span> { useState } <span class="tk-kw">from</span> <span class="tk-str">&quot;react&quot;</span>;
+
+<span class="tk-kw">const</span> rows = [
+  { id: <span class="tk-str">&quot;A7&quot;</span>, name: <span class="tk-str">&quot;Ghế gỗ&quot;</span> },
+  { id: <span class="tk-str">&quot;B2&quot;</span>, name: <span class="tk-str">&quot;Bàn thấp&quot;</span> },
+];
+
+<span class="tk-kw">function</span> <span class="tk-fn">RowList</span>({ rows, selectedId, onSelect }) {
+  <span class="tk-kw">return</span> rows.<span class="tk-fn">map</span>((row) =&gt; (
+    &lt;button key={row.id} aria-pressed={row.id === selectedId}
+      onClick={() =&gt; <span class="tk-fn">onSelect</span>(row.id)}&gt;
+      {row.id}
+    &lt;/button&gt;
+  ));
+}
+
+<span class="tk-kw">function</span> <span class="tk-fn">Preview</span>({ row }) {
+  <span class="tk-kw">return</span> &lt;p&gt;{row?.name ?? <span class="tk-str">&quot;Chưa chọn dòng&quot;</span>}&lt;/p&gt;;
+}
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">function</span> <span class="tk-fn">App</span>() {
+  <span class="tk-kw">const</span> [selectedId, setSelectedId] = <span class="tk-fn">useState</span>(<span class="tk-kw">null</span>);
+  <span class="tk-kw">const</span> selectedRow = rows.<span class="tk-fn">find</span>((row) =&gt; row.id === selectedId);
+  <span class="tk-kw">return</span> &lt;&gt;
+    &lt;<span class="tk-type">RowList</span> rows={rows} selectedId={selectedId} onSelect={setSelectedId} /&gt;
+    &lt;button onClick={() =&gt; <span class="tk-fn">setSelectedId</span>(<span class="tk-kw">null</span>)}&gt;Bỏ chọn&lt;/button&gt;
+    &lt;<span class="tk-type">Preview</span> row={selectedRow} /&gt;
+  &lt;/&gt;;
+}</code></pre></div>
+<p>Ban đầu hiện «Chưa chọn dòng». Bấm B2 thì nút B2 có trạng thái pressed và preview hiện «Bàn thấp». Bấm «Bỏ chọn» thì cả hai nút đều hết pressed. Setter đổi ID ở cha, lần render tiếp theo tra dòng tương ứng và phát props mới cho cả hai con.</p>
+<p><strong>Lỗi thường gặp</strong> Lưu thêm <code>selectedRow</code> trong state và quên cập nhật nó khi dữ liệu dòng được tải lại.</p>
+<p><strong>Ứng dụng production</strong> Đặt quy tắc khi bản ghi bị xóa. Ví dụ hiển thị trạng thái trống nếu ID không còn trong danh sách, hoặc xóa lựa chọn ngay tại thao tác xóa bản ghi.</p>
+<h3 id="vi-du-2-ghep-shell-voi-cac-nut-do-tinh-nang-quyet-dinh">Ví dụ 2: Ghép shell với các nút do tính năng quyết định</h3>
+<p>Hai màn hình muốn dùng chung bố cục nhưng mỗi màn hình có hành động khác nhau.</p>
+<div class="code"><div class="code-head"><span class="code-lang">jsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-jsx"><span class="tk-kw">import</span> { useState } <span class="tk-kw">from</span> <span class="tk-str">&quot;react&quot;</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">Panel</span>({ title, actions, children }) {
+  <span class="tk-kw">return</span> &lt;section&gt;
+    &lt;header&gt;&lt;h2&gt;{title}&lt;/h2&gt;{actions}&lt;/header&gt;
+    {children}
+  &lt;/section&gt;;
+}
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">function</span> <span class="tk-fn">App</span>() {
+  <span class="tk-kw">const</span> [showNote, setShowNote] = <span class="tk-fn">useState</span>(<span class="tk-kw">false</span>);
+  <span class="tk-kw">return</span> &lt;<span class="tk-type">Panel</span> title=<span class="tk-str">&quot;Mẫu trích xuất&quot;</span> actions={
+    &lt;button aria-expanded={showNote} aria-controls=<span class="tk-str">&quot;note&quot;</span>
+      onClick={() =&gt; <span class="tk-fn">setShowNote</span>((show) =&gt; !show)}&gt;
+      <span class="tk-type">Ghi</span> chú
+    &lt;/button&gt;
+  }&gt;
+    &lt;p id=<span class="tk-str">&quot;note&quot;</span> hidden={!showNote}&gt;<span class="tk-type">Ki</span>ểm tra ngày và mã hàng.&lt;/p&gt;
+  &lt;/<span class="tk-type">Panel</span>&gt;;
+}</code></pre></div>
+<p>Lúc đầu ghi chú ẩn. Bấm «Ghi chú» để mở, bấm lần nữa để đóng. <code>Panel</code> bố trí phần tử nhận qua hai slot. Bên gọi tạo JSX của nút và nội dung, giữ state cùng cách nối hai phần đó.</p>
+<p><strong>Lỗi thường gặp</strong> Thêm prop riêng cho từng nghiệp vụ như <code>showExtractHelp</code> khi shell chỉ cần chỗ đặt nội dung.</p>
+<p><strong>Ứng dụng production</strong> Đặt trách nhiệm semantic rõ ràng. Shell trong ví dụ tạo heading, còn caller chọn quan hệ accessibility giữa nút và nội dung điều khiển.</p>
+<h3 id="vi-du-3-tach-hanh-vi-doi-va-xoa-draft-thanh-hook">Ví dụ 3: Tách hành vi đổi và xóa draft thành Hook</h3>
+<p>Hai ô nhập dùng cùng hành vi nhưng có giá trị và thao tác reset riêng.</p>
+<div class="code"><div class="code-head"><span class="code-lang">jsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-jsx"><span class="tk-kw">import</span> { useState } <span class="tk-kw">from</span> <span class="tk-str">&quot;react&quot;</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">useDraft</span>(initialValue) {
+  <span class="tk-kw">const</span> [value, setValue] = <span class="tk-fn">useState</span>(initialValue);
+  <span class="tk-kw">return</span> {
+    value,
+    setValue,
+    clear: () =&gt; <span class="tk-fn">setValue</span>(<span class="tk-str">&quot;&quot;</span>),
+  };
+}
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">function</span> <span class="tk-fn">App</span>() {
+  <span class="tk-kw">const</span> title = <span class="tk-fn">useDraft</span>(<span class="tk-str">&quot;Bảng giá&quot;</span>);
+  <span class="tk-kw">const</span> note = <span class="tk-fn">useDraft</span>(<span class="tk-str">&quot;Bản nháp&quot;</span>);
+  <span class="tk-kw">return</span> &lt;&gt;
+    &lt;label&gt;Tên &lt;input value={title.value}
+      onChange={(event) =&gt; title.<span class="tk-fn">setValue</span>(event.target.value)} /&gt;&lt;/label&gt;
+    &lt;label&gt;<span class="tk-type">Ghi</span> chú &lt;input value={note.value}
+      onChange={(event) =&gt; note.<span class="tk-fn">setValue</span>(event.target.value)} /&gt;&lt;/label&gt;
+    &lt;button onClick={note.clear}&gt;Xóa ghi chú&lt;/button&gt;
+  &lt;/&gt;;
+}</code></pre></div>
+<p>Bấm «Xóa ghi chú» chỉ làm trống ô ghi chú. Mỗi lần gọi <code>useDraft</code> có một lượt gọi <code>useState</code> riêng. Handler giữ setter của đúng lượt gọi. Giá trị khởi tạo dùng khi mount và thao tác clear có nghĩa rõ ràng là gán chuỗi rỗng.</p>
+<p><strong>Lỗi thường gặp</strong> Mong Hook chia sẻ giá trị chỉ vì hai nơi dùng chung tên hoặc chung giá trị khởi tạo.</p>
+<p><strong>Ứng dụng production</strong> Giữ dữ liệu DOM như event.target ở adapter UI. Hook nhận giá trị đã đọc, nên cùng hành vi có thể dùng với input gốc hoặc component thư viện phát trực tiếp một chuỗi.</p>
+<h3 id="vi-du-4-kiem-tra-gia-tri-dan-xuat-khi-du-lieu-dong-doi">Ví dụ 4: Kiểm tra giá trị dẫn xuất khi dữ liệu dòng đổi</h3>
+<p>ID vẫn được chọn sau lần tải lại, nhưng tên dòng phải lấy từ danh sách mới. Kiểm thử phép tra cứu dưới dạng hàm thuần.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">findSelectedRow</span>(rows, selectedId) {
+  <span class="tk-kw">return</span> rows.<span class="tk-fn">find</span>((row) =&gt; row.id === selectedId) ?? <span class="tk-kw">null</span>;
+}
+
+<span class="tk-kw">const</span> initial = [{ id: <span class="tk-str">&quot;B2&quot;</span>, name: <span class="tk-str">&quot;Bàn thấp&quot;</span> }];
+<span class="tk-kw">const</span> updated = [{ id: <span class="tk-str">&quot;B2&quot;</span>, name: <span class="tk-str">&quot;Bàn thấp màu đen&quot;</span> }];
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">findSelectedRow</span>(initial, <span class="tk-str">&quot;B2&quot;</span>).name);
+console.<span class="tk-fn">log</span>(<span class="tk-fn">findSelectedRow</span>(updated, <span class="tk-str">&quot;B2&quot;</span>).name);
+console.<span class="tk-fn">log</span>(<span class="tk-fn">findSelectedRow</span>([], <span class="tk-str">&quot;B2&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">Bàn thấp
+Bàn thấp màu đen
+null</code></pre></div>
+<p>Owner giữ <code>&quot;B2&quot;</code>. Mỗi lần gọi lấy danh sách hiện tại, nên tên đi theo dữ liệu mới. Khi dòng biến mất, kết quả là <code>null</code>, để caller quyết định trạng thái trống.</p>
+<p><strong>Lỗi thường gặp</strong> Đồng bộ object dòng qua Effect dù có thể tra từ ID ở mỗi lần render.</p>
+<p><strong>Ứng dụng production</strong> Nếu bảng lớn và chi phí tra cứu đo được đáng kể, cân nhắc index theo ID hoặc tối ưu phép tính theo bài 2.5. Giữ nguyên hợp đồng khi không tìm thấy ID.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cách đặt hợp đồng</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>State cục bộ và prop khởi tạo</td><td>Ít wiring, trạng thái gần nơi tương tác</td><td>Cha cần API riêng hoặc remount nếu muốn reset</td><td>Bộ lọc nháp chỉ áp dụng khi bấm nút</td></tr><tr><td>Controlled với giá trị và callback</td><td>Điều phối được nhiều vùng, reset qua một owner</td><td>Cha phải giữ state và xử lý đề nghị</td><td>Danh sách, preview và toolbar cùng dùng một lựa chọn</td></tr><tr><td>Composition qua children hoặc slot</td><td>Caller chọn nội dung, shell quản bố cục</td><td>Có thể cần quy định heading, focus hoặc quan hệ giữa slot</td><td>Panel dùng chung với hành động khác nhau</td></tr><tr><td>Custom Hook</td><td>Dùng chung hành vi có state mà vẫn tự chọn markup</td><td>Hai lượt gọi có local state riêng và API cần nêu rõ cách reset</td><td>Các editor có cùng quy tắc thao tác draft</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Props và state khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">react</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Props là đầu vào cha truyền cho lần render. State là dữ liệu React giữ cho một instance và component có thể yêu cầu cập nhật qua setter. Một giá trị có thể là state ở cha và thành prop khi truyền xuống con.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Cả hai được đọc như snapshot của từng render. Nếu con muốn đổi giá trị do cha sở hữu, con gọi callback để báo thay đổi. <strong>Bẫy follow-up.</strong> Nếu prop là object, việc sửa property của nó vẫn là mutation dữ liệu chung và React không tự lên lịch render từ phép gán đó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Controlled và uncontrolled component là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">react</span><span class="chip chip-sm">component-design</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Với phần controlled, caller quyết định giá trị qua prop và xử lý callback khi người dùng tương tác. Với phần uncontrolled, component hoặc DOM giữ giá trị sau lúc khởi tạo. Tôi chọn theo việc các component khác có cần điều khiển giá trị đó không.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Input controlled nhận <code>value</code> ổn định về kiểu và cập nhật backing state trong <code>onChange</code>. Input uncontrolled có thể dùng <code>defaultValue</code> và đọc khi submit. <strong>Bẫy follow-up.</strong> Khởi đầu bằng <code>value={undefined}</code> rồi chuyển sang chuỗi khiến input đổi chế độ. Dùng chuỗi rỗng từ đầu nếu hợp đồng là controlled.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Lifting state up là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">react</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi đưa state cần chia sẻ lên cha chung gần nhất. Cha truyền giá trị và callback xuống cho các con. Ví dụ bảng và preview đều nhận cùng một lựa chọn, còn thao tác bỏ chọn chỉ cần cập nhật ở cha.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Xác định dữ liệu tối thiểu trước khi nâng. Với bảng, giữ ID là đủ nếu dữ liệu dòng đến từ danh sách hiện tại. <strong>Bẫy follow-up.</strong> Nâng lựa chọn chung không bắt buộc nâng luôn trạng thái mở tooltip của từng dòng. Tooltip vẫn có thể ở component dòng.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Custom Hook là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">react</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Custom Hook là hàm đặt tên theo dạng <code>useSomething</code>, gom logic dùng với React để component có thể dùng lại. Chẳng hạn <code>useDraft</code> giữ giá trị và trả thao tác xóa. Component gọi Hook vẫn quyết định giao diện.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Custom Hook chạy như một lời gọi hàm trong render và tuân Rules of Hooks. Nó có thể gọi các Hook khác. <strong>Bẫy follow-up.</strong> Nếu chỉ định dạng một giá trị và không dùng Hook nào, hàm thường hợp lý hơn và caller có thể dùng cả ngoài React.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Hai lượt gọi useDraft trong cùng một component có chia sẻ giá trị không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">react</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Hai lượt đó có hai bộ state riêng nếu <code>useDraft</code> dùng <code>useState</code> bên trong. Tôi có thể xóa ghi chú mà vẫn giữ tên. Muốn hai vùng thấy chung một draft, tôi gọi Hook một lần ở owner và truyền kết quả xuống.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>React theo dõi các lời gọi primitive Hook theo thứ tự trong instance. Call site ổn định giúp nó ghép đúng state qua các lượt render. <strong>Bẫy follow-up.</strong> Một custom Hook đọc cùng Context hay external store có thể trả dữ liệu chung vì nguồn ở ngoài local state của nó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Component con nên trả event DOM hay ID qua callback?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">react</span><span class="chip chip-sm">component-design</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu cha chỉ cần chọn một bản ghi, tôi truyền <code>onSelect(id)</code>. Component con tự xử lý chi tiết click hay bàn phím. Nếu mục tiêu của component là bọc input gốc, truyền event theo API của input có thể hợp lý hơn.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Hợp đồng theo ý định giữ logic nghiệp vụ độc lập với markup. Có thể test callback bằng một ID cụ thể dù nút được thay bằng component thư viện. <strong>Bẫy follow-up.</strong> Một prop như <code>onSelect</code> không tự bubble lên nhiều cấp. Muốn chuyển tiếp phải truyền hàm hoặc định nghĩa cơ chế chia sẻ khác.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Khi nào dùng children thay cho một loạt prop bật tắt?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">react</span><span class="chip chip-sm">component-design</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu component chỉ lo bố cục và từng màn hình cần nội dung khác nhau, tôi dùng <code>children</code> hoặc slot có tên. Nếu biến thể là một phần cố định của design system, một prop có kiểu rõ ràng thường dễ dùng hơn.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Ví dụ <code>Panel</code> có <code>actions</code> và <code>children</code> để sắp vị trí. Caller chịu trách nhiệm chọn nút nghiệp vụ và cung cấp handler. <strong>Bẫy follow-up.</strong> Slot tùy ý cần hợp đồng nếu shell phải kiểm soát focus hoặc đảm bảo landmark và heading.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Vì sao đổi bản ghi mà editor vẫn giữ giá trị của bản ghi trước?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">react</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu editor dùng <code>useState(initialName)</code>, giá trị đó chỉ khởi tạo ở lúc mount. Cha đổi prop nhưng React vẫn giữ editor cùng danh tính. Tôi sẽ xác nhận yêu cầu giữ hay bỏ draft rồi chọn chính sách reset rõ ràng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Có thể gắn key theo ID nếu chuyển bản ghi đồng nghĩa bỏ toàn bộ draft của editor. Nếu phải giữ từng draft, store theo ID ở owner phù hợp hơn. <strong>Bẫy follow-up.</strong> Key theo tên có thể đổi khi nhập, gây remount và mất focus.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Vì sao gọi custom Hook bên trong map gây lỗi khi số dòng thay đổi?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">react</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Các Hook thông thường cần cùng thứ tự gọi qua các render. Gọi Hook theo số dòng trong <code>map</code> làm số vị trí gọi thay đổi. Tôi tách một component dòng, đặt Hook ở top level của component đó và dùng key theo ID.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Mỗi dòng trở thành một instance có chuỗi Hook riêng. Giữ type của component dòng ổn định bằng cách khai báo ở phạm vi module và render qua JSX. <strong>Bẫy follow-up.</strong> Gọi <code>Row(row)</code> như hàm thường trong <code>map</code> không tạo ranh giới component và có thể kéo Hook về chuỗi gọi của cha.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Thiết kế form có nút Apply và nút Reset ở toolbar như thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">react</span><span class="chip chip-sm">component-design</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi hỏi trước Reset xóa dữ liệu đang gõ hay cả bộ lọc đã áp dụng. Nếu toolbar và form phải sửa cùng draft, tôi đặt draft ở cha chung và truyền hành động xuống. Bộ lọc gửi đi vẫn được chốt riêng khi bấm Apply.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Draft và giá trị đã áp dụng có vòng đời riêng. Nếu Reset chỉ hoàn tác draft, trả draft về bộ lọc đã áp dụng và giữ kết quả hiện tại. <strong>Bẫy follow-up.</strong> Sao chép prop đã áp dụng vào draft mỗi lần prop đổi có thể xóa dữ liệu đang gõ. Cần quyết định rõ khi nào nhận bản mới từ bên ngoài.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Picker vẫn đánh dấu A sau khi toolbar đã chọn B</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">state</span>
+              
+              <span class="chip chip-sm">react</span><span class="chip chip-sm">component-design</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Thanh công cụ chọn một mã mặc định. Picker nhận mã qua prop và báo thay đổi qua callback.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Bấm «Chọn B từ toolbar» làm preview hiện B, nhưng nút A trong picker vẫn có <code>aria-pressed=&quot;true&quot;</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Picker sao chép <code>value</code> vào <code>useState</code> khi mount. Các lần render sau vẫn so sánh với bản sao ban đầu, dù prop đã là B.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Đặt từng bản làm <code>src/App.jsx</code> của app React 19. Mở lại trang rồi bấm nút toolbar. So giá trị đoạn <code>p</code> với thuộc tính <code>aria-pressed</code> của hai nút mã.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Trong React DevTools, xem <code>Picker</code> sau thao tác. Bản lỗi có prop <code>value = &quot;B&quot;</code> và Hook state vẫn bằng A.</p></div>
+<div class="case-field"><h4>Tools</h4><p>React DevTools Components và bảng Elements của trình duyệt.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Bỏ bản sao cục bộ, dùng trực tiếp prop <code>value</code> để hiển thị trạng thái chọn.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">jsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-jsx"><span class="tk-kw">import</span> { useState } <span class="tk-kw">from</span> <span class="tk-str">&quot;react&quot;</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">Picker</span>({ value, onSelect }) {
+  <span class="tk-kw">const</span> [selected] = <span class="tk-fn">useState</span>(value);
+  <span class="tk-kw">return</span> [<span class="tk-str">&quot;A&quot;</span>, <span class="tk-str">&quot;B&quot;</span>].<span class="tk-fn">map</span>((id) =&gt; (
+    &lt;button key={id} aria-pressed={selected === id}
+      onClick={() =&gt; <span class="tk-fn">onSelect</span>(id)}&gt;{id}&lt;/button&gt;
+  ));
+}
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">function</span> <span class="tk-fn">App</span>() {
+  <span class="tk-kw">const</span> [value, setValue] = <span class="tk-fn">useState</span>(<span class="tk-str">&quot;A&quot;</span>);
+  <span class="tk-kw">return</span> &lt;&gt;
+    &lt;button onClick={() =&gt; <span class="tk-fn">setValue</span>(<span class="tk-str">&quot;B&quot;</span>)}&gt;<span class="tk-type">Ch</span>ọn B từ toolbar&lt;/button&gt;
+    &lt;<span class="tk-type">Picker</span> value={value} onSelect={setValue} /&gt;
+    &lt;p&gt;<span class="tk-type">Preview</span>: {value}&lt;/p&gt;
+  &lt;/&gt;;
+}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">jsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-jsx"><span class="tk-kw">import</span> { useState } <span class="tk-kw">from</span> <span class="tk-str">&quot;react&quot;</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">Picker</span>({ value, onSelect }) {
+  <span class="tk-kw">return</span> [<span class="tk-str">&quot;A&quot;</span>, <span class="tk-str">&quot;B&quot;</span>].<span class="tk-fn">map</span>((id) =&gt; (
+    &lt;button key={id} aria-pressed={value === id}
+      onClick={() =&gt; <span class="tk-fn">onSelect</span>(id)}&gt;{id}&lt;/button&gt;
+  ));
+}
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">function</span> <span class="tk-fn">App</span>() {
+  <span class="tk-kw">const</span> [value, setValue] = <span class="tk-fn">useState</span>(<span class="tk-str">&quot;A&quot;</span>);
+  <span class="tk-kw">return</span> &lt;&gt;
+    &lt;button onClick={() =&gt; <span class="tk-fn">setValue</span>(<span class="tk-str">&quot;B&quot;</span>)}&gt;<span class="tk-type">Ch</span>ọn B từ toolbar&lt;/button&gt;
+    &lt;<span class="tk-type">Picker</span> value={value} onSelect={setValue} /&gt;
+    &lt;p&gt;<span class="tk-type">Preview</span>: {value}&lt;/p&gt;
+  &lt;/&gt;;
+}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Cha phải phản hồi callback để UI nhận giá trị mới. Nếu cần phê duyệt bất đồng bộ, cha có thể biểu diễn pending riêng và quyết định khi nào xác nhận lựa chọn.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test cập nhật từ cả picker và toolbar. So lựa chọn hiển thị, trạng thái accessibility và preview sau mỗi thao tác.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu preview và picker lệch nhau, tôi sẽ nhìn prop và state của picker sau lần chọn từ toolbar. Ở đây prop đã đổi còn bản sao vẫn là giá trị lúc mount. Tôi dùng prop để hiển thị và kiểm thử cả hai đường thay đổi.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Draft của chứng từ cũ xuất hiện dưới tiêu đề chứng từ mới</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">state</span>
+              
+              <span class="chip chip-sm">react</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Người dùng sửa tiêu đề chứng từ rồi chuyển sang chứng từ khác. Yêu cầu của màn hình là bỏ draft khi chuyển chứng từ.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Tiêu đề ngoài form đã hiện ID B2, nhưng nội dung ô nhập vẫn là bản nháp của A7.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>Editor</code> giữ cùng type và vị trí, không có key thay đổi theo bản ghi. React duy trì state của instance đang tồn tại.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Đặt từng bản vào app React 19. Sửa ô tên thành «Bản sửa A7», bấm «Chuyển sang B2» và xem ô nhập. Bản sau hiện «Bàn thấp».</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Xem prop <code>initialName</code> và state của editor quanh lúc chuyển. Prop mới xuất hiện trong cả hai bản. Bản sửa mount editor mới với state khởi tạo từ prop đó.</p></div>
+<div class="case-field"><h4>Tools</h4><p>React DevTools Components và kiểm tra trực tiếp giá trị textbox.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Gắn key bằng ID tại ranh giới editor, nơi toàn bộ draft cần reset.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">jsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-jsx"><span class="tk-kw">import</span> { useState } <span class="tk-kw">from</span> <span class="tk-str">&quot;react&quot;</span>;
+
+<span class="tk-kw">const</span> records = [
+  { id: <span class="tk-str">&quot;A7&quot;</span>, name: <span class="tk-str">&quot;Ghế gỗ&quot;</span> },
+  { id: <span class="tk-str">&quot;B2&quot;</span>, name: <span class="tk-str">&quot;Bàn thấp&quot;</span> },
+];
+
+<span class="tk-kw">function</span> <span class="tk-fn">Editor</span>({ initialName }) {
+  <span class="tk-kw">const</span> [name, setName] = <span class="tk-fn">useState</span>(initialName);
+  <span class="tk-kw">return</span> &lt;label&gt;Tên &lt;input value={name}
+    onChange={(event) =&gt; <span class="tk-fn">setName</span>(event.target.value)} /&gt;&lt;/label&gt;;
+}
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">function</span> <span class="tk-fn">App</span>() {
+  <span class="tk-kw">const</span> [index, setIndex] = <span class="tk-fn">useState</span>(<span class="tk-num">0</span>);
+  <span class="tk-kw">const</span> record = records[index];
+  <span class="tk-kw">return</span> &lt;&gt;
+    &lt;h2&gt;{record.id}&lt;/h2&gt;
+    &lt;button onClick={() =&gt; <span class="tk-fn">setIndex</span>(<span class="tk-num">1</span>)}&gt;<span class="tk-type">Chuy</span>ển sang B2&lt;/button&gt;
+    &lt;<span class="tk-type">Editor</span> initialName={record.name} /&gt;
+  &lt;/&gt;;
+}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">jsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-jsx"><span class="tk-kw">import</span> { useState } <span class="tk-kw">from</span> <span class="tk-str">&quot;react&quot;</span>;
+
+<span class="tk-kw">const</span> records = [
+  { id: <span class="tk-str">&quot;A7&quot;</span>, name: <span class="tk-str">&quot;Ghế gỗ&quot;</span> },
+  { id: <span class="tk-str">&quot;B2&quot;</span>, name: <span class="tk-str">&quot;Bàn thấp&quot;</span> },
+];
+
+<span class="tk-kw">function</span> <span class="tk-fn">Editor</span>({ initialName }) {
+  <span class="tk-kw">const</span> [name, setName] = <span class="tk-fn">useState</span>(initialName);
+  <span class="tk-kw">return</span> &lt;label&gt;Tên &lt;input value={name}
+    onChange={(event) =&gt; <span class="tk-fn">setName</span>(event.target.value)} /&gt;&lt;/label&gt;;
+}
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">function</span> <span class="tk-fn">App</span>() {
+  <span class="tk-kw">const</span> [index, setIndex] = <span class="tk-fn">useState</span>(<span class="tk-num">0</span>);
+  <span class="tk-kw">const</span> record = records[index];
+  <span class="tk-kw">return</span> &lt;&gt;
+    &lt;h2&gt;{record.id}&lt;/h2&gt;
+    &lt;button onClick={() =&gt; <span class="tk-fn">setIndex</span>(<span class="tk-num">1</span>)}&gt;<span class="tk-type">Chuy</span>ển sang B2&lt;/button&gt;
+    &lt;<span class="tk-type">Editor</span> key={record.id} initialName={record.name} /&gt;
+  &lt;/&gt;;
+}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Remount cũng reset focus, state con và các subscription bên dưới editor. Nếu nghiệp vụ cần giữ draft khi quay lại A7, lưu draft theo ID và áp dụng chính sách phục hồi cụ thể.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test chuyển bản ghi sau khi gõ. Kiểm thêm lần render lại cùng ID để bảo đảm draft vẫn giữ nguyên.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm tra danh tính editor khi ID đổi. Ở đây prop mới đến đúng, nhưng React vẫn giữ instance và draft cũ. Vì đặc tả của màn hình yêu cầu bỏ draft khi chuyển chứng từ, tôi dùng key theo ID ngay trên editor.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Nút Mở trợ giúp vô tình gửi form</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">react</span><span class="chip chip-sm">component-design</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một component nút dùng chung được lắp vào form. Nút mở trợ giúp chỉ có nhiệm vụ bật phần hướng dẫn.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Bấm trợ giúp vừa hiện ghi chú vừa tăng số lần gửi form. Người dùng chưa bấm nút Lưu.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Component xuất ra <code>button</code> không đặt <code>type</code>. Trong form thông thường của ví dụ, nút đó mặc định là submit và handler mở trợ giúp không hủy hành vi mặc định.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Đặt mỗi bản vào app React 19. Bấm trợ giúp trước, xem bộ đếm. Sau đó bấm Lưu để xác nhận submit chủ ý vẫn hoạt động.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Inspect thuộc tính <code>type</code> của nút qua DOM. Dừng trong <code>onSubmit</code> và xem <code>event.nativeEvent.submitter</code> để xác nhận nút đã kích hoạt submit.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Browser DevTools, React DevTools và bộ đếm submit trong fixture.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đặt mặc định <code>type=&quot;button&quot;</code> cho nút dùng chung trong fixture. Caller chỉ định <code>type=&quot;submit&quot;</code> tại nút có nhiệm vụ gửi.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">jsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-jsx"><span class="tk-kw">import</span> { useState } <span class="tk-kw">from</span> <span class="tk-str">&quot;react&quot;</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">Button</span>({ <span class="tk-kw">type</span>, ...props }) {
+  <span class="tk-kw">return</span> &lt;button <span class="tk-kw">type</span>={<span class="tk-kw">type</span>} {...props} /&gt;;
+}
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">function</span> <span class="tk-fn">App</span>() {
+  <span class="tk-kw">const</span> [open, setOpen] = <span class="tk-fn">useState</span>(<span class="tk-kw">false</span>);
+  <span class="tk-kw">const</span> [submits, setSubmits] = <span class="tk-fn">useState</span>(<span class="tk-num">0</span>);
+  <span class="tk-kw">return</span> &lt;form onSubmit={(event) =&gt; {
+    event.<span class="tk-fn">preventDefault</span>();
+    <span class="tk-fn">setSubmits</span>((count) =&gt; count + <span class="tk-num">1</span>);
+  }}&gt;
+    &lt;<span class="tk-type">Button</span> onClick={() =&gt; <span class="tk-fn">setOpen</span>(<span class="tk-kw">true</span>)}&gt;Mở trợ giúp&lt;/<span class="tk-type">Button</span>&gt;
+    &lt;<span class="tk-type">Button</span> <span class="tk-kw">type</span>=<span class="tk-str">&quot;submit&quot;</span>&gt;Lưu&lt;/<span class="tk-type">Button</span>&gt;
+    {open &amp;&amp; &lt;p&gt;<span class="tk-type">Nh</span>ập mã trước khi lưu.&lt;/p&gt;}
+    &lt;p&gt;Số lần gửi: {submits}&lt;/p&gt;
+  &lt;/form&gt;;
+}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">jsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-jsx"><span class="tk-kw">import</span> { useState } <span class="tk-kw">from</span> <span class="tk-str">&quot;react&quot;</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">Button</span>({ <span class="tk-kw">type</span> = <span class="tk-str">&quot;button&quot;</span>, ...props }) {
+  <span class="tk-kw">return</span> &lt;button <span class="tk-kw">type</span>={<span class="tk-kw">type</span>} {...props} /&gt;;
+}
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">function</span> <span class="tk-fn">App</span>() {
+  <span class="tk-kw">const</span> [open, setOpen] = <span class="tk-fn">useState</span>(<span class="tk-kw">false</span>);
+  <span class="tk-kw">const</span> [submits, setSubmits] = <span class="tk-fn">useState</span>(<span class="tk-num">0</span>);
+  <span class="tk-kw">return</span> &lt;form onSubmit={(event) =&gt; {
+    event.<span class="tk-fn">preventDefault</span>();
+    <span class="tk-fn">setSubmits</span>((count) =&gt; count + <span class="tk-num">1</span>);
+  }}&gt;
+    &lt;<span class="tk-type">Button</span> onClick={() =&gt; <span class="tk-fn">setOpen</span>(<span class="tk-kw">true</span>)}&gt;Mở trợ giúp&lt;/<span class="tk-type">Button</span>&gt;
+    &lt;<span class="tk-type">Button</span> <span class="tk-kw">type</span>=<span class="tk-str">&quot;submit&quot;</span>&gt;Lưu&lt;/<span class="tk-type">Button</span>&gt;
+    {open &amp;&amp; &lt;p&gt;<span class="tk-type">Nh</span>ập mã trước khi lưu.&lt;/p&gt;}
+    &lt;p&gt;Số lần gửi: {submits}&lt;/p&gt;
+  &lt;/form&gt;;
+}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Đổi mặc định trên component dùng chung có thể ảnh hưởng caller đang ngầm dựa vào submit. Với API đã phát hành, kiểm kê các caller trước khi đổi mặc định. Có thể giới hạn bản sửa ở một nơi bằng cách truyền <code>type=&quot;button&quot;</code> tại nút trợ giúp. <a href="https://html.spec.whatwg.org/multipage/form-elements.html#the-button-element" target="_blank" rel="noopener noreferrer">HTML Standard, The button element</a></p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test hành vi của component nút khi đặt trong form. Ghi rõ giá trị mặc định và yêu cầu khai báo tường minh ở nút gửi form.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm tra nút nào kích hoạt submit. Trong ví dụ này, nút trợ giúp dùng hành vi submit mặc định của HTML. Tôi đặt type theo vai trò của nút, rồi thử lại cả đường mở trợ giúp và đường lưu.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Bộ đếm của badge đứng yên khi thêm dòng từ bảng</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">state</span>
+              
+              <span class="chip chip-sm">react</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Badge và bảng cần đọc cùng số dòng được chọn. Developer dùng cùng Hook <code>useSelection</code> ở hai component.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Bấm «Chọn A7» làm bảng báo một dòng đã chọn, còn badge vẫn hiện 0.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Badge và bảng gọi Hook riêng nên mỗi nơi nhận một <code>useState</code> riêng. Bấm nút chỉ cập nhật instance Hook trong bảng.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Đặt từng bản vào app React 19. Bấm «Chọn A7» hai lần. Bản trước hiện badge 0 và bảng 1, rồi cả hai về 0. Bản sau cho hai số luôn bằng nhau.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Dừng tại lần cập nhật rồi xem cây React DevTools. Bản trước có Hook state ở cả <code>Badge</code> và <code>Table</code>, nhưng chỉ state của <code>Table</code> đổi.</p></div>
+<div class="case-field"><h4>Tools</h4><p>React DevTools Components và hai giá trị text hiển thị trong fixture.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Gọi <code>useSelection</code> một lần ở <code>App</code> và truyền dữ liệu cùng thao tác xuống. Giữ nguyên logic chọn trong Hook.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">jsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-jsx"><span class="tk-kw">import</span> { useState } <span class="tk-kw">from</span> <span class="tk-str">&quot;react&quot;</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">useSelection</span>() {
+  <span class="tk-kw">const</span> [selected, setSelected] = <span class="tk-fn">useState</span>(<span class="tk-kw">false</span>);
+  <span class="tk-kw">return</span> { count: <span class="tk-type">Number</span>(selected), toggle: () =&gt; <span class="tk-fn">setSelected</span>((value) =&gt; !value) };
+}
+
+<span class="tk-kw">function</span> <span class="tk-fn">Badge</span>() {
+  <span class="tk-kw">const</span> { count } = <span class="tk-fn">useSelection</span>();
+  <span class="tk-kw">return</span> &lt;p&gt;<span class="tk-type">Badge</span>: {count}&lt;/p&gt;;
+}
+
+<span class="tk-kw">function</span> <span class="tk-fn">Table</span>() {
+  <span class="tk-kw">const</span> { count, toggle } = <span class="tk-fn">useSelection</span>();
+  <span class="tk-kw">return</span> &lt;&gt;
+    &lt;button onClick={toggle}&gt;<span class="tk-type">Ch</span>ọn A7&lt;/button&gt;
+    &lt;p&gt;Bảng: {count}&lt;/p&gt;
+  &lt;/&gt;;
+}
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">function</span> <span class="tk-fn">App</span>() {
+  <span class="tk-kw">return</span> &lt;&gt;&lt;<span class="tk-type">Badge</span> /&gt;&lt;<span class="tk-type">Table</span> /&gt;&lt;/&gt;;
+}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">jsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-jsx"><span class="tk-kw">import</span> { useState } <span class="tk-kw">from</span> <span class="tk-str">&quot;react&quot;</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">useSelection</span>() {
+  <span class="tk-kw">const</span> [selected, setSelected] = <span class="tk-fn">useState</span>(<span class="tk-kw">false</span>);
+  <span class="tk-kw">return</span> { count: <span class="tk-type">Number</span>(selected), toggle: () =&gt; <span class="tk-fn">setSelected</span>((value) =&gt; !value) };
+}
+
+<span class="tk-kw">function</span> <span class="tk-fn">Badge</span>({ count }) {
+  <span class="tk-kw">return</span> &lt;p&gt;<span class="tk-type">Badge</span>: {count}&lt;/p&gt;;
+}
+
+<span class="tk-kw">function</span> <span class="tk-fn">Table</span>({ count, toggle }) {
+  <span class="tk-kw">return</span> &lt;&gt;
+    &lt;button onClick={toggle}&gt;<span class="tk-type">Ch</span>ọn A7&lt;/button&gt;
+    &lt;p&gt;Bảng: {count}&lt;/p&gt;
+  &lt;/&gt;;
+}
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">function</span> <span class="tk-fn">App</span>() {
+  <span class="tk-kw">const</span> { count, toggle } = <span class="tk-fn">useSelection</span>();
+  <span class="tk-kw">return</span> &lt;&gt;&lt;<span class="tk-type">Badge</span> count={count} /&gt;&lt;<span class="tk-type">Table</span> count={count} toggle={toggle} /&gt;&lt;/&gt;;
+}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Cha trở thành nơi điều phối nên cập nhật lựa chọn bắt đầu ở đó. Nếu badge nằm xa bảng, có thể cung cấp cùng nguồn qua Context theo phạm vi tính năng. Với hai bảng cần lựa chọn riêng, mỗi bảng nên có một owner.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test một tương tác qua cả vùng phát và vùng đọc. Khi review custom Hook, hỏi mỗi call site cần state riêng hay cần nhìn cùng giá trị.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Cùng tên Hook chỉ cho tôi cùng logic. Hai component trong ví dụ vẫn giữ hai state riêng, nên badge đứng yên. Tôi đặt một lần gọi ở cha chung rồi kiểm tra hai vùng sau cả thao tác chọn lẫn bỏ chọn.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>React</td><td>Technical Skills + Experience</td><td>PIM</td><td>Làm màn hình React để cấu hình schema trích xuất web và thử trích xuất từ PDF hoặc web.</td><td>Có minh chứng dự án</td><td>Kể về màn hình đã làm. Khi nói owner, draft hoặc custom Hook cụ thể, dùng dữ kiện ứng viên xác nhận hoặc trình bày như kiến thức bổ trợ phỏng vấn.</td></tr><tr><td>Component-based Design</td><td>Technical Skills + Experience</td><td>Smart Hub</td><td>Thiết lập monorepo Next.js có shared components dùng lại qua các tính năng.</td><td>Có minh chứng dự án</td><td>Nêu phần shared components theo CV. Các hợp đồng controlled, slot và callback trong bài là kiến thức bổ trợ phỏng vấn.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">What is the difference between props and state?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Props và state khác nhau thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>A parent passes props to a component. React keeps state for a component, and the component can ask React to update it.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Cha truyền props cho component. React giữ state cho component và component có thể yêu cầu React cập nhật nó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>parent /ˈpɛrənt/ thành phần cha; update /ʌpˈdeɪt/ cập nhật</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Ask + người hoặc hệ thống + to + động từ</code> diễn tả yêu cầu thực hiện một việc.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">Where would you keep state shared by sibling components?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn đặt state dùng chung giữa các component anh em ở đâu?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would keep it in their closest common parent. The parent can pass the value and a callback to both children.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ giữ ở cha chung gần nhất. Cha có thể truyền giá trị và callback cho cả hai con.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>sibling /ˈsɪblɪŋ/ thành phần anh em; closest /ˈkloʊsəst/ gần nhất</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Both + danh từ số nhiều</code> chỉ cả hai đối tượng.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">Do two calls to the same custom Hook share local state?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Hai lượt gọi cùng một custom Hook có dùng chung local state không?</p></div><div class="en-field"><strong>Answer:</strong> <p>Each call has its own local state. If I need one shared draft, I can call the Hook in the parent and pass the value down.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Mỗi lượt có local state riêng. Nếu cần chung một draft, tôi có thể gọi Hook ở cha rồi truyền giá trị xuống.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>local /ˈloʊkəl/ cục bộ; draft /dræft/ bản nháp</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Each + danh từ số ít</code> đi với động từ số ít như <code>has</code>.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">When would you make an input controlled?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào bạn sẽ dùng một input controlled?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would use a controlled input when another part of the screen needs its current value. The parent can also clear it with a reset button.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ dùng input controlled khi phần khác của màn hình cần giá trị hiện tại của nó. Cha cũng có thể xóa nội dung bằng nút Reset.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>current /ˈkɝənt/ hiện tại; clear /klɪr/ xóa nội dung</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>When</code> nối lựa chọn với điều kiện áp dụng.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">How can a key reset an editor?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Key có thể reset editor bằng cách nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I can use the record ID as the editor&#39;s key. When the ID changes, React mounts a new editor with fresh state.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi có thể dùng ID bản ghi làm key của editor. Khi ID đổi, React mount editor mới với state mới.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>record /ˈrɛkɚd/ bản ghi; mount /maʊnt/ gắn component</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>As + danh từ</code> trong <code>as the editor&#39;s key</code> diễn tả vai trò của ID.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">Why would you pass an ID through onSelect?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao bạn truyền ID qua <code>onSelect</code>?</p></div><div class="en-field"><strong>Answer:</strong> <p>The parent needs to know which item the user selected. The child can handle the click and send just the item ID.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Cha cần biết người dùng chọn mục nào. Con có thể xử lý click rồi chỉ gửi ID của mục đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>select /sɪˈlɛkt/ chọn; item /ˈaɪtəm/ mục</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Which item the user selected</code> là câu hỏi gián tiếp, dùng thứ tự chủ ngữ rồi đến động từ.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Tìm owner theo chỗ đọc và chỗ ghi. Nếu cả bảng lẫn preview cần cùng lựa chọn, đặt ID ở cha chung gần nhất.</li><li>Controlled và uncontrolled mô tả quyền quyết định một giá trị cụ thể. Cùng component có thể dùng cả hai cho hai phần dữ liệu khác nhau.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Con gọi callback mang ý định. Owner yêu cầu cập nhật rồi truyền props mới trong render kế tiếp.</li><li>Custom Hook dùng lại cách tổ chức logic. Local state vẫn gắn với component và vị trí gọi primitive Hook.</li><li>Type, key và vị trí trong cây ảnh hưởng việc giữ state. Đổi key ở editor có thể reset toàn bộ cây con.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Sao chép <code>value</code> vào local state rồi chờ prop mới tự thay bản sao.</li><li>Giữ cả ID và object hiện tại dù object có thể tính từ danh sách.</li><li>Gọi Hook thông thường theo điều kiện hoặc trong vòng lặp dựng danh sách.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Test hai đường cập nhật, chẳng hạn bảng và toolbar, rồi đối chiếu cả lựa chọn lẫn preview.</li><li>Khi chọn chính sách draft, thử đổi ID và quay lại bản ghi cũ. Kiểm cả state, focus và thao tác phụ thuộc editor.</li><li>Đặt slot cho nội dung linh hoạt và ghi rõ shell chịu trách nhiệm phần nào của giao diện.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>State ownership, controlled input, lift state up, one-way data flow, callback prop, composition, custom Hook, component identity.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu toolbar đổi mặc định trong lúc người dùng đang nhập, draft và bộ lọc đã áp dụng cần cập nhật theo quy tắc nào?</li><li>Nếu thay thứ tự các dòng, key nào giữ đúng state theo bản ghi? Sau khi xóa dòng đang chọn, owner nên hiển thị gì?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 2.3:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="2.3" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 2: React &amp; Next.js</span>
+              <span data-part-progress-text="2">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="2" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">2.2 — React Hooks, Lifecycle và Stale Closure</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/02-react-nextjs/04-redux-context.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">2.4 — Redux Toolkit, Context API và State Management</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

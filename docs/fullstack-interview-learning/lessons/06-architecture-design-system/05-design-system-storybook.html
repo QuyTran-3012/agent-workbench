@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>6.5 Design System, Design Tokens và Storybook — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="6.5" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson is-current" data-lesson-link="6.5" aria-current="page"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 6: Architecture &amp; Design System</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 6.5</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 6.5</span>
+        <span class="badge badge-p2">P2</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">40 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="6.5" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Design System, Design Tokens và Storybook</h1>
+      <div class="lesson-summary"><p>Một component dùng chung cần có tài liệu gì để người khác chọn đúng biến thể, xem đúng theme và biết hành vi nào được bảo đảm? Bài này đi từ ba tầng design token đến story có thể tương tác và kiểm thử. Trong CV, shared components ở Smart Hub là điểm tựa để nói về component dùng chung. Design Tokens và Storybook được liệt kê ở Technical Skills.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Phân biệt được design system với một thư viện component và chỉ ra phần cần duy trì khi API thay đổi.</li><li>Ánh xạ được primitive, semantic và component token cho hai theme, rồi kiểm tra alias khi đổi theme lồng.</li><li>Viết được story CSF3 có <code>Meta</code>, args, biến thể và <code>play</code> kiểm callback.</li><li>Chẩn đoán được vì sao Controls đổi giá trị nhưng preview đứng yên hoặc vì sao Autodocs thiếu trang.</li><li>Chọn được nội dung cần viết tay trong tài liệu component và đúng lớp kiểm thử cho từng loại lỗi.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=design-tokens" class="chip chip-link">Design Tokens</a><a href="../../cv-skill-mapping.html?skill=storybook" class="chip chip-link">Storybook</a><a href="../../cv-skill-mapping.html?skill=component-design" class="chip chip-link">Component-based Design</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="chip chip-link">6.3 Reusable Components, Composition và Separation of Concerns</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-design-system"><td>design system</td><td>/dɪˈzaɪn ˈsɪstəm/</td><td>hệ thống thiết kế</td><td>Quy ước giao diện, tài sản, tài liệu và quy trình thay đổi dùng chung</td></tr><tr id="term-design-token"><td>design token</td><td>/dɪˈzaɪn ˈtoʊkən/</td><td>token thiết kế</td><td>Tên có giá trị thiết kế có thể phân phối qua công cụ và nền tảng</td></tr><tr id="term-primitive"><td>primitive</td><td>/ˈprɪmətɪv/</td><td>giá trị cơ sở</td><td>Màu, độ dài hoặc font cụ thể để các tầng khác tham chiếu</td></tr><tr id="term-semantic"><td>semantic</td><td>/sɪˈmæntɪk/</td><td>theo ý nghĩa</td><td>Tên mô tả vai trò của giá trị trong UI</td></tr><tr id="term-alias"><td>alias</td><td>/ˈeɪliəs/</td><td>tên tham chiếu</td><td>Token dẫn tới giá trị của token khác</td></tr><tr id="term-variant"><td>variant</td><td>/ˈvɛriənt/</td><td>biến thể</td><td>Lựa chọn thuộc API như <code>primary</code> hay <code>secondary</code></td></tr><tr id="term-story"><td>story</td><td>/ˈstɔri/</td><td>mẫu trạng thái component</td><td>Một cấu hình để render và kiểm thử component</td></tr><tr id="term-decorator"><td>decorator</td><td>/ˈdɛkəˌreɪtɚ/</td><td>lớp bọc story</td><td>Cấp theme, provider hoặc layout quanh preview</td></tr><tr id="term-assertion"><td>assertion</td><td>/əˈsɝʃən/</td><td>phép khẳng định</td><td>Điều kiện một bài kiểm thử đòi hỏi phải đúng</td></tr><tr id="term-baseline"><td>baseline</td><td>/ˈbeɪsˌlaɪn/</td><td>mốc đối chiếu</td><td>Kết quả đã được duyệt để so với lần chạy kế tiếp</td></tr><tr id="term-deprecation"><td>deprecation</td><td>/ˌdɛprəˈkeɪʃən/</td><td>thông báo ngừng hỗ trợ</td><td>Giữ API cũ trong giai đoạn chuyển đổi và chỉ cách di trú</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-token-component-va-tai-lieu-cung-mo-ta-mot-hop-dong">WHAT: Token, component và tài liệu cùng mô tả một hợp đồng</h3>
+<p>Design system gồm quy tắc về giao diện và tương tác, tài sản như token và component, ví dụ sử dụng và cách duyệt thay đổi. Component library cung cấp các khối chạy được. Design system còn trả lời nên dùng khối nào, khi có lỗi hoặc tải chậm thì hiển thị ra sao, và ai quyết định thay đổi ảnh hưởng tới nhiều app. Bài 6.3 bàn về ranh giới và composition của component. Bài này tập trung vào cách mô tả và kiểm chứng phần đã công bố.</p>
+<h3 id="why-bao-toan-y-dinh-khi-mau-hoac-nen-thay-doi">WHY: Bảo toàn ý định khi màu hoặc nền thay đổi</h3>
+<p>Giả sử một nút xác nhận dùng màu xanh. Nếu mã màu được copy vào mỗi feature, đợt đổi palette khó biết chỗ nào là hành động chính, chỗ nào là màu trang trí. Với <code>color.action.primary</code>, dark theme có thể đổi màu hành động mà vẫn giữ nguyên ý nghĩa. Một story cho từng state cho reviewer xem thay đổi đó trên component thật, cùng dữ liệu và layout cố định.</p>
+<h3 id="how-dat-ten-theo-vai-tro-roi-tao-story-thuc-thi-duoc">HOW: Đặt tên theo vai trò rồi tạo story thực thi được</h3>
+<ul><li>Primitive chứa giá trị thô, ví dụ <code>color.blue.700</code> hay <code>space.4</code>. Semantic alias gọi tên vai trò, ví dụ <code>color.action.primary</code> hay <code>color.text.on-action</code>. Component token như <code>button.primary.bg</code> cho phép đổi riêng phần nền của biến thể nút khi có nhu cầu. Component có thể dùng semantic token trực tiếp nếu phần nền luôn theo vai trò đó.</li><li>Một biến thể như <code>primary</code> là lựa chọn API. Một state như <code>disabled</code> hoặc <code>hover</code> xuất hiện theo điều kiện lúc chạy. Chọn story theo hợp đồng có thể kiểm: mặc định, bị vô hiệu hóa, lỗi, văn bản dài hoặc theme khác. Các tổ hợp giống nhau về hành vi có thể dùng Controls để khảo sát.</li><li>CSF3 dùng default export cho metadata và named export dạng object cho story. <code>args</code> là input, <code>parameters</code> cấu hình Storybook hoặc addon, <code>decorators</code> dựng môi trường, <code>play</code> thao tác sau render. Tài liệu viết tay bổ sung mục đích, mặc định, state, điều kiện dùng, bàn phím, ví dụ tích hợp và hướng dẫn di trú. <a href="https://storybook.js.org/docs/api/csf" target="_blank" rel="noopener noreferrer">Storybook, Component Story Format</a>, <a href="https://storybook.js.org/docs/9/writing-docs/autodocs" target="_blank" rel="noopener noreferrer">Storybook 9, Autodocs</a></li></ul>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<p>Một sản phẩm có nhiều màn dùng lại cùng các vai trò màu có thể bắt đầu với primitive và semantic token. Thêm component token khi component thực sự có chính sách thay đổi riêng hoặc cần một điểm tùy biến công khai. Với Storybook, ưu tiên component dùng lại và trạng thái khó tạo thủ công trong app. Giữ kiểm thử end-to-end cho đường đi qua router, backend thật hoặc điều kiện triển khai, xem bài 9.2.</p>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Ba tầng là cách tổ chức của đội. Đặc tả Design Tokens Community Group mô tả định dạng trao đổi như <code>$value</code>, <code>$type</code> và tham chiếu, còn cấu trúc tên theo vai trò do hệ thống thiết kế của đội chọn. <a href="https://www.designtokens.org/tr/2025.10/format/" target="_blank" rel="noopener noreferrer">DTCG 2025.10, Design Tokens Format Module</a></li><li>Story render đẹp chỉ chứng minh một tổ hợp dữ liệu trong một môi trường preview. Hành vi tích hợp còn phụ thuộc provider, layout app và dữ liệu thật.</li><li>Autodocs có thể liệt kê prop <code>intent</code> và trình bày các story. Tác giả cần ghi rõ khi nào chọn <code>danger</code> và giao diện sẽ làm gì trước hoặc sau hành động đó. <a href="https://storybook.js.org/docs/9/writing-docs/autodocs" target="_blank" rel="noopener noreferrer">Storybook 9, Autodocs</a></li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Giả sử dự án muốn đổi theme cho nút xác nhận. Dưới đây là cơ chế từ token nguồn đến lúc story kiểm hành vi. Tách lỗi ở bước resolve giá trị khỏi lỗi ở bước render.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Dữ liệu hoặc thao tác</th><th>Kiểm được gì</th></tr></thead><tbody><tr><td>1. Khai primitive</td><td>Màu nguồn có giá trị và kiểu dữ liệu rõ ràng</td><td>Giá trị màu hợp lệ, bảng màu có đủ cấp cần dùng</td></tr><tr><td>2. Gán vai trò</td><td>Theme sáng và tối ánh xạ <code>color.action.primary</code> tới hai primitive khác nhau</td><td>Mỗi theme trả đúng vai trò, cặp nền và chữ được xem cùng nhau</td></tr><tr><td>3. Chọn đầu ra</td><td>Build có thể xuất giá trị đã resolve hoặc CSS custom property giữ <code>var()</code> cho runtime</td><td>Alias thiếu đích hoặc có vòng bị phát hiện trong quy trình kiểm token</td></tr><tr><td>4. Render story</td><td>Storybook đọc metadata và args của story, dựng decorator rồi render component</td><td>Preview có theme và prop như mong đợi, state thể hiện đúng ở DOM</td></tr><tr><td>5. Chạy tương tác</td><td><code>play</code> thao tác với canvas của story, rồi assert vào DOM hoặc spy</td><td>Nút gọi callback khi được kích hoạt, và callback không chạy khi nút disabled</td></tr><tr><td>6. Xuất tài liệu</td><td>Docs đọc argTypes, mô tả và các story đã đánh dấu</td><td>Người dùng package thấy đúng biến thể, giới hạn và ví dụ đang chạy</td></tr></tbody></table></div>
+<p>Nếu đầu ra giữ alias dưới dạng CSS, custom property được resolve tại phần tử nơi nó được tính. Ví dụ <code>--button-bg: var(--action-bg)</code> khai ở root có giá trị computed dựa trên <code>--action-bg</code> tại root. Con cháu kế thừa kết quả đó. Nếu chỉ khai đè <code>--action-bg</code> ở một panel tối, hãy khai alias lên chính nút hoặc tính lại alias trong scope theme. Case đầu tái hiện hiện tượng này bằng trình duyệt. <a href="https://www.w3.org/TR/css-variables-1/#cycles" target="_blank" rel="noopener noreferrer">CSS Custom Properties, Dependency cycles và computed value</a></p>
+<p>Trong Storybook 9, default export CSF3 có thể dùng <code>satisfies Meta&lt;typeof Component&gt;</code> rồi <code>StoryObj&lt;typeof meta&gt;</code> để type checker thấy cả props của component và args mặc định. Storybook chọn render mặc định lấy args truyền vào component. Nếu story cần wrapper, decorator giữ wrapper tách khỏi việc cung cấp args, còn <code>render</code> tùy biến cần chuyển tiếp <code>args</code> đúng chỗ. Controls thao tác trên args, trong khi <code>play</code> phải thao tác qua DOM nếu muốn kiểm hành vi người dùng. <a href="https://storybook.js.org/docs/9/writing-stories/typescript" target="_blank" rel="noopener noreferrer">Storybook 9, Writing stories in TypeScript</a>, <a href="https://storybook.js.org/docs/9/writing-tests/interaction-testing" target="_blank" rel="noopener noreferrer">Storybook 9, Interaction tests</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Vẽ chuỗi <code>primitive → semantic → component</code> để thấy nơi thay đổi giá trị lan ra. Với JSON token, công cụ đọc cú pháp tham chiếu và quyết định format xuất. Với CSS custom properties, scope, inheritance và computed value theo CSS. Hai con đường đó có thể cho kết quả khác nếu build đã flatten alias còn app cần đổi từng vùng lúc chạy. CSF3 là format Storybook đọc từ module JS hoặc TS. Tên file, framework adapter, addon Docs và runner thuộc cấu hình của Storybook. Các ví dụ dùng Storybook 9 với React Vite và <code>storybook/test</code>.</p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="5"><div class="diagram-head"><figcaption class="diagram-title">Đưa một biến thể nút từ token vào tài liệu</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 5</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Chọn vai trò</span></button><p class="flow-step-desc">Ghi cặp màu nền và chữ theo vai trò của biến thể nút.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Dựng theme</span></button><p class="flow-step-desc">Ánh xạ vai trò ở từng theme và xác định scope của alias.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Render story</span></button><p class="flow-step-desc">Đặt args cố định và bọc cùng theme mà component sẽ dùng ở app.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Kiểm tra hành vi</span></button><p class="flow-step-desc">Dùng play thao tác với nút và kiểm callback hoặc DOM.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Viết phần sử dụng</span></button><p class="flow-step-desc">Ghi khi nào chọn biến thể, tình huống tránh và ví dụ bất thường.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Chọn vai trò</div><p class="flow-active-desc" data-flow-active-desc>Ghi cặp màu nền và chữ theo vai trò của biến thể nút.</p></div></figure>
+<p>Đọc từ thay đổi nhỏ nhất mà reviewer cần duyệt. Nếu màu sai, tìm computed value trong đúng vùng theme trước khi sửa prop. Nếu chỉ preview sai, so args và decorator với môi trường app. Khi cả hai đúng, kiểm tài liệu có mô tả được trường hợp chọn sai biến thể hay chỉ liệt kê các prop.</p>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-doc-mot-alias-qua-ba-tang-va-bao-ten-bi-thieu">Ví dụ 1: Đọc một alias qua ba tầng và báo tên bị thiếu</h3>
+<p>Mô hình JS tối giản này dựng hai bảng theme từ cùng palette. Mỗi bảng được resolve riêng. Dữ liệu chuỗi nội bộ của ví dụ minh họa cách đi theo alias, còn khi trao đổi token giữa công cụ cần theo định dạng đã chọn.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> sharedTokens = {
+  <span class="tk-str">&quot;color.blue.700&quot;</span>: <span class="tk-str">&quot;#1d4ed8&quot;</span>,
+  <span class="tk-str">&quot;color.blue.300&quot;</span>: <span class="tk-str">&quot;#93c5fd&quot;</span>,
+  <span class="tk-str">&quot;button.primary.bg&quot;</span>: <span class="tk-str">&quot;{color.action.primary}&quot;</span>,
+};
+
+<span class="tk-kw">function</span> <span class="tk-fn">resolveToken</span>(tokens, name, path = []) {
+  <span class="tk-kw">if</span> (path.<span class="tk-fn">includes</span>(name)) <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">`cycle: ${[...path, name].join(&quot; -&gt; &quot;)}`</span>);
+  <span class="tk-kw">if</span> (!<span class="tk-type">Object</span>.<span class="tk-fn">hasOwn</span>(tokens, name)) <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">`unknown token: ${name}`</span>);
+  <span class="tk-kw">const</span> value = tokens[name];
+  <span class="tk-kw">const</span> alias = /^\{([^{}]+)\}$/.<span class="tk-fn">exec</span>(value);
+  <span class="tk-kw">return</span> alias ? <span class="tk-fn">resolveToken</span>(tokens, alias[<span class="tk-num">1</span>], [...path, name]) : value;
+}
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> [theme, color] <span class="tk-kw">of</span> [[<span class="tk-str">&quot;light&quot;</span>, <span class="tk-str">&quot;blue.700&quot;</span>], [<span class="tk-str">&quot;dark&quot;</span>, <span class="tk-str">&quot;blue.300&quot;</span>]]) {
+  <span class="tk-kw">const</span> tokens = { ...sharedTokens, <span class="tk-str">&quot;color.action.primary&quot;</span>: <span class="tk-str">`{color.${color}}`</span> };
+  console.<span class="tk-fn">log</span>(theme, <span class="tk-fn">resolveToken</span>(tokens, <span class="tk-str">&quot;button.primary.bg&quot;</span>));
+}
+
+<span class="tk-kw">try</span> {
+  <span class="tk-fn">resolveToken</span>(sharedTokens, <span class="tk-str">&quot;button.primary.bg&quot;</span>);
+} <span class="tk-kw">catch</span> (error) {
+  console.<span class="tk-fn">log</span>(error.message);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">light #1d4ed8
+dark #93c5fd
+unknown token: color.action.primary</code></pre></div>
+<p>Resolver đọc tên <code>button.primary.bg</code>, rồi tìm vai trò <code>color.action.primary</code> và theo alias đó tới primitive. Theme sáng và tối chỉ thay ánh xạ vai trò. Lượt cuối cố tình chỉ truyền tập token dùng chung, nên resolver dừng ở tên vai trò còn thiếu.</p>
+<p><strong>Lỗi thường gặp</strong> Resolve và cache theo tên token duy nhất khi đang build nhiều theme. Lượt tối có thể lấy kết quả đã tính từ lượt sáng.</p>
+<p><strong>Ứng dụng production</strong> Kiểm schema, kiểu dữ liệu, alias và vòng tham chiếu trước khi xuất CSS. Nếu giữ <code>var()</code> ở runtime, kiểm thêm mapping thật trong browser theo từng scope.</p>
+<h3 id="vi-du-2-dat-ca-cap-nen-va-chu-theo-vai-tro">Ví dụ 2: Đặt cả cặp nền và chữ theo vai trò</h3>
+<p>Lưu block vào một file <code>.html</code> rồi mở trong browser. Root chọn theme sáng và panel con ghi đè hai vai trò cho theme tối. Cả hai nút dùng cùng quy tắc.</p>
+<div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;html</span> <span class="tk-prop">lang</span>=<span class="tk-str">&quot;vi&quot;</span>&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;title</span>&gt;Nút theo hai theme<span class="tk-tag">&lt;/title</span>&gt;
+<span class="tk-tag">&lt;style</span>&gt;
+  :root {
+    --blue-700: #1d4ed8;
+    --blue-300: #93c5fd;
+    --white: #fff;
+    --slate-950: #020617;
+    --action-bg: var(--blue-700);
+    --action-fg: var(--white);
+  }
+  [<span class="tk-prop">data-theme</span>=<span class="tk-str">&quot;dark&quot;</span>] {
+    --action-bg: var(--blue-300);
+    --action-fg: var(--slate-950);
+    background: var(--slate-950);
+    padding: 1rem;
+  }
+  .confirm {
+    --button-bg: var(--action-bg);
+    background: var(--button-bg);
+    color: var(--action-fg);
+  }
+<span class="tk-tag">&lt;/style</span>&gt;
+<span class="tk-tag">&lt;button</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;button&quot;</span> <span class="tk-prop">class</span>=<span class="tk-str">&quot;confirm&quot;</span>&gt;Xác nhận ở theme sáng<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;div</span> <span class="tk-prop">data-theme</span>=<span class="tk-str">&quot;dark&quot;</span>&gt;
+  <span class="tk-tag">&lt;button</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;button&quot;</span> <span class="tk-prop">class</span>=<span class="tk-str">&quot;confirm&quot;</span>&gt;Xác nhận ở theme tối<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;/div</span>&gt;
+<span class="tk-tag">&lt;/html</span>&gt;</code></pre></div>
+<p>Computed style của nút sáng có nền <code>rgb(29, 78, 216)</code> và chữ trắng. Nút tối có nền <code>rgb(147, 197, 253)</code> và chữ <code>rgb(2, 6, 23)</code>. Panel đổi semantic token, rồi mỗi nút tự tính alias trong scope của mình. Các tiêu chí tương phản và kiểm focus nằm ở bài 6.6.</p>
+<p><strong>Lỗi thường gặp</strong> Đổi màu nền qua theme nhưng giữ màu chữ hardcode trong component. Kiểm cả trạng thái mặc định, hover và disabled theo hợp đồng của từng trạng thái.</p>
+<p><strong>Ứng dụng production</strong> Dùng cùng template token và theme provider ở app và Storybook. Nếu đóng gói theme CSS trong shared package, kiểm đường import như bài 6.4.</p>
+<h3 id="vi-du-3-viet-story-csf3-co-controls-va-kiem-callback">Ví dụ 3: Viết story CSF3 có Controls và kiểm callback</h3>
+<p>Trong dự án Storybook 9 dùng <code>@storybook/react-vite</code>, đặt <code>SaveButton.tsx</code> và <code>SaveButton.stories.tsx</code> cạnh nhau ở thư mục <code>src</code> mà <code>stories</code> glob quét. Bật addon <code>@storybook/addon-docs</code> trong cấu hình để mở trang Docs của component. Đây là nút thuần React để có thể chạy story mà không cần provider nghiệp vụ.</p>
+<div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-kw">type</span> <span class="tk-type">SaveButtonProps</span> = {
+  label: <span class="tk-type">string</span>;
+  disabled?: <span class="tk-type">boolean</span>;
+  onSave: () =&gt; <span class="tk-kw">void</span>;
+};
+
+<span class="tk-kw">export</span> <span class="tk-kw">function</span> <span class="tk-fn">SaveButton</span>({ label, disabled = <span class="tk-kw">false</span>, onSave }: <span class="tk-type">SaveButtonProps</span>) {
+  <span class="tk-kw">return</span> (
+    &lt;button <span class="tk-kw">type</span>=<span class="tk-str">&quot;button&quot;</span> disabled={disabled} onClick={onSave}&gt;
+      {label}
+    &lt;/button&gt;
+  );
+}</code></pre></div>
+<div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-kw">import</span> <span class="tk-kw">type</span> { <span class="tk-type">Meta</span>, <span class="tk-type">StoryObj</span> } <span class="tk-kw">from</span> <span class="tk-str">&quot;@storybook/react-vite&quot;</span>;
+<span class="tk-kw">import</span> { expect, fn } <span class="tk-kw">from</span> <span class="tk-str">&quot;storybook/test&quot;</span>;
+<span class="tk-kw">import</span> { <span class="tk-type">SaveButton</span> } <span class="tk-kw">from</span> <span class="tk-str">&quot;./SaveButton&quot;</span>;
+
+<span class="tk-kw">const</span> meta = {
+  title: <span class="tk-str">&quot;Actions/SaveButton&quot;</span>,
+  component: <span class="tk-type">SaveButton</span>,
+  tags: [<span class="tk-str">&quot;autodocs&quot;</span>],
+  args: { label: <span class="tk-str">&quot;Lưu bản nháp&quot;</span>, onSave: <span class="tk-fn">fn</span>() },
+  argTypes: {
+    disabled: { control: <span class="tk-str">&quot;boolean&quot;</span>, description: <span class="tk-str">&quot;Khóa thao tác khi chưa thể lưu.&quot;</span> },
+  },
+} <span class="tk-kw">satisfies</span> <span class="tk-type">Meta</span>&lt;<span class="tk-kw">typeof</span> <span class="tk-type">SaveButton</span>&gt;;
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> meta;
+<span class="tk-kw">type</span> <span class="tk-type">Story</span> = <span class="tk-type">StoryObj</span>&lt;<span class="tk-kw">typeof</span> meta&gt;;
+
+<span class="tk-kw">export</span> <span class="tk-kw">const</span> <span class="tk-type">Ready</span>: <span class="tk-type">Story</span> = {};
+<span class="tk-kw">export</span> <span class="tk-kw">const</span> <span class="tk-type">Disabled</span>: <span class="tk-type">Story</span> = { args: { disabled: <span class="tk-kw">true</span> } };
+<span class="tk-kw">export</span> <span class="tk-kw">const</span> <span class="tk-type">SavesOnClick</span>: <span class="tk-type">Story</span> = {
+  args: { onSave: <span class="tk-fn">fn</span>() },
+  play: <span class="tk-kw">async</span> ({ args, canvas, userEvent }) =&gt; {
+    <span class="tk-kw">const</span> button = canvas.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;button&quot;</span>, { name: <span class="tk-str">&quot;Lưu bản nháp&quot;</span> });
+    <span class="tk-kw">await</span> userEvent.<span class="tk-fn">click</span>(button);
+    <span class="tk-kw">await</span> <span class="tk-fn">expect</span>(args.onSave).<span class="tk-fn">toHaveBeenCalledTimes</span>(<span class="tk-num">1</span>);
+  },
+};</code></pre></div>
+<p>Mở story <code>Ready</code>, đổi <code>label</code> trong Controls và xem nội dung nút đổi. <code>Disabled</code> ghi đè <code>disabled</code>. Khi mở <code>SavesOnClick</code>, xem thao tác click và assertion đã qua trong tab Interactions. Story này có spy riêng. Trang Docs trình bày các story và metadata do addon đọc. Nếu đổi nhãn của story có <code>play</code>, cập nhật truy vấn theo tên cần kiểm hoặc lấy tên từ args nếu nhãn là input biến thiên.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng <code>parameters</code> để truyền prop vào component hoặc truyền nhãn cứng trong <code>render</code> và bỏ <code>args</code>.</p>
+<p><strong>Ứng dụng production</strong> Dùng một story có dữ liệu ổn định cho đường thao tác chính. Trong tài liệu, nói rõ <code>onSave</code> phát tín hiệu để màn hình gọi xử lý lưu. Nếu hợp đồng của màn hình yêu cầu khóa nút trong lúc chờ phản hồi, minh họa cách truyền <code>disabled</code>. Nếu cần provider, đặt decorator tại cấp story, meta hoặc preview tùy phạm vi.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cách mô tả và kiểm component</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Autodocs và Controls</td><td>Công bố props và cho thử input ngay trên preview</td><td>Nội dung suy ra ít ngữ cảnh nghiệp vụ, kiểu phức tạp có thể cần bổ sung metadata</td><td>API component và khám phá biến thể</td></tr><tr><td>Hướng dẫn viết tay kèm story</td><td>Nêu được khi áp dụng, tránh dùng, hành vi và cách di trú</td><td>Tốn công cập nhật khi thay API, cần review cùng code</td><td>Public component có quy tắc dùng dễ nhầm</td></tr><tr><td><code>play</code> và assertion</td><td>Kiểm hành vi có thể tái lập ngay trong canvas</td><td>Chỉ bao phủ fixture và hành vi đã assert</td><td>Sự kiện, phản hồi UI, bàn phím ở phạm vi component</td></tr><tr><td>Visual regression</td><td>So được thay đổi theme, kích thước và bố cục với baseline có duyệt</td><td>Cần môi trường ổn định như font, viewport, animation và dữ liệu</td><td>Rà thay đổi nhìn thấy được trên các trạng thái đã chọn</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Design system là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">design-tokens</span><span class="chip chip-sm">component-design</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Design system gom những quyết định dùng chung về giao diện và tương tác. Nó có token, component và tài liệu chỉ cách dùng. Khi đổi một quyết định, đội cần biết ai duyệt và consumer phải cập nhật gì.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Ví dụ một nút hành động nguy hiểm có màu, tên, trạng thái và quy tắc dùng. Các team cần thấy API và một luồng minh họa khi nào chọn nút đó. <strong>Bẫy follow-up.</strong> Cài component library có sẵn giúp có khối UI ban đầu. Đội vẫn cần quy ước dùng, theme và chính sách thay đổi phù hợp sản phẩm.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Design token là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">design-tokens</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Design token là một giá trị thiết kế có tên mà nhiều nơi có thể dùng chung. Ví dụ <code>color.action.primary</code> đặt tên theo vai trò. Theme sáng và tối giữ vai trò đó rồi đổi màu mà vai trò trỏ tới.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Token nguồn có thể có kiểu và alias. Pipeline có thể xuất cùng ý định thành CSS variables hay format cho nền tảng khác. <strong>Bẫy follow-up.</strong> <code>--action-bg</code> là một biểu diễn CSS có thể dùng lúc chạy. Khi cần quy trình trao đổi giữa công cụ, còn phải thống nhất tên, kiểu, alias và phạm vi theme.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Storybook dùng để làm gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">storybook</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Storybook cho tôi mở component với dữ liệu và trạng thái đã chuẩn bị. Tôi có thể xem ví dụ, chỉnh props qua Controls và chạy một thao tác bằng <code>play</code>. Nhờ vậy reviewer mở thẳng trạng thái cần xem.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Mỗi story vẫn có môi trường. Router hoặc theme provider được cấp bằng decorator khi cần. Với lỗi chỉ tái hiện trong app, giữ thêm kiểm thử tại tầng tích hợp. <strong>Bẫy follow-up.</strong> Storybook chạy được có thể nhờ mock đã hợp lệ. Nếu contract API đổi, cần phép kiểm thật ở ranh giới đó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Args trong Storybook là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">storybook</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Args là input của story, thường tương ứng với props của component. Story có thể đặt mặc định ở meta rồi ghi đè từng trạng thái. Khi đổi Controls, tôi kỳ vọng render nhận bộ args mới.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>argTypes</code> điều chỉnh cách mô tả hoặc hiện control. <code>parameters</code> cấu hình Storybook và addon. Với render tùy biến, cần truyền phần args liên quan xuống component. <strong>Bẫy follow-up.</strong> Một component tự giữ state có thể chỉ dùng prop làm giá trị khởi tạo. Khi đó Controls có đổi và render có nhận prop, nhưng UI vẫn giữ state theo hợp đồng uncontrolled.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Khi nào cần component token ngoài semantic token?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">design-tokens</span><span class="chip chip-sm">component-design</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ thêm component token nếu một phần của component cần đổi riêng. Ví dụ nút primary vẫn mặc định theo vai trò action, nhưng có hệ theme cho phép đổi riêng nền của nút. Nếu quy tắc giống nhau ở mọi nơi, tôi dùng semantic token trực tiếp.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Tầng component cung cấp điểm tùy biến có tên. Đổi một token semantic có thể lan tới nhiều component, đổi một token component giúp khoanh phạm vi. <strong>Bẫy follow-up.</strong> Nếu consumer đã được hướng dẫn override token này, đổi tên nó là thay đổi hợp đồng dù props của component giữ nguyên.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Vì sao override semantic token ở panel tối mà nút bên trong vẫn giữ màu sáng?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">design-tokens</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ xem alias của nút được khai ở đâu. Nếu nó đã được tính ở root theo theme sáng, nút trong panel có thể đang kế thừa kết quả đó. Tôi chuyển alias về scope của nút để nó đọc đúng role của panel.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Trước hết xem cả semantic token lẫn alias ở Computed. Đổi scope của alias hoặc khai lại alias tại theme boundary, tùy hợp đồng tùy biến. <strong>Bẫy follow-up.</strong> Với CSS đã xuất thành màu literal lúc build, sửa biến ngay trong DOM sẽ không ảnh hưởng tới giá trị cố định đó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Khi nào một object rỗng đủ để khai báo story CSF3?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">storybook</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu meta đã có component và đủ args để chạy, <code>export const Ready = {}</code> có thể dùng cách render mặc định. Tôi chỉ thêm args hoặc <code>play</code> khi story có biến thể hay thao tác riêng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Type <code>StoryObj&lt;typeof meta&gt;</code> dùng thông tin component và args ở meta để nhận ra input còn thiếu. Named export định danh story. <strong>Bẫy follow-up.</strong> Export một helper từ cùng file có thể được nhận diện như story nếu nằm trong tập export được quét. Có thể giữ helper nội bộ hoặc giới hạn export với <code>includeStories</code> hoặc <code>excludeStories</code>.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Nếu reviewer thấy ảnh baseline đổi, kiểm gì trước khi duyệt?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">storybook</span><span class="chip chip-sm">design-tokens</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi mở đúng story và xem diff thuộc vùng nào. Sau đó tôi so theme, viewport, font và dữ liệu của hai lần chạy. Nếu khác biệt đến từ thay đổi đã định, tôi duyệt baseline cùng nội dung thay đổi để lần sau còn truy được lý do.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Chụp khi UI đã ổn định, giữ dữ liệu, locale và viewport nhất quán. Một diff màu qua nhiều story có thể đi từ chung một semantic token. <strong>Bẫy follow-up.</strong> Ảnh giống nhau không kiểm được callback hay thứ tự focus. Giữ thêm kiểm tra tương tác phù hợp với hợp đồng.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Khi deprecate một prop, bạn sẽ cập nhật tài liệu thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">component-design</span><span class="chip chip-sm">storybook</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ ghi rõ prop mới dùng lúc nào, thêm ví dụ chuyển đổi, và giữ lại ví dụ cũ trong thời gian hỗ trợ đã công bố. Trước khi xóa, tôi xem các consumer đã đổi và ghi hướng dẫn trong release note.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu có thể, cùng một release thêm API mới và đánh dấu API cũ deprecated. Story cho API mới cần cho thấy hành vi tương đương hoặc khác biệt đã chủ ý. <strong>Bẫy follow-up.</strong> Contract còn gồm token được công bố và hành vi bàn phím. Chỉ giữ chữ ký TypeScript chưa đủ với consumer dựa vào các phần đó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Bài kiểm tra play có nên gọi trực tiếp callback trong args để test không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">storybook</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu mục tiêu là kiểm nút nối đúng callback, tôi sẽ click nút rồi assert vào spy. Gọi thẳng <code>args.onSave()</code> chỉ cho biết callback gọi được. Nó bỏ qua cả chỗ nối event và trạng thái disabled của nút.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Query theo role và accessible name để thao tác như người dùng. Chờ interaction và assertion. Nếu UI thay đổi bất đồng bộ, chờ phần tử hoặc trạng thái cần kiểm xuất hiện. <strong>Bẫy follow-up.</strong> Nếu muốn xác nhận nút disabled không gọi callback, kiểm cả trạng thái disabled và kết quả sau thao tác, với spy riêng cho story đó.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Theme tối lồng nhau giữ alias nền nút của root</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">rendering</span>
+              
+              <span class="chip chip-sm">design-tokens</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Panel xem trước bật theme tối trong một trang sáng. Nút xác nhận dùng token riêng cho nền.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Computed <code>--action-bg</code> trên nút cho thấy giá trị theme tối <code>#93c5fd</code>, trong khi nền vẫn là <code>rgb(29, 78, 216)</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>--button-bg</code> được tính ở <code>:root</code> trước khi kế thừa. Panel chỉ ghi đè <code>--action-bg</code>, nên alias đã tính ở root vẫn đi xuống nút.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Lưu mỗi block thành một file HTML rồi mở. Kiểm Computed <code>background-color</code> trên hai nút. Bản trước cho cùng màu xanh đậm. Bản sau có nền xanh đậm cho nút đầu và xanh nhạt cho nút trong panel.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Trong DevTools, xem giá trị computed của hai custom property trên nút trong panel. Theo link từ rule alias tới phần tử khai alias để phát hiện phạm vi tính giá trị.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Trình duyệt, bảng Styles và <code>getComputedStyle</code> trên từng nút.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Chuyển riêng khai báo alias <code>--button-bg</code> xuống <code>.confirm</code> để tính từ semantic token trong scope của nút.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;html</span> <span class="tk-prop">lang</span>=<span class="tk-str">&quot;vi&quot;</span>&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;<span class="tk-tag">&lt;title</span>&gt;Theme test<span class="tk-tag">&lt;/title</span>&gt;
+<span class="tk-tag">&lt;style</span>&gt;
+  :root { --action-bg: #1d4ed8; --button-bg: var(--action-bg); }
+  [<span class="tk-prop">data-theme</span>=<span class="tk-str">&quot;dark&quot;</span>] { --action-bg: #93c5fd; }
+  .confirm { background-color: var(--button-bg); }
+<span class="tk-tag">&lt;/style</span>&gt;
+<span class="tk-tag">&lt;button</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;button&quot;</span> <span class="tk-prop">class</span>=<span class="tk-str">&quot;confirm&quot;</span>&gt;Sáng<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;div</span> <span class="tk-prop">data-theme</span>=<span class="tk-str">&quot;dark&quot;</span>&gt;<span class="tk-tag">&lt;button</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;button&quot;</span> <span class="tk-prop">class</span>=<span class="tk-str">&quot;confirm&quot;</span>&gt;Tối<span class="tk-tag">&lt;/button</span>&gt;<span class="tk-tag">&lt;/div</span>&gt;
+<span class="tk-tag">&lt;/html</span>&gt;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;html</span> <span class="tk-prop">lang</span>=<span class="tk-str">&quot;vi&quot;</span>&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;<span class="tk-tag">&lt;title</span>&gt;Theme test<span class="tk-tag">&lt;/title</span>&gt;
+<span class="tk-tag">&lt;style</span>&gt;
+  :root { --action-bg: #1d4ed8; }
+  [<span class="tk-prop">data-theme</span>=<span class="tk-str">&quot;dark&quot;</span>] { --action-bg: #93c5fd; }
+  .confirm { --button-bg: var(--action-bg); background-color: var(--button-bg); }
+<span class="tk-tag">&lt;/style</span>&gt;
+<span class="tk-tag">&lt;button</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;button&quot;</span> <span class="tk-prop">class</span>=<span class="tk-str">&quot;confirm&quot;</span>&gt;Sáng<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;div</span> <span class="tk-prop">data-theme</span>=<span class="tk-str">&quot;dark&quot;</span>&gt;<span class="tk-tag">&lt;button</span> <span class="tk-prop">type</span>=<span class="tk-str">&quot;button&quot;</span> <span class="tk-prop">class</span>=<span class="tk-str">&quot;confirm&quot;</span>&gt;Tối<span class="tk-tag">&lt;/button</span>&gt;<span class="tk-tag">&lt;/div</span>&gt;
+<span class="tk-tag">&lt;/html</span>&gt;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Khai alias trên nút sửa scope tính giá trị. Nếu contract hiện cho phép consumer override <code>--button-bg</code> từ một tổ tiên, khai nó trực tiếp trên nút thay đổi cách override. Khi cần giữ contract đó, có thể tính lại alias ở theme boundary hoặc thiết kế một custom property riêng cho override.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Thêm story có theme lồng và kiểm cả hai nút trong cùng preview. Đo theo màu nền computed, rồi kiểm cặp nền và chữ ở bản theme hoàn chỉnh.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu panel đã có đúng semantic token mà nền vẫn sai, tôi sẽ xem alias được tính ở phần tử nào. Ở đây alias đi xuống từ root cùng giá trị màu sáng. Tôi thử tính alias ngay tại nút và so kết quả ở cả hai theme.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Controls đổi label nhưng nút trong Canvas vẫn hiện nhãn cũ</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">state</span>
+              
+              <span class="chip chip-sm">storybook</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Story của <code>SaveButton</code> thêm wrapper để mô phỏng vùng thao tác của form. Tác giả viết render tay để giữ wrapper.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Nhập <code>Lưu thay đổi</code> trong Controls nhưng nút vẫn hiện <code>Lưu bản nháp</code>. Tick <code>disabled</code> cũng không ảnh hưởng đến nút.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Custom <code>render</code> dựng <code>SaveButton</code> bằng prop cố định. Storybook cập nhật args nhưng hàm render bỏ qua đối số này, khiến nút vẫn nhận cùng một bộ props.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Giữ component và metadata ở ví dụ 3. Thêm một trong hai named export dưới đây sau <code>type Story</code>. Mở <code>InFooter</code> rồi đổi <code>label</code> và <code>disabled</code> ở tab Controls. Sau sửa nhãn đổi và nút bị khóa.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đặt breakpoint ở callback render hoặc mở React DevTools ở iframe preview. So args mới nhận được với props trên <code>SaveButton</code>.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Storybook Canvas, Controls và React DevTools.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Giữ wrapper và spread args lên <code>SaveButton</code> để preview thể hiện đúng cấu hình đang thử.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-kw">export</span> <span class="tk-kw">const</span> <span class="tk-type">InFooter</span>: <span class="tk-type">Story</span> = {
+  render: () =&gt; (
+    &lt;footer&gt;&lt;<span class="tk-type">SaveButton</span> label=<span class="tk-str">&quot;Lưu bản nháp&quot;</span> onSave={() =&gt; {}} /&gt;&lt;/footer&gt;
+  ),
+};</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-kw">export</span> <span class="tk-kw">const</span> <span class="tk-type">InFooter</span>: <span class="tk-type">Story</span> = {
+  render: (args) =&gt; (
+    &lt;footer&gt;&lt;<span class="tk-type">SaveButton</span> {...args} /&gt;&lt;/footer&gt;
+  ),
+};</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Spread args giữ story bám API component. Nếu có args chỉ để điều khiển wrapper, tách chúng trước khi chuyển phần props còn lại vào component. Một decorator có thể giảm lặp khi nhiều story cùng cần wrapper.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Khi thêm custom render, thử ít nhất một prop điều khiển được và một state. Kiểm DOM sau khi đổi Controls.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ breakpoint ở render của story và so props của nút với args. Ở đây Controls đã gửi giá trị mới nhưng render đang ghi prop cứng. Tôi giữ footer và truyền args xuống nút, rồi thử lại nhãn và disabled.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Sự kiện lưu chạy nhưng assertion của story không quan sát được</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">testing</span>
+              
+              <span class="chip chip-sm">storybook</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Story kiểm nút lưu gọi callback một lần. Một lần chỉnh fixture thay spy của story bằng hàm rỗng.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Click đi qua nút, nhưng <code>toHaveBeenCalledTimes(1)</code> báo giá trị nhận được phải là spy hoặc mock function.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Story ghi đè <code>onSave</code> ở meta bằng callback thường. Callback đó vẫn callable, nhưng nó không lưu lịch sử lời gọi mà matcher cần.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Giữ component, imports, meta và <code>type Story</code> ở ví dụ 3. Thay export <code>SavesOnClick</code> bằng từng block. Mở story và xem Interactions. Bản trước dừng ở assertion. Bản sau ghi đúng một click.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Xem bước click đã tìm đúng nút và kiểm giá trị <code>args.onSave</code> trong <code>play</code>. Nếu lỗi tại matcher, kiểm fixture spy trước khi sửa component.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Storybook Interactions, debugger ở <code>play</code> và spy từ <code>storybook/test</code>.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dùng <code>fn()</code> tại args của story đang test. Giữ nguyên click và assertion.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-kw">export</span> <span class="tk-kw">const</span> <span class="tk-type">SavesOnClick</span>: <span class="tk-type">Story</span> = {
+  args: { onSave: () =&gt; {} },
+  play: <span class="tk-kw">async</span> ({ args, canvas, userEvent }) =&gt; {
+    <span class="tk-kw">await</span> userEvent.<span class="tk-fn">click</span>(canvas.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;button&quot;</span>, { name: <span class="tk-str">&quot;Lưu bản nháp&quot;</span> }));
+    <span class="tk-kw">await</span> <span class="tk-fn">expect</span>(args.onSave).<span class="tk-fn">toHaveBeenCalledTimes</span>(<span class="tk-num">1</span>);
+  },
+};</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-kw">export</span> <span class="tk-kw">const</span> <span class="tk-type">SavesOnClick</span>: <span class="tk-type">Story</span> = {
+  args: { onSave: <span class="tk-fn">fn</span>() },
+  play: <span class="tk-kw">async</span> ({ args, canvas, userEvent }) =&gt; {
+    <span class="tk-kw">await</span> userEvent.<span class="tk-fn">click</span>(canvas.<span class="tk-fn">getByRole</span>(<span class="tk-str">&quot;button&quot;</span>, { name: <span class="tk-str">&quot;Lưu bản nháp&quot;</span> }));
+    <span class="tk-kw">await</span> <span class="tk-fn">expect</span>(args.onSave).<span class="tk-fn">toHaveBeenCalledTimes</span>(<span class="tk-num">1</span>);
+  },
+};</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Spy chứng minh callback được gọi ở ranh giới component. App có thể còn cần kiểm lỗi lưu, payload hoặc trạng thái chờ ở tầng tích hợp.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Review args ghi đè ở các story có <code>play</code>. Chạy interaction test trên canvas để kiểm đường từ thao tác của người dùng qua event handler tới callback đã truyền.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu nút click được mà matcher báo sai kiểu, tôi sẽ kiểm callback trong args của story trước. Story này đè spy bằng một hàm thường. Tôi đổi lại thành <code>fn()</code> rồi kiểm click gọi đúng một lần.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Có story cho Badge nhưng sidebar không sinh trang Docs</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">process</span>
+              
+              <span class="chip chip-sm">storybook</span><span class="chip chip-sm">component-design</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Repo dùng Storybook 9 có addon Docs và bật Autodocs theo từng component. Badge mới có story mà chưa xuất hiện trang tài liệu tự sinh.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Sidebar hiện <code>Default</code> và Canvas render badge. Bên dưới component không có mục <code>Docs</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Metadata của file thiếu tag <code>autodocs</code>. Preview của repo không cung cấp tag đó toàn cục.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Trong project Storybook 9 đã cấu hình React Vite và addon Docs, bảo đảm preview không có tag <code>autodocs</code> toàn cục và không có MDX cho Badge. Đặt <code>Badge.tsx</code> với <code>export function Badge({ label }: { label: string }) { return &lt;span&gt;{label}&lt;/span&gt;; }</code>. Tạo <code>Badge.stories.tsx</code> theo từng block, mở nhóm <code>Status/Badge</code>. Bản sửa thêm mục Docs và giữ story <code>Default</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Vì sidebar đã thấy <code>Default</code>, glob đã index file. Kiểm tiếp addon Docs, tag ở preview và meta, rồi mới kiểm docgen nếu thiếu thông tin props trong trang đã sinh.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Sidebar Storybook, <code>.storybook/main.ts</code>, <code>.storybook/preview.ts</code> và CSF metadata của Badge.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Thêm <code>tags: [&quot;autodocs&quot;]</code> vào meta của Badge, theo cấu hình bật từng component của repo.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-kw">import</span> <span class="tk-kw">type</span> { <span class="tk-type">Meta</span>, <span class="tk-type">StoryObj</span> } <span class="tk-kw">from</span> <span class="tk-str">&quot;@storybook/react-vite&quot;</span>;
+<span class="tk-kw">import</span> { <span class="tk-type">Badge</span> } <span class="tk-kw">from</span> <span class="tk-str">&quot;./Badge&quot;</span>;
+
+<span class="tk-kw">const</span> meta = {
+  title: <span class="tk-str">&quot;Status/Badge&quot;</span>,
+  component: <span class="tk-type">Badge</span>,
+  args: { label: <span class="tk-str">&quot;Bản nháp&quot;</span> },
+} <span class="tk-kw">satisfies</span> <span class="tk-type">Meta</span>&lt;<span class="tk-kw">typeof</span> <span class="tk-type">Badge</span>&gt;;
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> meta;
+
+<span class="tk-kw">export</span> <span class="tk-kw">const</span> <span class="tk-type">Default</span>: <span class="tk-type">StoryObj</span>&lt;<span class="tk-kw">typeof</span> meta&gt; = {};</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">tsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-tsx"><span class="tk-kw">import</span> <span class="tk-kw">type</span> { <span class="tk-type">Meta</span>, <span class="tk-type">StoryObj</span> } <span class="tk-kw">from</span> <span class="tk-str">&quot;@storybook/react-vite&quot;</span>;
+<span class="tk-kw">import</span> { <span class="tk-type">Badge</span> } <span class="tk-kw">from</span> <span class="tk-str">&quot;./Badge&quot;</span>;
+
+<span class="tk-kw">const</span> meta = {
+  title: <span class="tk-str">&quot;Status/Badge&quot;</span>,
+  component: <span class="tk-type">Badge</span>,
+  tags: [<span class="tk-str">&quot;autodocs&quot;</span>],
+  args: { label: <span class="tk-str">&quot;Bản nháp&quot;</span> },
+} <span class="tk-kw">satisfies</span> <span class="tk-type">Meta</span>&lt;<span class="tk-kw">typeof</span> <span class="tk-type">Badge</span>&gt;;
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> meta;
+
+<span class="tk-kw">export</span> <span class="tk-kw">const</span> <span class="tk-type">Default</span>: <span class="tk-type">StoryObj</span>&lt;<span class="tk-kw">typeof</span> meta&gt; = {};</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Bật theo component giúp chọn tài liệu nào được công bố, tác giả phải nhớ khai tag. Nếu mặc định mọi component đều cần tài liệu, khai tag cấp preview giảm việc lặp lại và có thể dùng <code>!autodocs</code> để loại trường hợp riêng.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Trong quy trình review component public, mở cả Canvas và Docs. Kiểm trang này có các biến thể và hướng dẫn mà consumer cần.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi thấy story đã chạy nên sẽ kiểm điều kiện bật Docs trước. Repo này chọn bật từng component và Badge thiếu tag. Tôi thêm tag ở meta rồi mở lại trang để xem props và story hiển thị.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Design Tokens</td><td>Technical Skills</td><td>-</td><td>CV liệt kê Design Tokens ở Technical Skills.</td><td>Chỉ có trong Technical Skills</td><td>Kiến thức bổ trợ phỏng vấn về ba tầng token, alias và scope của theme.</td></tr><tr><td>Storybook</td><td>Technical Skills</td><td>-</td><td>CV liệt kê Storybook ở Technical Skills.</td><td>Chỉ có trong Technical Skills</td><td>Kiến thức bổ trợ phỏng vấn về CSF3, Autodocs và test tương tác.</td></tr><tr><td>Component-based Design</td><td>Technical Skills + Experience</td><td>Smart Hub</td><td>Component dùng chung được tái sử dụng giữa các feature.</td><td>Có minh chứng dự án</td><td>Dẫn chứng về component dùng chung. Khi được hỏi cách tài liệu hóa thêm, trả lời bằng một tình huống giả định.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">What belongs in a design system?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Một design system gồm những gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>It has shared design values, components, and rules for using them. It also tells the team how to review a change.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó có giá trị thiết kế dùng chung, component và quy tắc sử dụng. Nó cũng nói cách đội review một thay đổi.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>value /ˈvælju/ giá trị, review /rɪˈvju/ xem xét</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>How to + động từ</code> nêu cách thực hiện một việc.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">Why would you name a token after its role?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao đặt tên token theo vai trò?</p></div><div class="en-field"><strong>Answer:</strong> <p>The name tells me where to use the token. I can choose a different color for a dark theme and keep the same role.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tên cho tôi biết dùng token ở đâu. Tôi có thể chọn màu khác cho theme tối và giữ nguyên vai trò.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>role /roʊl/ vai trò, theme /θim/ theme giao diện</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>And</code> nối hai động từ <code>choose</code> và <code>keep</code> cùng phụ thuộc vào <code>can</code>.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">What is one story in Storybook?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Một story trong Storybook đại diện cho điều gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>A story shows a component in one setup. It can show a disabled button or a form with an error.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Một story hiển thị component trong một cấu hình. Nó có thể cho thấy nút bị khóa hoặc form đang có lỗi.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>setup /ˈsɛtˌʌp/ cấu hình, disabled /dɪsˈeɪbəld/ bị vô hiệu hóa</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>With an error</code> bổ nghĩa cho <code>a form</code>.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">Where would you put the theme provider for every story?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ đặt theme provider cho mọi story ở đâu?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would add a decorator in the preview configuration. It can wrap stories and give them the theme that the app uses.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ thêm decorator trong cấu hình preview. Nó có thể bọc các story và cấp theme mà app sử dụng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>wrap /ræp/ bọc, provider /prəˈvaɪdɚ/ bộ cung cấp</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>That the app uses</code> bổ nghĩa cho <code>the theme</code>.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">How do you check that a button calls its save handler?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn kiểm nút gọi hàm lưu như thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would pass a spy as the save handler. In the play function, I would click the button and check that the spy was called once.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ truyền spy làm hàm lưu. Trong <code>play</code>, tôi bấm nút rồi kiểm tra spy được gọi một lần.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>handler /ˈhændlɚ/ hàm xử lý, once /wʌns/ một lần</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Was called</code> là dạng bị động quá khứ của <code>call</code>.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">What should the docs explain about a destructive button?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Tài liệu nên giải thích điều gì về nút thao tác phá hủy dữ liệu?</p></div><div class="en-field"><strong>Answer:</strong> <p>The docs should say when to use that button. They should show what the user sees before the action runs and what happens after it finishes.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tài liệu nên nói khi nào dùng nút đó. Tài liệu nên minh họa người dùng thấy gì trước khi thao tác chạy và điều gì xảy ra sau khi thao tác kết thúc.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>destructive /dɪˈstrʌktɪv/ có tác dụng phá hủy, action /ˈækʃən/ thao tác</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Before</code> và <code>after</code> xác định hai thời điểm quanh thao tác.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Design system giữ quy tắc, token, component, tài liệu và cơ chế duyệt thay đổi. Tài liệu giải thích quyết định dùng component bên cạnh thông tin kiểu props.</li><li>Primitive giữ giá trị thô. Semantic đặt vai trò. Component token tạo điểm tùy chỉnh riêng khi có nhu cầu thực tế.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Kiểm đường alias theo từng theme. Nếu CSS giữ <code>var()</code> đến runtime, xác định phần tử tính alias và phần tử kế thừa nó.</li><li>CSF3 dùng default meta và named story objects. Args vào render. Decorator bọc môi trường. <code>play</code> chạy thao tác và assertion sau khi story render.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Flatten token quá sớm trong khi app cần theme lồng có thể đổi lúc chạy.</li><li>Viết custom render ghi cứng props rồi kỳ vọng Controls tác động. Dùng callback thường cho assertion cần spy.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Kiểm từng vai trò màu trên theme có dữ liệu cố định. Duyệt visual diff theo viewport, font và state có thể tái hiện.</li><li>Kiểm hợp đồng component bằng story tương tác. Dùng Docs để công bố cách dùng, state, bàn phím và đường di trú. Chạy bài kiểm tích hợp tại app cho contract ngoài preview.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Primitive, semantic alias, component token, computed value, CSF3, args, decorator, <code>play</code>, Autodocs.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu một consumer đã override component token ở phần tử cha, cách chuyển vị trí khai alias ảnh hưởng hợp đồng đó thế nào?</li><li>Nếu Controls đổi prop và DOM đúng nhưng <code>play</code> lỗi, kiểm tra tên truy vấn, timing và spy theo thứ tự nào?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 6.5:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="6.5" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 6: Architecture &amp; Design System</span>
+              <span data-part-progress-text="6">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="6" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">6.4 — Monorepo với pnpm Workspaces</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">6.6 — Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

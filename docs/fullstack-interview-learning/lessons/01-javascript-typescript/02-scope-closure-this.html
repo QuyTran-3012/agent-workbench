@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1.2 Scope, Closure và this Binding — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="1.2" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson is-current" data-lesson-link="1.2" aria-current="page"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (15)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (7)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 1: JavaScript &amp; TypeScript</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 1.2</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 1.2</span>
+        <span class="badge badge-p0">P0</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">50 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="1.2" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Scope, Closure và this Binding</h1>
+      <div class="lesson-summary"><p>«Hàm này đọc biến ở đâu, giữ trạng thái nào và nhận <code>this</code> nào khi được truyền đi?» Ba câu hỏi xuất hiện cùng lúc khi debug callback trên UI hoặc tách một method ở backend. Với kinh nghiệm làm frontend và backend trong CV, bạn có thể giải thích cả vị trí khai báo của hàm lẫn cách caller gọi hàm đó.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Vẽ được chuỗi môi trường của một hàm lồng và chỉ đúng binding được đọc khi caller có biến trùng tên.</li><li>Dự đoán được khi nào hai closure thấy cùng một lần cập nhật và khi nào hai lượt gọi factory có trạng thái độc lập.</li><li>Sửa được lỗi callback trong vòng lặp bằng cách tạo binding riêng cho từng lượt.</li><li>Xác định được <code>this</code> khi gọi qua property, gọi rời method, gọi bằng <code>call/apply/bind</code> và dùng <code>new</code>.</li><li>Phân biệt được lúc cần giá trị mới nhất, lúc cần snapshot và lúc phải giữ nguyên danh tính callback để cleanup.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=javascript" class="chip chip-link">JavaScript</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="chip chip-link">1.1 Execution Context, Call Stack, Hoisting và TDZ</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-scope"><td>scope</td><td>/skoʊp/</td><td>phạm vi</td><td>Vùng code nơi một tên có thể phân giải đến binding tương ứng</td></tr><tr id="term-lexical-scope"><td>lexical scope</td><td>/ˈlɛksɪkəl skoʊp/</td><td>phạm vi từ vựng</td><td>Xác định chuỗi phạm vi bao quanh theo cấu trúc mã nguồn</td></tr><tr id="term-lexical-environment"><td>lexical environment</td><td>/ˈlɛksɪkəl ɪnˈvaɪrənmənt/</td><td>môi trường từ vựng</td><td>Cách mô tả các binding hiện tại và đường nối tới môi trường ngoài</td></tr><tr id="term-environment-record"><td>environment record</td><td>/ɪnˈvaɪrənmənt ˈrɛkɚd/</td><td>bản ghi môi trường</td><td>Kiểu nội bộ của đặc tả quản lý binding và liên kết <code>[[OuterEnv]]</code></td></tr><tr id="term-scope-chain"><td>scope chain</td><td>/ˈskoʊp ˌtʃeɪn/</td><td>chuỗi phạm vi</td><td>Đường tra tên từ môi trường hiện tại ra các môi trường ngoài</td></tr><tr id="term-shadowing"><td>shadowing</td><td>/ˈʃædoʊɪŋ/</td><td>che khuất tên</td><td>Tên trong phạm vi gần hơn chặn đường tra cùng tên ở ngoài</td></tr><tr id="term-closure"><td>closure</td><td>/ˈkloʊʒɚ/</td><td>bao đóng</td><td>Hàm cùng liên kết tới môi trường nơi nó được tạo</td></tr><tr id="term-capture"><td>capture</td><td>/ˈkæptʃɚ/</td><td>giữ liên kết tới biến ngoài</td><td>Cho phép hàm truy cập binding từ môi trường bao quanh</td></tr><tr id="term-receiver"><td>receiver</td><td>/rɪˈsivɚ/</td><td>đối tượng nhận lời gọi</td><td>Giá trị dùng làm <code>thisArgument</code> trong lời gọi qua property thông thường</td></tr><tr id="term-call-site"><td>call site</td><td>/ˈkɔl ˌsaɪt/</td><td>vị trí gọi</td><td>Biểu thức gọi quyết định receiver trong lời gọi hàm thông thường</td></tr><tr id="term-bound-function"><td>bound function</td><td>/ˈbaʊnd ˌfʌŋkʃən/</td><td>hàm đã bind</td><td>Function object mới giữ target, giá trị <code>this</code> và đối số đã bind</td></tr><tr id="term-constructor"><td>constructor</td><td>/kənˈstrʌktɚ/</td><td>hàm khởi tạo</td><td>Đối tượng có hành vi <code>[[Construct]]</code> để dùng với <code>new</code></td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-tach-ba-cau-hoi-khi-doc-mot-ham">WHAT: Tách ba câu hỏi khi đọc một hàm</h3>
+<p>Scope cho biết tên thuộc vùng nào của code. Khi chạy, môi trường tương ứng chứa các binding. Một block, một lời gọi hàm hay một module có thể có môi trường riêng. <code>let</code> và <code>const</code> có phạm vi block, <code>var</code> trong hàm thuộc phạm vi <code>var</code> của hàm đó. <code>import</code> đưa tên vào phạm vi module. Với trạng thái binding trước dòng khai báo, xem bài 1.1.</p>
+<p>Closure là hàm cùng liên kết tới môi trường lúc tạo. Một hàm có thể dùng tên ở môi trường ngoài ngay trong lúc hàm bao vẫn đang chạy, hoặc ở lần gọi sau khi hàm bao đã trả về. Khi đó phép đọc lấy giá trị hiện thời của binding đã chọn. Nếu muốn snapshot, lưu giá trị vào một binding riêng tại thời điểm chụp. Với giá trị object, hãy xác định cần giữ reference hay cần bản sao, xem bài 1.4.</p>
+<p><code>this</code> của ordinary function theo lời gọi và chế độ của callee. Với <code>account.label()</code>, <code>account</code> là receiver. Với <code>const label = account.label; label()</code>, biểu thức gọi chỉ còn identifier <code>label</code>, nên hàm strict thông thường nhận <code>undefined</code>. Arrow không có binding <code>this</code> riêng và tra <code>this</code> theo môi trường bao quanh.</p>
+<h3 id="why-doan-sai-nguon-du-lieu-thuong-van-chay">WHY: Đoán sai nguồn dữ liệu thường vẫn chạy</h3>
+<p>Khi một callback giữ cấu hình cũ, kết quả có thể vẫn hợp lệ về kiểu dữ liệu. Hãy hỏi callback đang đọc binding có thể cập nhật hay một giá trị đã tính từ trước. Khi truyền một method cho API khác, hãy xem API đó sẽ gọi callback bằng receiver nào, kể cả khi callback từng được lấy từ một object.</p>
+<h3 id="how-ve-chuoi-tra-ten-roi-doc-lai-bieu-thuc-goi">HOW: Vẽ chuỗi tra tên rồi đọc lại biểu thức gọi</h3>
+<p>Bắt đầu từ môi trường của code đang chạy. Nếu không có tên đó, lần theo <code>[[OuterEnv]]</code>. Dừng khi record có binding. Một hàm tạo ở module scope nhìn thấy tên từ module scope dù caller có biến cùng tên. Còn với <code>this</code>, trước hết xác định loại hàm, sau đó xem callee được gọi bằng property, hàm rời, <code>call/apply</code>, hàm đã <code>bind</code>, hay bằng <code>new</code>. Nếu là arrow, tìm môi trường lexical có binding <code>this</code>.</p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng closure để giữ trạng thái riêng theo một factory call, ví dụ số thứ tự của từng phiên nhập liệu. Nếu caller cần chia sẻ trạng thái qua nhiều nơi, biểu diễn nơi lưu và luồng cập nhật đủ rõ để debug.</li><li>Dùng arrow cho callback cần <code>this</code> của method bao quanh. Dùng method thông thường nếu API cần nhận receiver của từng lời gọi.</li><li>Truyền input tường minh cho logic dùng ở nhiều nơi. Khi API chỉ nhận callback còn method cần receiver, dùng <code>bind</code> hoặc wrapper. Nếu phải hủy đăng ký sau đó, lưu callback đã đăng ký.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Hàm được gọi từ một scope khác vẫn giữ đường nối tới phạm vi lúc định nghĩa. Call stack chỉ cho biết đường gọi.</li><li>Một object literal không tự tạo scope cho các property. Viết arrow làm property cũng không tạo <code>this</code> của object literal.</li><li>Hai lần <code>bind</code> tạo hai function object. Cùng target và cùng receiver vẫn cho hai callback có danh tính khác nhau.</li><li>Chuyện callback thuộc render nào trong React xem bài 2.2. Khi cần phân tích object còn được giữ bao lâu trong heap, xem bài 1.5.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Tên <code>LexicalEnvironment</code> là thành phần của execution context. Trong đặc tả hiện hành, nó trỏ tới Environment Record. Record có <code>[[OuterEnv]]</code> trỏ ra record ngoài hoặc <code>null</code>. Mô hình «môi trường = các binding cục bộ + đường nối ra ngoài» đủ để lần các ví dụ trong bài. Tùy loại record, các binding có hành vi khác nhau. Chẳng hạn Module Environment Record hỗ trợ import gián tiếp tới binding của module xuất.</p>
+<p>Với <code>function makeReader(prefix) { return () =&gt; prefix; }</code>, giả sử <code>const read = makeReader(&quot;APAC&quot;);</code>, cơ chế đọc <code>read()</code> đi qua các bước sau.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Thao tác đặc tả</th><th>Kết quả quan sát</th></tr></thead><tbody><tr><td>1. Vào factory</td><td>Lời gọi tạo Function Environment Record và khởi tạo tham số</td><td><code>prefix</code> nhận giá trị <code>&quot;APAC&quot;</code> của lượt gọi này</td></tr><tr><td>2. Tạo arrow</td><td>Hàm mới lấy môi trường đang chạy làm <code>[[Environment]]</code></td><td>Arrow gắn với môi trường của lượt gọi factory</td></tr><tr><td>3. Trả arrow</td><td>Factory rời execution context stack, caller giữ function object</td><td>Caller có thể gọi <code>read</code> về sau</td></tr><tr><td>4. Gọi <code>read()</code></td><td>Môi trường cho lời gọi mới nối ra <code>read.[[Environment]]</code> theo mô hình</td><td>Biến cùng tên ở caller không vào chuỗi này</td></tr><tr><td>5. Đọc <code>prefix</code></td><td><code>ResolveBinding</code> tra record hiện tại rồi lần <code>[[OuterEnv]]</code></td><td>Binding của factory trả <code>&quot;APAC&quot;</code></td></tr></tbody></table></div>
+<p>Với <code>obj.format()</code>, phép truy cập property trước lời gọi cho đặc tả biết cả giá trị hàm và base của reference. <code>EvaluateCall</code> lấy receiver từ reference đó. Nếu hàm strict được gọi trực tiếp qua một biến cục bộ, receiver ban đầu là <code>undefined</code> và <code>OrdinaryCallBindThis</code> giữ nguyên. Nếu hàm non-strict thông thường nhận <code>undefined</code> hoặc <code>null</code>, đặc tả dùng global this của realm của hàm. Primitive khác được bọc thành object. Với arrow, <code>OrdinaryCallBindThis</code> bỏ qua bước bind và <code>ResolveThisBinding</code> đi ra môi trường có <code>this</code>.</p>
+<p><code>bind</code> tạo bound function lưu target, receiver và các đối số đầu. Khi gọi, nó chuyển tiếp receiver đã lưu và ghép các đối số. Nếu target hỗ trợ <code>[[Construct]]</code>, bound function cũng hỗ trợ <code>new</code>. Khi đó nó chuyển tiếp đối số đã bind sang thao tác construct và bỏ qua receiver đã bind. <a href="https://tc39.es/ecma262/multipage/ecmascript-language-expressions.html#sec-evaluatecall" target="_blank" rel="noopener noreferrer">ECMAScript, EvaluateCall</a>, <a href="https://tc39.es/ecma262/multipage/ordinary-and-exotic-objects-behaviours.html#sec-ordinarycallbindthis" target="_blank" rel="noopener noreferrer">ECMAScript, OrdinaryCallBindThis</a>, <a href="https://tc39.es/ecma262/multipage/ordinary-and-exotic-objects-behaviours.html#sec-bound-function-exotic-objects" target="_blank" rel="noopener noreferrer">ECMAScript, Bound Function Exotic Objects</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Trong sơ đồ học, vẽ một hộp cho mỗi môi trường có liên quan, rồi nối arrow với hộp nơi nó được tạo. ECMAScript yêu cầu hành vi của việc đọc và ghi binding. Environment Record không phải object JavaScript mà ứng dụng có thể duyệt. Engine được tự chọn cách lưu và tối ưu, miễn giữ nguyên hành vi quan sát được. Bảng Scope trong debugger là cách engine trình bày biến tại điểm dừng. <a href="https://tc39.es/ecma262/multipage/executable-code-and-execution-contexts.html#sec-environment-records" target="_blank" rel="noopener noreferrer">ECMAScript, Environment Records</a>, <a href="https://tc39.es/ecma262/multipage/ecmascript-language-functions-and-classes.html#sec-arrow-function-definitions" target="_blank" rel="noopener noreferrer">ECMAScript, Arrow Function Definitions</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-graph" data-diagram="graph"><figcaption class="diagram-title">Đường tra prefix của callback do factory tạo</figcaption><div class="diagram-scroll"><svg role="img" aria-labelledby="diag-title-graph-1" viewBox="0 0 418 326" width="418" height="326" class="diagram-svg diagram-graph"><title id="diag-title-graph-1">Đường tra prefix của callback do factory tạo</title><defs><marker id="graph-arrow-1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="diag-arrowhead"/></marker></defs><path d="M 209 78 C 209 113, 209 113, 209 148" fill="none" class="diag-edge" marker-end="url(#graph-arrow-1)"/><g class="graph-edge-label"><rect x="133" y="95" width="152" height="36" rx="4" class="diag-label-bg"/><text x="209" y="109" text-anchor="middle" class="diag-edge-text"><tspan x="209" dy="0">đi ra qua môi trường</tspan><tspan x="209" dy="15">lúc tạo</tspan></text></g><path d="M 209 192 C 209 227, 115.5 227, 115.5 262" fill="none" class="diag-edge" marker-end="url(#graph-arrow-1)"/><g class="graph-edge-label"><rect x="84.75" y="209" width="155" height="36" rx="4" class="diag-label-bg"/><text x="162.25" y="223" text-anchor="middle" class="diag-edge-text"><tspan x="162.25" dy="0">tìm tiếp nếu chưa có</tspan><tspan x="162.25" dy="15">tên</tspan></text></g><g class="graph-node"><rect x="148" y="20" width="122" height="58" rx="8" class="diag-node-box"/><text x="209" y="45" text-anchor="middle" class="diag-node-text"><tspan x="209" dy="0">Callback đọc</tspan><tspan x="209" dy="18">prefix</tspan></text></g><g class="graph-node"><rect x="124" y="152" width="170" height="40" rx="8" class="diag-node-box"/><text x="209" y="177" text-anchor="middle" class="diag-node-text"><tspan x="209" dy="0">Môi trường factory</tspan></text></g><g class="graph-node"><rect x="36" y="266" width="159" height="40" rx="8" class="diag-node-box"/><text x="115.5" y="291" text-anchor="middle" class="diag-node-text"><tspan x="115.5" dy="0">Môi trường module</tspan></text></g><g class="graph-node"><rect x="227" y="266" width="155" height="40" rx="8" class="diag-node-box"/><text x="304.5" y="291" text-anchor="middle" class="diag-node-text"><tspan x="304.5" dy="0">Môi trường caller</tspan></text></g></svg></div></figure>
+<p>Đọc từ callback theo mũi tên. Khi factory có <code>prefix</code>, phép tra dừng ở đó. Caller nằm riêng vì hoạt động gọi callback và chuỗi tra tên là hai quan hệ khác nhau.</p>
+<ul><li><strong>Scope Chain.</strong> Tìm <code>x</code> từ <code>inner()</code> bằng <strong>Step Lookup</strong>. Lặp lại từ <code>helper()</code> và đoán vì sao lần này nhận <code>&quot;global-x&quot;</code> dù helper được gọi trong inner.</li><li><strong>Closure Counter.</strong> Hai counter bắt đầu ở <code>0</code>. Bấm <strong>+1</strong> trên counter thứ nhất và đoán số của counter còn lại. Ở phần vòng lặp, bấm <strong>Chạy tất cả fns<a href="#">0..2</a></strong> với cả hai chế độ. Chế độ <code>let</code> chạy đúng <code>for (let ...)</code>, mỗi vòng lặp có một binding riêng.</li><li><strong>This Call Site.</strong> Chọn <strong>Normal function</strong> ở strict mode và so <code>fn()</code> với <code>obj.fn()</code>. Chuyển sang <strong>Bound</strong> rồi so <code>fn.call(customObj)</code> với <code>new fn()</code>. Dùng ví dụ 3 để kiểm chứng arrow. Mẫu arrow là property của object literal ra <code>undefined</code>: object literal không cấp <code>this</code>, và ở cấp ESM <code>this</code> bên ngoài là <code>undefined</code>.</li></ul>
+      <div class="sim-stack"><div class="sim" data-sim="scope-chain"></div>
+<div class="sim" data-sim="closure-counter"></div>
+<div class="sim" data-sim="this-call-site"></div></div>
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-ten-prefix-cua-caller-trung-voi-ten-trong-factory">Ví dụ 1: Tên prefix của caller trùng với tên trong factory</h3>
+<p>Chọn prefix cho một formatter dùng ở hai nơi. Caller tình cờ có biến cùng tên.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> prefix = <span class="tk-str">&quot;module&quot;</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">makeLabel</span>(prefix) {
+  <span class="tk-kw">return</span> (code) =&gt; prefix + <span class="tk-str">&quot;-&quot;</span> + code;
+}
+
+<span class="tk-kw">function</span> <span class="tk-fn">render</span>(label) {
+  <span class="tk-kw">const</span> prefix = <span class="tk-str">&quot;caller&quot;</span>;
+  console.<span class="tk-fn">log</span>(prefix, <span class="tk-fn">label</span>(<span class="tk-str">&quot;A7&quot;</span>));
+}
+
+<span class="tk-fn">render</span>(<span class="tk-fn">makeLabel</span>(<span class="tk-str">&quot;inventory&quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">makeLabel</span>(prefix)(<span class="tk-str">&quot;B2&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">caller inventory-A7
+module-B2</code></pre></div>
+<p><code>render</code> đọc <code>prefix</code> của chính nó khi tính đối số đầu của <code>console.log</code>. Arrow được tạo trong <code>makeLabel</code> đọc tham số của lượt gọi factory đã tạo ra nó. Lượt gọi factory thứ hai nhận <code>&quot;module&quot;</code> vì biểu thức đối số được đánh giá ở cấp module.</p>
+<p><strong>Lỗi thường gặp</strong> Vẽ scope chain của arrow chạy qua frame <code>render</code> chỉ vì <code>render</code> nằm ngay dưới nó trong call stack.</p>
+<p><strong>Ứng dụng production</strong> Khi một formatter luôn dùng prefix cũ, tìm nơi tạo formatter và giá trị nó nhận ở thời điểm đó.</p>
+<h3 id="vi-du-2-hai-thao-tac-chung-bo-dem-hai-factory-call-doc-lap">Ví dụ 2: Hai thao tác chung bộ đếm, hai factory call độc lập</h3>
+<p>Một phiên nhập liệu cần thao tác tăng và đọc số lượng. Hai phiên phải bắt đầu riêng.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">makeCounter</span>() {
+  <span class="tk-kw">let</span> count = <span class="tk-num">0</span>;
+  <span class="tk-kw">return</span> {
+    next: () =&gt; ++count,
+    read: () =&gt; count,
+  };
+}
+
+<span class="tk-kw">const</span> first = <span class="tk-fn">makeCounter</span>();
+<span class="tk-kw">const</span> second = <span class="tk-fn">makeCounter</span>();
+console.<span class="tk-fn">log</span>(first.<span class="tk-fn">next</span>(), first.<span class="tk-fn">read</span>(), second.<span class="tk-fn">read</span>());
+console.<span class="tk-fn">log</span>(second.<span class="tk-fn">next</span>(), first.<span class="tk-fn">next</span>(), second.<span class="tk-fn">read</span>());</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">1 1 0
+1 2 1</code></pre></div>
+<p>Hai arrow của <code>first</code> tra cùng binding <code>count</code> của lượt gọi đầu. <code>next</code> ghi vào binding, <code>read</code> đọc kết quả đang có. <code>second</code> có binding khác do factory chạy lần nữa. <code>console.log</code> nhận đối số từ trái sang phải, nên thao tác <code>next</code> đã xong trước lần đọc đứng sau nó.</p>
+<p><strong>Lỗi thường gặp</strong> Chuyển <code>count</code> lên module scope để «dùng chung» hai thao tác. Khi đó các phiên cũng chia sẻ biến đó.</p>
+<p><strong>Ứng dụng production</strong> Tạo bộ đếm riêng cho từng phiên upload và kiểm thử hai phiên chạy xen kẽ.</p>
+<h3 id="vi-du-3-arrow-lam-property-va-arrow-duoc-tao-ben-trong-method">Ví dụ 3: Arrow làm property và arrow được tạo bên trong method</h3>
+<p>Hai arrow nhìn giống nhau nhưng nằm ở hai nơi có môi trường bao quanh khác nhau. Chạy block dưới dạng ESM.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> invoice = {
+  prefix: <span class="tk-str">&quot;INV&quot;</span>,
+  readAtModule: () =&gt; <span class="tk-kw">this</span>?.prefix,
+  <span class="tk-fn">makeReader</span>() {
+    <span class="tk-kw">return</span> () =&gt; <span class="tk-kw">this</span>.prefix;
+  },
+};
+
+<span class="tk-kw">const</span> read = invoice.<span class="tk-fn">makeReader</span>();
+console.<span class="tk-fn">log</span>(invoice.<span class="tk-fn">readAtModule</span>());
+console.<span class="tk-fn">log</span>(read.<span class="tk-fn">call</span>({ prefix: <span class="tk-str">&quot;OTHER&quot;</span> }));
+invoice.prefix = <span class="tk-str">&quot;DRAFT&quot;</span>;
+console.<span class="tk-fn">log</span>(<span class="tk-fn">read</span>());</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">undefined
+INV
+DRAFT</code></pre></div>
+<p><code>readAtModule</code> đọc <code>this</code> cấp module, giá trị là <code>undefined</code>. <code>invoice.makeReader()</code> đưa <code>invoice</code> vào <code>this</code> của method, và arrow bên trong dùng binding đó. <code>call</code> không thay binding lexical của arrow. Arrow đọc property lúc được gọi nên thấy giá trị <code>&quot;DRAFT&quot;</code> sau khi object đổi.</p>
+<p><strong>Lỗi thường gặp</strong> Đổi method thành arrow trong object literal để sửa mất <code>this</code>. Phải kiểm tra môi trường lexical nơi arrow được tạo.</p>
+<p><strong>Ứng dụng production</strong> Trả arrow từ method nếu callback cần tiếp tục dùng instance đã nhận lời gọi tạo callback. Nếu caller cần chọn instance, truyền instance vào hàm hoặc dùng method thông thường.</p>
+<h3 id="vi-du-4-cung-formatter-nhung-receiver-va-doi-so-den-tu-cac-cho-khac-nhau">Ví dụ 4: Cùng formatter nhưng receiver và đối số đến từ các chỗ khác nhau</h3>
+<p>Xem lời gọi nào giữ object gốc và thao tác nào tạo một callable mới.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> profile = {
+  prefix: <span class="tk-str">&quot;profile&quot;</span>,
+  <span class="tk-fn">format</span>(kind, id) {
+    <span class="tk-kw">return</span> <span class="tk-kw">this</span>.prefix + <span class="tk-str">&quot;:&quot;</span> + kind + <span class="tk-str">&quot;-&quot;</span> + id;
+  },
+};
+
+<span class="tk-kw">const</span> alternate = { prefix: <span class="tk-str">&quot;alt&quot;</span> };
+<span class="tk-kw">const</span> format = profile.format;
+<span class="tk-kw">const</span> formatRow = format.<span class="tk-fn">bind</span>(profile, <span class="tk-str">&quot;row&quot;</span>);
+
+console.<span class="tk-fn">log</span>(profile.<span class="tk-fn">format</span>(<span class="tk-str">&quot;row&quot;</span>, <span class="tk-num">7</span>));
+console.<span class="tk-fn">log</span>(format.<span class="tk-fn">call</span>(alternate, <span class="tk-str">&quot;row&quot;</span>, <span class="tk-num">7</span>));
+console.<span class="tk-fn">log</span>(format.<span class="tk-fn">apply</span>(alternate, [<span class="tk-str">&quot;row&quot;</span>, <span class="tk-num">7</span>]));
+console.<span class="tk-fn">log</span>(formatRow.<span class="tk-fn">call</span>(alternate, <span class="tk-num">7</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">profile:row-7
+alt:row-7
+alt:row-7
+profile:row-7</code></pre></div>
+<p>Lời gọi đầu lấy receiver từ property reference. <code>call</code> nhận receiver và từng đối số, <code>apply</code> nhận receiver và một object dạng mảng ở đối số thứ hai trong ví dụ. <code>bind</code> tạo hàm mới nhận phần đối số còn lại. <code>call(alternate, 7)</code> gọi hàm mới nhưng nó chuyển tiếp receiver đã lưu là <code>profile</code>.</p>
+<p><strong>Lỗi thường gặp</strong> Cố đổi receiver của bound function bằng <code>call</code> hoặc tạo lại <code>bind</code> ở bước cleanup.</p>
+<p><strong>Ứng dụng production</strong> Với adapter cần cùng một receiver trong suốt vòng đời, bind một lần tại nơi tạo adapter rồi tái sử dụng.</p>
+<h3 id="vi-du-5-bound-constructor-giu-doi-so-va-tao-instance-moi">Ví dụ 5: Bound constructor giữ đối số và tạo instance mới</h3>
+<p>Một constructor thông thường nhận prefix cố định khi dùng qua bound function.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-type">Record</span>(prefix, id) {
+  <span class="tk-kw">this</span>.key = prefix + <span class="tk-str">&quot;-&quot;</span> + id;
+}
+
+<span class="tk-kw">const</span> receiver = { key: <span class="tk-str">&quot;untouched&quot;</span> };
+<span class="tk-kw">const</span> <span class="tk-type">Order</span> = <span class="tk-type">Record</span>.<span class="tk-fn">bind</span>(receiver, <span class="tk-str">&quot;order&quot;</span>);
+<span class="tk-kw">const</span> order = <span class="tk-kw">new</span> <span class="tk-fn">Order</span>(<span class="tk-num">7</span>);
+
+console.<span class="tk-fn">log</span>(order.key, receiver.key);
+console.<span class="tk-fn">log</span>(order <span class="tk-kw">instanceof</span> <span class="tk-type">Record</span>);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">order-7 untouched
+true</code></pre></div>
+<p><code>Record</code> có <code>[[Construct]]</code> nên <code>Order</code> dùng được với <code>new</code>. Lần construct trực tiếp qua bound function chuyển đối số <code>&quot;order&quot;</code> và <code>7</code> sang <code>Record</code>. <code>this</code> trong constructor là instance mới. Với constructor này, instance kế thừa từ <code>Record.prototype</code>.</p>
+<p><strong>Lỗi thường gặp</strong> Cho rằng bound receiver cũng nhận ghi property khi dùng <code>new</code>. Arrow vẫn không construct được sau khi <code>bind</code>.</p>
+<p><strong>Ứng dụng production</strong> Khi API nhận cả factory và constructor, làm rõ hợp đồng gọi. Một factory tường minh như <code>id =&gt; new Record(&quot;order&quot;, id)</code> dễ đọc nếu caller chỉ cần tạo instance.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cách truyền thao tác</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Method gọi qua <code>obj.run()</code></td><td>Receiver hiện rõ tại nơi gọi</td><td>Tách method khỏi object có thể mất receiver</td><td>Lời gọi trực tiếp trên instance</td></tr><tr><td>Wrapper <code>value =&gt; obj.run(value)</code></td><td>Receiver và hợp đồng đối số hiện rõ</td><td>Mỗi lần tạo wrapper có danh tính mới</td><td>Chuyển chữ ký của callback sang chữ ký method</td></tr><tr><td><code>obj.run.bind(obj)</code> một lần</td><td>Cố định receiver và có thể đặt đối số đầu</td><td>Giữ function object đích của thời điểm bind, cần lưu bound function để gỡ</td><td>Callback cần receiver ổn định</td></tr><tr><td>Hàm nhận <code>config</code> tường minh</td><td>Phụ thuộc thấy ngay ở chữ ký, dễ thay input trong test</td><td>Caller phải cung cấp dữ liệu ở mọi lần gọi</td><td>Logic dùng được từ nhiều kênh gọi khác nhau</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Cách đọc cấu hình trong callback</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Đọc binding tại thời điểm gọi</td><td>Thấy giá trị mới khi callback chạy</td><td>Kết quả có thể thay đổi sau khi đăng ký</td><td>Tác vụ cần thiết lập mới nhất</td></tr><tr><td>Tính giá trị trước rồi capture</td><td>Cố định dữ kiện của thời điểm tạo đối với giá trị primitive</td><td>Giá trị dẫn xuất có thể cũ khi dữ liệu nguồn đổi</td><td>Giữ dữ kiện tại lúc bắt đầu một thao tác</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (15)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Closure là gì và bạn dùng nó khi nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Closure là một hàm đi cùng môi trường lexical nơi nó được tạo. Hàm vẫn đọc được biến ở scope bên ngoài khi chạy về sau. Ví dụ, khi cần nhiều mức giảm giá, có thể tạo hàm tính giá với <code>makeDiscount(0.1)</code> để hàm đó dùng mức 10% mỗi khi nhận một giá mới.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>makeDiscount(rate)</code> có thể trả về <code>price =&gt; price * (1 - rate)</code>. Mỗi lần gọi <code>makeDiscount</code> tạo binding <code>rate</code> riêng, nên hai hàm có thể dùng hai mức giảm khác nhau. <strong>Bẫy follow-up.</strong> Nếu binding giữ một object cấu hình và code sửa property của object đó, lần gọi sau sẽ đọc property mới.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Lexical scope là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Lexical scope nghĩa là phạm vi tra biến được xác định theo vị trí của đoạn code trong mã nguồn. JavaScript tìm tên trong scope hiện tại rồi đi ra các scope bao quanh. Ví dụ, nếu bên ngoài block có <code>currency</code> là <code>&quot;USD&quot;</code> và bên trong block khai báo <code>currency</code> là <code>&quot;VND&quot;</code>, câu log trong block sẽ in <code>&quot;VND&quot;</code> sau khi biến đó được khởi tạo.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Hai khai báo cùng tên trong hai scope tạo hai binding riêng. Tên ở scope trong che tên ở scope ngoài trong suốt block. <strong>Bẫy follow-up.</strong> Nếu log <code>currency</code> ngay đầu block trước khai báo <code>let currency</code>, phép đọc gặp TDZ của binding bên trong. Xem bài 1.1.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">this trong JavaScript được xác định thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Với hàm thông thường, <code>this</code> phụ thuộc vào cách gọi hàm. Ví dụ, khi gọi <code>cart.total()</code>, <code>this</code> bên trong method là <code>cart</code>. Arrow function dùng <code>this</code> từ scope bao quanh nó, nên một arrow tạo bên trong <code>cart.total()</code> có thể dùng cùng <code>this</code> của lần gọi đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Lời gọi method lấy receiver từ property reference. <code>call</code>, <code>apply</code> hoặc <code>bind</code> cho phép chỉ định <code>this</code> cho hàm thông thường, còn <code>new</code> với constructor hàm thông thường tạo object dùng làm <code>this</code>. <strong>Bẫy follow-up.</strong> Nếu <code>total</code> là method strict, <code>(cart.total)()</code> vẫn giữ receiver <code>cart</code>. Với <code>(0, cart.total)()</code>, toán tử dấu phẩy lấy giá trị hàm ra khỏi property reference, nên <code>this</code> là <code>undefined</code>.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">call, apply và bind khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p><code>call</code> và <code>apply</code> gọi hàm ngay với <code>this</code> được chỉ định. Ví dụ, <code>format.call(cart, &quot;VND&quot;)</code> truyền từng đối số, còn <code>format.apply(cart, [&quot;VND&quot;])</code> truyền qua một mảng. <code>format.bind(cart, &quot;VND&quot;)</code> trả về một hàm mới đã giữ <code>this</code> và đối số đầu để gọi sau.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>bind</code> có thể giữ sẵn một phần danh sách đối số. Khi gọi hàm đã bind, các đối số mới được nối sau các đối số đã giữ. <strong>Bẫy follow-up.</strong> <code>apply</code> đọc <code>length</code> và các chỉ số từ object dạng mảng. Nếu đối số nằm trong một <code>Set</code>, có thể đổi sang mảng bằng <code>Array.from</code> trước khi truyền vào.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Vì sao formatter vẫn dùng prefix của factory khi hàm render có prefix trùng tên?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Formatter được tạo trong factory nên nó tra tên về môi trường của lần gọi factory đó. Hàm render gọi formatter nhưng biến <code>prefix</code> của render không nằm trong chuỗi tra của formatter.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Function object giữ <code>[[Environment]]</code>. Môi trường của lời gọi formatter nối ra record đó. Khi tra <code>prefix</code>, phép tra dừng tại binding gần nhất chứa tên. <strong>Bẫy follow-up.</strong> Nếu render truyền <code>prefix</code> làm đối số và formatter khai báo tham số nhận nó, formatter đọc tham số của chính nó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Một block chứa let làm đổi LexicalEnvironment hay đẩy thêm execution context?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Với block thông thường, context đang chạy vẫn là context cũ. Khi vào block, JavaScript trỏ <code>LexicalEnvironment</code> tới record mới. Khi ra block, nó khôi phục record trước đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Record mới có <code>[[OuterEnv]]</code> trỏ về môi trường bao quanh. Nếu một callback được tạo trong block và còn được giữ sau khi block kết thúc, callback vẫn có thể tra binding của block. <strong>Bẫy follow-up.</strong> Ra khỏi block làm tên không còn truy cập trực tiếp từ code bên ngoài. Đường tra của callback đã tạo trong block vẫn tồn tại.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Khi nào obj.prefix và tên prefix trần đi theo hai đường tra khác nhau?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Trong <code>obj.prefix</code>, JavaScript tra tên <code>obj</code> rồi đọc property <code>prefix</code> trên giá trị nhận được. Còn <code>prefix</code> đứng riêng được tra theo scope chain. Một property trùng tên không tự trở thành biến cục bộ.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Method <code>format() { return prefix; }</code> dùng identifier trần. Đổi thân thành <code>return this.prefix</code> thì trước hết nó phân giải <code>this</code> rồi truy cập property trên receiver. <strong>Bẫy follow-up.</strong> Đặt method vào object có property <code>prefix</code> thôi vẫn chưa đủ để identifier trần đọc được property đó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Khi read và increment thoát khỏi cùng một factory call, vì sao read thấy số vừa tăng?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Hai callback dùng chung binding <code>count</code> của lần gọi đó. <code>increment</code> ghi giá trị mới vào binding và <code>read</code> lấy giá trị hiện tại. Gọi factory lần nữa mới tạo một <code>count</code> riêng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>return { read, increment }</code> trả về các function object đã gắn cùng vùng lexical có <code>count</code>. Nếu trả thêm <code>initialCount: count</code>, property đó nhận giá trị số ở thời điểm dựng object. <strong>Bẫy follow-up.</strong> So <code>initialCount</code> với <code>read()</code> sau một lần tăng để phân biệt snapshot với lần đọc binding.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Vì sao hàm tạo nhãn theo request vẫn có thể dùng nhầm prefix của request khác?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ xem <code>prefix</code> được khai báo trong factory hay ở cấp module. Nếu mỗi request ghi chung vào một biến cấp module, formatter của request đầu có thể đọc giá trị mà request sau vừa ghi. Tôi sẽ truyền <code>prefix</code> vào từng lượt tạo formatter.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Có thể tái hiện đồng bộ. Tạo formatter A với prefix A, tạo formatter B với prefix B, rồi mới gọi formatter A. Nếu factory gán vào biến chung trước khi trả mỗi callback, A đọc prefix B. Sửa bằng <code>function makeFormatter(prefix) { return id =&gt; prefix + id; }</code> để mỗi lượt có tham số riêng. <strong>Bẫy follow-up.</strong> Hai tham số riêng vẫn có thể trỏ cùng một object cấu hình. Nếu cần cô lập giá trị prefix, truyền chuỗi prefix vào từng lượt tạo.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Vì sao đặt let ở ngoài vòng for vẫn làm mọi callback thấy cùng một index?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p><code>let i; for (i = 0; …)</code> chỉ khai báo một binding <code>i</code> để mọi callback cùng đọc. Nếu tôi viết <code>for (let i = 0; …)</code>, mỗi lượt có binding từ đầu vòng riêng, nên callback giữ đúng index của lượt tạo nó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với <code>for</code> ba biểu thức và <code>let</code> ở initializer, <code>CreatePerIterationEnvironment</code> tạo binding cho lượt kế, sao giá trị từ lượt cũ rồi biểu thức cập nhật chạy với môi trường mới. <strong>Bẫy follow-up.</strong> <code>for (const row of rows)</code> cũng có binding lexical mới mỗi lượt. Với <code>for (row of rows)</code> và <code>row</code> khai báo bên ngoài, các lần gán đổi cùng một binding. <a href="https://tc39.es/ecma262/multipage/ecmascript-language-statements-and-declarations.html#sec-createperiterationenvironment" target="_blank" rel="noopener noreferrer">ECMAScript, CreatePerIterationEnvironment</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q11" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q11</span>
+            <span class="qa-title">Điều gì xảy ra với this khi tách service.run bằng destructuring rồi gọi run()?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Destructuring lấy giá trị hàm. Nếu method được định nghĩa trong ESM, gọi rời bằng <code>run()</code> sẽ cho <code>this</code> là <code>undefined</code>. Tôi sẽ gọi qua <code>service.run()</code> hoặc tạo callback giữ receiver cần dùng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>So <code>service.run()</code> và <code>const { run } = service; run()</code>. Trường hợp đầu giữ property reference cho phép lấy receiver. Trường hợp sau tạo binding mới chứa giá trị hàm, rồi gọi qua binding đó. <strong>Bẫy follow-up.</strong> <code>other.run = service.run; other.run()</code> đưa <code>other</code> vào <code>this</code> nếu method là hàm thông thường chưa bind.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q12" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q12</span>
+            <span class="qa-title">Vì sao arrow khai báo ngay trong object literal không lấy object đó làm this?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Object literal không tạo binding <code>this</code>. Arrow tra <code>this</code> ở môi trường lexical bao quanh. Nếu object nằm ngay ở cấp ESM, <code>this</code> nó đọc là <code>undefined</code> dù tôi gọi arrow qua property.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Dùng <code>{ run() { return this.id; } }</code> nếu cần receiver của lời gọi. Nếu method <code>makeRun()</code> trả arrow đọc <code>this.id</code>, arrow đó dùng <code>this</code> của lần gọi <code>makeRun</code>. <strong>Bẫy follow-up.</strong> <code>obj.makeRun.call(other)</code> khiến arrow được tạo dùng <code>this</code> từ lượt method có receiver <code>other</code>.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q13" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q13</span>
+            <span class="qa-title">Nếu adapter đã bind receiver và đối số đầu, gọi bind lần nữa có tác dụng gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Lần bind sau tạo một hàm mới và có thể chèn thêm đối số. Receiver của hàm đích vẫn đến từ lần bind đầu. Nếu tôi chỉ muốn đổi receiver của một lần gọi, tôi sẽ dùng <code>call</code> hoặc <code>apply</code> trên hàm gốc.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với <code>f.bind(a, 1).bind(b, 2)(3)</code>, lớp ngoài gọi lớp trong với <code>b</code> và các đối số <code>2, 3</code>. Lớp trong dùng receiver <code>a</code> đã lưu và chuyển <code>1, 2, 3</code> tới <code>f</code>. <strong>Bẫy follow-up.</strong> Khác biệt giữa <code>call</code> và <code>apply</code> nằm ở cách truyền danh sách đối số. Cả hai nhận receiver cho lời gọi đó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q14" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q14</span>
+            <span class="qa-title">Khi new được gọi trên bound constructor, đối tượng nào nhận các phép ghi this?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Với constructor hàm thông thường, <code>new</code> khởi tạo instance mới. Đối số đã bind vẫn được chuyển tiếp, còn receiver bind sẵn bị bỏ qua. Tôi sẽ kiểm tra target thực sự dùng được với <code>new</code> trước.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Bound function chỉ có <code>[[Construct]]</code> nếu target có. Đường construct ghép bound arguments với đối số lúc gọi và chuyển sang target. <strong>Bẫy follow-up.</strong> Nếu constructor hàm thông thường trả một object tường minh, object đó là kết quả của biểu thức <code>new</code> dù phép ghi <code>this</code> đã xảy ra trên instance được cấp ban đầu.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q15" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q15</span>
+            <span class="qa-title">Vì sao method gọi rời có thể đọc được global this ở legacy script nhưng lỗi sau khi chuyển sang ESM?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Với lời gọi rời của hàm thông thường, giá trị <code>this</code> ban đầu là <code>undefined</code>. Hàm non-strict thay nó bằng global this. Hàm được định nghĩa trong ESM chạy strict và giữ <code>undefined</code>, nên đọc property trên đó ném lỗi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Chế độ của callee quyết định bước bind, kể cả khi caller và callee nằm ở hai file khác chế độ. Dùng receiver tường minh hoặc truyền dữ liệu mà hàm cần. <strong>Bẫy follow-up.</strong> <code>read.call(7)</code> đưa số <code>7</code> nguyên dạng vào hàm strict, còn hàm non-strict thông thường nhận object bọc số.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Các nút chọn dòng đều dùng index sau lần lặp cuối</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">state</span>
+              
+              <span class="chip chip-sm">javascript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Màn hình dựng trước một callback chọn dòng cho mỗi hàng. Callback chỉ chạy sau khi danh sách nút đã được tạo.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Bấm vào dòng nào cũng không có mã hàng. Với hai dòng, cả hai callback đều đọc index <code>2</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>var i</code> khai báo một binding cho cả lần gọi <code>makeActions</code>. Mỗi arrow đọc đúng binding đó lúc chạy. Khi vòng lặp kết thúc, <code>i</code> đã bằng <code>rows.length</code>.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block độc lập. Tạo hai action trước, sau đó gọi action cho từng dòng. Bản trước sửa trả <code>missing</code> hai lần.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đặt breakpoint trong callback. Quan sát <code>i</code> ở lần gọi action thứ nhất và thứ hai sau khi <code>makeActions</code> trả về. So với chỉ số hợp lệ của mảng.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js hoặc DevTools, breakpoint trong callback và bảng Scope.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dùng <code>let i</code> ngay trong phần khai báo ở đầu vòng <code>for</code>. Callback giữ binding của lượt lặp đã tạo ra nó.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">makeActions</span>(rows) {
+  <span class="tk-kw">const</span> actions = [];
+  <span class="tk-kw">for</span> (<span class="tk-kw">var</span> i = <span class="tk-num">0</span>; i &lt; rows.length; i++) {
+    actions.<span class="tk-fn">push</span>(() =&gt; rows[i]?.id ?? <span class="tk-str">&quot;missing&quot;</span>);
+  }
+  <span class="tk-kw">return</span> actions;
+}
+
+<span class="tk-kw">const</span> [first, second] = <span class="tk-fn">makeActions</span>([{ id: <span class="tk-str">&quot;A7&quot;</span> }, { id: <span class="tk-str">&quot;B2&quot;</span> }]);
+console.<span class="tk-fn">log</span>(<span class="tk-fn">first</span>(), <span class="tk-fn">second</span>());</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">missing missing</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">makeActions</span>(rows) {
+  <span class="tk-kw">const</span> actions = [];
+  <span class="tk-kw">for</span> (<span class="tk-kw">let</span> i = <span class="tk-num">0</span>; i &lt; rows.length; i++) {
+    actions.<span class="tk-fn">push</span>(() =&gt; rows[i]?.id ?? <span class="tk-str">&quot;missing&quot;</span>);
+  }
+  <span class="tk-kw">return</span> actions;
+}
+
+<span class="tk-kw">const</span> [first, second] = <span class="tk-fn">makeActions</span>([{ id: <span class="tk-str">&quot;A7&quot;</span> }, { id: <span class="tk-str">&quot;B2&quot;</span> }]);
+console.<span class="tk-fn">log</span>(<span class="tk-fn">first</span>(), <span class="tk-fn">second</span>());</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">A7 B2</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Binding theo lượt sửa việc chọn sai index. Nếu danh sách còn có thể đổi thứ tự sau khi tạo callback, cần quyết định callback giữ index hiện tại hay giữ ID ổn định của dòng.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm thử ít nhất hai action sau khi hoàn tất vòng lặp. Kiểm tra mã dòng nhận được ở từng action.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu bấm hai dòng đều ra cùng một kết quả, tôi sẽ xem index lúc callback chạy. Ở đây các callback cùng đọc một <code>var</code> đã tăng đến cuối. Đổi khai báo ở đầu vòng lặp sang <code>let</code> cho mỗi callback một binding đúng với lượt tạo nó.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Xuất mã hàng qua Array.map làm mất receiver của formatter</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">javascript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Tác vụ xuất danh sách đổi từ gọi formatter trực tiếp sang <code>Array.prototype.map</code> để xử lý nhiều mã hàng.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Gọi <code>formatter.label(&quot;A7&quot;)</code> chạy được. Lần chạy cả danh sách ném <code>TypeError</code> khi method đọc <code>this.currency</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Tham số đầu truyền cho <code>map</code> chỉ là giá trị hàm. <code>map</code> truyền <code>thisArg</code> khi gọi callback. Trong bản lỗi, đối số đó bị bỏ trống và method strict nhận <code>undefined</code>.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng bản như file <code>.mjs</code> riêng. Giữ nguyên formatter và hai mã đầu vào. Bản trước sửa phải báo tên lỗi, bản sau sửa phải in cả hai nhãn.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Dừng trong method <code>label</code> và xem <code>this</code>. So lúc gọi trực tiếp qua object với lúc <code>map</code> gọi callback.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node debugger, breakpoint ở lần đọc <code>this.currency</code> và Call Stack để xác định đường gọi qua <code>map</code>.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Truyền <code>formatter</code> làm đối số thứ hai của <code>map</code> để nó dùng đúng receiver khi gọi callback. Giữ nguyên method và dữ liệu.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> formatter = {
+  currency: <span class="tk-str">&quot;USD&quot;</span>,
+  <span class="tk-fn">label</span>(id) {
+    <span class="tk-kw">return</span> <span class="tk-kw">this</span>.currency + <span class="tk-str">&quot; &quot;</span> + id;
+  },
+};
+<span class="tk-kw">const</span> ids = [<span class="tk-str">&quot;A7&quot;</span>, <span class="tk-str">&quot;B2&quot;</span>];
+
+<span class="tk-kw">try</span> {
+  console.<span class="tk-fn">log</span>(ids.<span class="tk-fn">map</span>(formatter.label).<span class="tk-fn">join</span>(<span class="tk-str">&quot; | &quot;</span>));
+} <span class="tk-kw">catch</span> (error) {
+  console.<span class="tk-fn">log</span>(error.name);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">TypeError</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> formatter = {
+  currency: <span class="tk-str">&quot;USD&quot;</span>,
+  <span class="tk-fn">label</span>(id) {
+    <span class="tk-kw">return</span> <span class="tk-kw">this</span>.currency + <span class="tk-str">&quot; &quot;</span> + id;
+  },
+};
+<span class="tk-kw">const</span> ids = [<span class="tk-str">&quot;A7&quot;</span>, <span class="tk-str">&quot;B2&quot;</span>];
+
+<span class="tk-kw">try</span> {
+  console.<span class="tk-fn">log</span>(ids.<span class="tk-fn">map</span>(formatter.label, formatter).<span class="tk-fn">join</span>(<span class="tk-str">&quot; | &quot;</span>));
+} <span class="tk-kw">catch</span> (error) {
+  console.<span class="tk-fn">log</span>(error.name);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">USD A7 | USD B2</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p><code>thisArg</code> ngắn gọn khi API có hỗ trợ. Nếu method cũng nhận đối số tùy chọn ở vị trí thứ hai, <code>map</code> sẽ truyền index vào đó. Wrapper <code>id =&gt; formatter.label(id)</code> hữu ích khi cần kiểm soát cả receiver lẫn đối số.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Khi review một method được truyền dưới dạng callback, kiểm tra receiver và chữ ký mà API thực sự dùng. Test qua đường gọi danh sách.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Gọi trực tiếp thì <code>formatter</code> là receiver. Truyền method cho <code>map</code> thì <code>map</code> quyết định cách gọi. Trong ví dụ này, tôi truyền <code>formatter</code> làm <code>thisArg</code> và chạy lại cả danh sách để kiểm format.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Nhãn tiền tệ giữ USD sau khi màn hình đã chọn JPY</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">state</span>
+              
+              <span class="chip chip-sm">javascript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: UI đăng ký một getter để hiển thị nhãn theo thiết lập hiện tại. Người dùng có thể đổi tiền tệ sau lúc đăng ký.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Thiết lập đọc trực tiếp là <code>JPY</code>. Getter vẫn hiển thị <code>Currency USD</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Getter đọc <code>initialLabel</code>, chuỗi đã tính trước lúc đổi tiền tệ. Muốn thấy giá trị mới, getter phải đọc <code>currency</code> khi được gọi.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block như một module riêng. Tạo getter, gán <code>JPY</code>, rồi gọi chính getter đó. So giá trị được chọn với nhãn hiển thị.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Dừng ngay trong getter sau khi đổi thiết lập. Kiểm tra tên thực sự được đọc và vị trí phép ghép chuỗi trong bản trước sửa.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node debugger với breakpoint trong getter. Có thể log song song thiết lập hiện tại và nhãn trả về.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Chuyển phép ghép chuỗi vào getter. Giữ nguyên thời điểm đổi cấu hình và danh tính getter.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">let</span> currency = <span class="tk-str">&quot;USD&quot;</span>;
+<span class="tk-kw">const</span> initialLabel = <span class="tk-str">&quot;Currency &quot;</span> + currency;
+<span class="tk-kw">const</span> getLabel = () =&gt; initialLabel;
+
+currency = <span class="tk-str">&quot;JPY&quot;</span>;
+console.<span class="tk-fn">log</span>(currency, <span class="tk-fn">getLabel</span>());</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">JPY Currency USD</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">let</span> currency = <span class="tk-str">&quot;USD&quot;</span>;
+<span class="tk-kw">const</span> getLabel = () =&gt; <span class="tk-str">&quot;Currency &quot;</span> + currency;
+
+currency = <span class="tk-str">&quot;JPY&quot;</span>;
+console.<span class="tk-fn">log</span>(currency, <span class="tk-fn">getLabel</span>());</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">JPY Currency JPY</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Đọc lúc gọi giữ nhãn theo thiết lập hiện tại và tính lại chuỗi mỗi lần. Nếu nghiệp vụ cần ghi nhãn của thời điểm tạo giao dịch, snapshot như bản đầu phù hợp hơn.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Ghi rõ hợp đồng getter cần cấu hình mới nhất hay snapshot. Test thay đổi nguồn sau khi đăng ký callback.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ đổi thiết lập rồi gọi lại chính getter cũ. Trong ví dụ này, nó đang giữ chuỗi đã tính, nên UI vẫn hiện USD. Vì hợp đồng là hiển thị thiết lập mới nhất, tôi đưa phép tính vào getter rồi kiểm lại sau khi chọn JPY.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Listener refresh vẫn chạy sau cleanup vì bind tạo hai callback</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">javascript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một view đăng ký listener refresh trên một <code>EventTarget</code> sống lâu hơn view. Khi gỡ view, cleanup gọi <code>removeEventListener</code>.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Một event refresh phát sau cleanup vẫn tăng số lần cập nhật của view từ <code>1</code> lên <code>2</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Callback đăng ký là kết quả của một lần <code>bind</code>. Cleanup tạo callback khác bằng lần <code>bind</code> thứ hai. Cùng method và receiver nhưng hai function object có danh tính khác nhau, nên không khớp listener cần gỡ.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block trên Node.js 22, hoặc chạy trong browser có <code>EventTarget</code>. Phát một event trước cleanup và một event sau cleanup. Bản sau sửa vẫn chạy event đầu và bỏ event thứ hai.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So callback đưa vào cleanup với callback đã lưu bằng <code>===</code>. Đặt breakpoint trong <code>refresh</code> và phát event lần hai để xác nhận listener cũ còn hoạt động.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js 22, breakpoint trong listener và bộ đếm trong fixture dùng <code>EventTarget</code>. Ví dụ dùng chế độ capture mặc định của cả hai lệnh.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Truyền đúng biến <code>handler</code> đã dùng lúc đăng ký. Để gỡ listener, giữ đúng event type, callback và giá trị capture. <a href="https://dom.spec.whatwg.org/#dom-eventtarget-removeeventlistener" target="_blank" rel="noopener noreferrer">DOM Standard, removeEventListener</a>, <a href="https://nodejs.org/docs/latest-v22.x/api/events.html#eventtargetremoveeventlistenertype-listener-options" target="_blank" rel="noopener noreferrer">Node.js, EventTarget</a></p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> bus = <span class="tk-kw">new</span> <span class="tk-fn">EventTarget</span>();
+<span class="tk-kw">const</span> view = {
+  updates: <span class="tk-num">0</span>,
+  <span class="tk-fn">refresh</span>() {
+    <span class="tk-kw">this</span>.updates++;
+  },
+};
+<span class="tk-kw">const</span> handler = view.refresh.<span class="tk-fn">bind</span>(view);
+
+bus.<span class="tk-fn">addEventListener</span>(<span class="tk-str">&quot;refresh&quot;</span>, handler);
+bus.<span class="tk-fn">dispatchEvent</span>(<span class="tk-kw">new</span> <span class="tk-fn">Event</span>(<span class="tk-str">&quot;refresh&quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;before cleanup:&quot;</span>, view.updates);
+bus.<span class="tk-fn">removeEventListener</span>(<span class="tk-str">&quot;refresh&quot;</span>, view.refresh.<span class="tk-fn">bind</span>(view));
+bus.<span class="tk-fn">dispatchEvent</span>(<span class="tk-kw">new</span> <span class="tk-fn">Event</span>(<span class="tk-str">&quot;refresh&quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;after cleanup:&quot;</span>, view.updates);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">before cleanup: 1
+after cleanup: 2</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> bus = <span class="tk-kw">new</span> <span class="tk-fn">EventTarget</span>();
+<span class="tk-kw">const</span> view = {
+  updates: <span class="tk-num">0</span>,
+  <span class="tk-fn">refresh</span>() {
+    <span class="tk-kw">this</span>.updates++;
+  },
+};
+<span class="tk-kw">const</span> handler = view.refresh.<span class="tk-fn">bind</span>(view);
+
+bus.<span class="tk-fn">addEventListener</span>(<span class="tk-str">&quot;refresh&quot;</span>, handler);
+bus.<span class="tk-fn">dispatchEvent</span>(<span class="tk-kw">new</span> <span class="tk-fn">Event</span>(<span class="tk-str">&quot;refresh&quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;before cleanup:&quot;</span>, view.updates);
+bus.<span class="tk-fn">removeEventListener</span>(<span class="tk-str">&quot;refresh&quot;</span>, handler);
+bus.<span class="tk-fn">dispatchEvent</span>(<span class="tk-kw">new</span> <span class="tk-fn">Event</span>(<span class="tk-str">&quot;refresh&quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;after cleanup:&quot;</span>, view.updates);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">before cleanup: 1
+after cleanup: 1</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Cần giữ reference của handler suốt thời gian đăng ký. Nếu nhiều caller cần cleanup, hàm đăng ký có thể trả một hàm <code>dispose</code> giữ reference đó để caller chỉ cần gọi khi gỡ view.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm thử cả hai event trước và sau cleanup. Với nhiều lần mount và unmount, kiểm tra event chỉ gọi đúng listener còn hoạt động.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ so hai callback bằng <code>===</code>. Hai lần bind tạo hai hàm khác nhau, nên cleanup không gỡ được listener cũ. Tôi lưu một bound callback để dùng ở cả hai chỗ rồi phát sự kiện sau cleanup để kiểm tra.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>JavaScript</td><td>Technical Skills + Engineering Productivity</td><td>Engineering Productivity</td><td>Viết agent skills và local rules dựa trên SonarQube và quy tắc phong cách JavaScript/TypeScript.</td><td>Có minh chứng dự án</td><td>Dẫn chứng khi nói về viết rule. Kiến thức bổ trợ phỏng vấn về kiểm tra scope, receiver và danh tính callback trong review.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (7)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">What is a closure?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Closure là gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>A closure is a function together with the scope where it was created. It can use variables from that scope even after the outer function returns. For example, a discount function can keep using the rate it was given.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Closure là một hàm đi cùng scope nơi nó được tạo. Hàm có thể dùng các biến từ scope đó kể cả khi hàm bên ngoài đã trả về. Ví dụ, hàm tính giảm giá có thể tiếp tục dùng mức giảm đã nhận.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>closure /ˈkloʊʒɚ/ bao đóng, rate /reɪt/ tỷ lệ</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Even after + mệnh đề</code> nhấn mạnh hành vi vẫn tiếp diễn sau một sự kiện.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">How is this decided in JavaScript?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p><code>this</code> trong JavaScript được xác định thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>For a regular function, <code>this</code> depends on how you call it. In <code>cart.total()</code>, <code>this</code> is <code>cart</code>. An arrow function uses <code>this</code> from its outer scope.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Với hàm thông thường, <code>this</code> phụ thuộc vào cách bạn gọi hàm. Trong <code>cart.total()</code>, <code>this</code> là <code>cart</code>. Arrow function dùng <code>this</code> từ scope bao quanh.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>depend on /dɪˈpɛnd ɑn/ phụ thuộc vào, outer /ˈaʊtɚ/ bên ngoài</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>How + chủ ngữ + động từ</code> trong <code>how you call it</code> diễn tả cách gọi hàm.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">Why does a label callback read the prefix from its factory?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao callback tạo nhãn đọc prefix từ factory?</p></div><div class="en-field"><strong>Answer:</strong> <p>The factory creates the callback. The callback can read the factory&#39;s binding, even when another function calls it later.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Factory tạo callback. Callback có thể đọc binding của factory kể cả khi sau đó được một hàm khác gọi.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>factory /ˈfæktəri/ hàm tạo, prefix /ˈpriˌfɪks/ tiền tố</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>&#39;s</code> trong <code>the factory&#39;s binding</code> chỉ binding của factory.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">Do two calls to a counter factory share the same count?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Hai lần gọi factory tạo bộ đếm có chia sẻ cùng một biến đếm không?</p></div><div class="en-field"><strong>Answer:</strong> <p>Each call creates its own count. Two callbacks from the same call can read and update that count.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Mỗi lượt gọi tạo biến đếm riêng. Hai callback từ cùng một lượt có thể đọc và cập nhật biến đếm đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>counter /ˈkaʊntɚ/ bộ đếm, update /ʌpˈdeɪt/ cập nhật</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Each + danh từ số ít</code> dùng với động từ số ít, như <code>each call creates</code>.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">What does this mean inside an arrow returned by a method?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p><code>this</code> trong arrow do một method trả về có nghĩa gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>The arrow uses the <code>this</code> binding from the method call that created it. Calling the arrow later with another object does not change that binding.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Arrow dùng binding <code>this</code> của lần gọi method đã tạo ra nó. Gọi arrow về sau qua một object khác vẫn giữ binding đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>arrow /ˈæroʊ/ hàm mũi tên, method /ˈmɛθəd/ phương thức</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>That created it</code> bổ nghĩa cho <code>the method call</code>.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">How would you fix a detached formatter in Array.map?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ sửa formatter bị tách khỏi receiver trong <code>Array.map</code> như thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would pass the formatter object as the second argument to <code>map</code>. Then <code>map</code> can use that object as <code>this</code> when it calls the method.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ truyền object formatter làm đối số thứ hai của <code>map</code>. Khi gọi method, <code>map</code> có thể dùng object đó làm <code>this</code>.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>detached /dɪˈtætʃt/ bị tách ra, argument /ˈɑrɡjəmənt/ đối số</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>As + danh từ</code> trong <code>as the second argument</code> diễn tả vai trò của object.</p></div></div>
+        </details>
+
+        <details id="en7" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 7</span>
+            <span class="en-title">Why should cleanup reuse the listener function from registration?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao bước cleanup cần dùng lại listener lúc đăng ký?</p></div><div class="en-field"><strong>Answer:</strong> <p>The event target needs the same listener function to remove it. Each call to <code>bind</code> creates a new function, so I would save the first one and reuse it.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Event target cần đúng hàm listener để gỡ. Mỗi lần gọi <code>bind</code> tạo hàm mới, nên tôi sẽ lưu hàm đầu tiên và dùng lại nó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>listener /ˈlɪsənɚ/ hàm lắng nghe, remove /rɪˈmuv/ gỡ bỏ</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>To remove it</code> là cụm chỉ mục đích.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Scope xác định phạm vi tên. Scope chain đi từ Environment Record hiện tại ra ngoài theo <code>[[OuterEnv]]</code>.</li><li>Closure giữ đường truy cập tới binding lúc tạo. Đọc một giá trị dẫn xuất đã tính trước cho kết quả khác với tính lại từ binding lúc gọi.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Ordinary function tạo môi trường lời gọi nối với <code>[[Environment]]</code> của nó.</li><li>Gọi <code>obj.method()</code> lấy receiver từ property reference. Gọi hàm qua biến cục bộ làm mất reference đó.</li><li>Arrow tìm binding <code>this</code> trong môi trường lexical. <code>new</code> trên bound constructor chuyển đối số đã bind và bỏ qua receiver đã bind.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Tìm biến theo caller trên stack, hoặc nghĩ property cùng tên được đưa vào scope của method.</li><li>Khai báo <code>let i</code> bên ngoài rồi kỳ vọng mỗi lượt <code>for</code> tự có binding mới.</li><li>Gọi <code>bind</code> lần nữa khi gỡ listener và vô tình tạo callback có danh tính khác.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Kiểm tra hai factory instance xen kẽ để phát hiện trạng thái bị chia sẻ.</li><li>Với callback, kiểm chữ ký và receiver ở nơi API gọi. Lưu function object nếu cần cleanup.</li><li>Với dữ liệu có thể đổi, xác nhận hợp đồng về thời điểm đọc. Test cập nhật nguồn sau khi tạo callback.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li><code>[[OuterEnv]]</code>, <code>[[Environment]]</code>, shadowing, live binding, receiver, lexical <code>this</code>, function identity.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu callback giữ một object đã đổi property, kết quả mới đến từ binding được gán lại hay từ property thay đổi trên cùng object?</li><li>Nếu caller gọi module strict từ một classic script non-strict, callee nhận receiver nào khi gọi rời và vì sao?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 1.2:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="1.2" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 1: JavaScript &amp; TypeScript</span>
+              <span data-part-progress-text="1">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="1" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">1.1 — Execution Context, Call Stack, Hoisting và TDZ</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">1.3 — Event Loop, Promise và Async/Await</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (15)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (7)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+  <script defer src="../../assets/js/simulators.js"></script>
+  <script defer src="../../assets/js/simulators/scope-chain.js"></script>
+  <script defer src="../../assets/js/simulators/closure-counter.js"></script>
+  <script defer src="../../assets/js/simulators/this-call-site.js"></script>
+</body>
+</html>

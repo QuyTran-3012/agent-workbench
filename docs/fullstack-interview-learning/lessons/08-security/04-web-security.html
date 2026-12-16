@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>8.4 XSS, CSRF, CORS, SQL Injection và Secret Management — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="8.4" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson is-current" data-lesson-link="8.4" aria-current="page"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 8: Security &amp; Authentication</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 8.4</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 8.4</span>
+        <span class="badge badge-p1">P1</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">50 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="8.4" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>XSS, CSRF, CORS, SQL Injection và Secret Management</h1>
+      <div class="lesson-summary"><p>Khi browser báo lỗi CORS, request đã đến server chưa, và kiểm soát nào bảo vệ thao tác ghi? Bài này kiểm tra cách browser diễn giải HTML, cách API xử lý request có phiên, cách driver gửi truy vấn SQL và cách backend giữ secret. Kinh nghiệm JavaScript và REST API trong CV là điểm xuất phát để giải thích quyết định ở cả frontend và backend.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Xác định được sink có thể diễn giải dữ liệu thành HTML và chọn biện pháp theo ngữ cảnh.</li><li>Phân biệt được CSRF, CORS và authorization, rồi đọc đúng kết quả của preflight.</li><li>Giải thích được giới hạn SameSite bằng ví dụ same-site nhưng khác origin.</li><li>Chuyển được truy vấn nối chuỗi sang bind parameters và chọn sort key bằng allowlist.</li><li>Vạch được đường đi của secret từ nơi cấp đến runtime, kèm cách xoay khóa và kiểm log.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=rest-api" class="chip chip-link">REST APIs</a><a href="../../cv-skill-mapping.html?skill=javascript" class="chip chip-link">JavaScript</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="chip chip-link">8.1 Authentication, Session, Cookie và JWT</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-cross-site-scripting"><td>cross-site scripting</td><td>/ˈkrɔs ˈsaɪt ˈskrɪptɪŋ/</td><td>chèn script vào ngữ cảnh web</td><td>Dữ liệu không tin cậy gây thực thi code trong ngữ cảnh trang</td></tr><tr id="term-request-forgery"><td>request forgery</td><td>/rɪˈkwɛst ˈfɔrdʒəri/</td><td>giả mạo yêu cầu</td><td>Browser của người dùng gửi thao tác trái với ý định của họ</td></tr><tr id="term-origin"><td>origin</td><td>/ˈɔrədʒɪn/</td><td>nguồn gốc web</td><td>Với URL HTTP(S), tổ hợp scheme, host và port</td></tr><tr id="term-preflight"><td>preflight</td><td>/ˈpriˌflaɪt/</td><td>yêu cầu kiểm trước</td><td>Fetch dùng OPTIONS để kiểm một số CORS request trước khi gửi request chính</td></tr><tr id="term-credential"><td>credential</td><td>/krɪˈdɛnʃəl/</td><td>thông tin xác thực</td><td>Ví dụ cookie phiên hoặc token</td></tr><tr id="term-sanitization"><td>sanitization</td><td>/ˌsænətəˈzeɪʃən/</td><td>làm sạch dữ liệu</td><td>Loại cấu trúc ngoài policy trong dữ liệu cần giữ dưới dạng markup</td></tr><tr id="term-parameterized-query"><td>parameterized query</td><td>/pəˈræməˌtəˌraɪzd ˈkwɪri/</td><td>truy vấn tham số hóa</td><td>Tách giá trị đầu vào khỏi cú pháp SQL</td></tr><tr id="term-allowlist"><td>allowlist</td><td>/əˈlaʊˌlɪst/</td><td>danh sách cho phép</td><td>Tập giá trị hoặc nguồn được chấp nhận rõ ràng</td></tr><tr id="term-secret-rotation"><td>secret rotation</td><td>/ˈsikrət roʊˈteɪʃən/</td><td>xoay vòng bí mật</td><td>Thay credential và thu hồi giá trị cũ theo vòng đời</td></tr><tr id="term-redaction"><td>redaction</td><td>/rɪˈdækʃən/</td><td>che dữ liệu nhạy cảm</td><td>Loại secret và credential trước khi ghi telemetry</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-moi-lop-co-mot-cau-hoi-kiem-soat-rieng">WHAT: Mỗi lớp có một câu hỏi kiểm soát riêng</h3>
+<p>XSS xảy ra khi dữ liệu không tin cậy thành code chạy trong ngữ cảnh trang. Stored và reflected mô tả đường dữ liệu đi qua lưu trữ hoặc phản hồi. DOM-based mô tả đường xử lý qua code phía client và một sink DOM. Các mô tả có thể giao nhau. Ví dụ bình luận được lưu và frontend dùng một HTML sink có thể liên quan cả lưu trữ lẫn xử lý DOM.</p>
+<p>CSRF xảy ra khi browser dùng thông tin xác thực được gửi tự động để thực hiện request mà người dùng không chủ ý. CORS là giao thức browser dùng cùng Fetch để quyết định quyền đọc response cross-origin, kèm preflight cho các request thuộc diện cần kiểm trước. Access control của API vẫn do server thực hiện với danh tính và quyền trên tài nguyên. <a href="https://fetch.spec.whatwg.org/#http-cors-protocol" target="_blank" rel="noopener noreferrer">Fetch Standard, CORS protocol</a>, <a href="https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP, CSRF Prevention</a></p>
+<h3 id="why-khac-origin-van-co-the-cung-site">WHY: Khác origin vẫn có thể cùng site</h3>
+<p><code>https://app.example.test</code> và <code>https://api.example.test</code> khác origin vì khác host, nhưng cùng schemeful site vì cùng scheme và registrable domain. Quyết định SameSite dựa trên site và ngữ cảnh request; CORS dựa trên origin. SameSite có ích để giảm gửi cookie cross-site, nhưng không bao phủ sibling origin cùng site. <code>Lax</code> vẫn cho phép cookie ở điều hướng top-level cross-site với phương thức an toàn. Bởi vậy GET phải giữ semantics đọc. Một số browser dùng mặc định nới hơn một thời gian ngắn cho cookie mới khi thiếu thuộc tính SameSite. Đặt thuộc tính tường minh và dùng biện pháp CSRF của ứng dụng. <a href="https://httpwg.org/http-extensions/draft-ietf-httpbis-rfc6265bis.html" target="_blank" rel="noopener noreferrer">IETF, Cookies: HTTP State Management Mechanism</a></p>
+<h3 id="how-giu-du-lieu-o-dung-ngu-canh">HOW: Giữ dữ liệu ở đúng ngữ cảnh</h3>
+<p>Với plain text, dùng rendering mặc định của framework hoặc <code>textContent</code> cho text node. Với rich text, dùng sanitizer có policy cho phép tag, attribute và URL cần thiết. Khi dữ liệu đi vào URL, kiểm scheme và đích theo hợp đồng. HTML escaping một giá trị không làm nó tự động an toàn trong URL, CSS hoặc JavaScript. CSP thêm lớp giảm khả năng chạy script ngoài policy; nonce của CSP dành cho script trên response đó và khác mục đích với nonce của OIDC.</p>
+<p>Với SQL, driver gửi giá trị qua bind parameters. Identifier và hướng sắp xếp thuộc cấu trúc SQL nên chọn từ map cố định. Dùng tài khoản DB đặc quyền tối thiểu. Với secret, cấp quyền đọc theo service identity, lấy từ secret manager hoặc cơ chế cấp được kiểm soát và đưa vào runtime server. Secret đã đưa vào browser bundle được xem là công khai. Với việc đổi khóa theo lịch, có thể cho hai phiên bản hợp lệ trong khoảng ngắn nếu nơi cấp hỗ trợ. Kiểm consumer đã dùng credential mới rồi thu hồi credential cũ. Khi nghi lộ, ưu tiên thời điểm thu hồi theo mức rủi ro. <a href="https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP, Secrets Management</a></p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Với cookie session và thao tác ghi, dùng CSRF token ràng buộc với phiên và kiểm Origin theo policy phù hợp. Xem thuộc tính cookie ở bài 8.1. Kiểm tra chính xác origin và có quy tắc khi header vắng mặt.</li><li>Với web client hợp lệ ở origin khác, cấu hình CORS cho đúng origin, method và headers. Credentialed CORS dùng origin cụ thể và <code>Access-Control-Allow-Credentials: true</code>; cookie còn chịu Fetch credentials mode và policy browser.</li><li>Với rich text chỉ bật tập khả năng sản phẩm cần. Triển khai CSP Report-Only để quan sát rồi chuyển sang enforcement sau khi kiểm script hợp lệ. <a href="https://www.w3.org/TR/CSP3/" target="_blank" rel="noopener noreferrer">W3C, Content Security Policy Level 3</a></li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>CORS không phải cơ chế chống CSRF tổng quát. Request đủ điều kiện gửi không qua preflight vẫn có thể tới server khi browser không cho JavaScript đọc response. CORS cũng không giới hạn HTTP client ngoài browser.</li><li>Dùng ORM không đảm bảo mọi raw query đã bind tham số. Input validation kiểm shape, độ dài và miền giá trị; parameterization giữ ranh giới cú pháp.</li><li>Secret trong biến môi trường vẫn có thể xuất hiện khi ứng dụng log cả cấu hình hoặc đóng gói vào bundle. Kiểm đầu ra build và telemetry cùng với cấu hình runtime.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <div class="table-wrap"><table><thead><tr><th>Bước</th><th>Ai thực hiện</th><th>Điều cần kiểm</th></tr></thead><tbody><tr><td>1. Xác định origin</td><td>Browser</td><td>Scheme, host và port xác định origin nguồn và đích</td></tr><tr><td>2. Xét preflight</td><td>Browser</td><td>Method hoặc header ngoài diện safelist có thể cần OPTIONS; cache preflight có thể đáp ứng</td></tr><tr><td>3. Trả quyết định CORS</td><td>Server</td><td>Origin được phép, method/header cần thiết và credentials theo hợp đồng</td></tr><tr><td>4. Gửi request chính</td><td>Browser</td><td>Cookie còn tùy credentials mode, scope, SameSite và policy browser</td></tr><tr><td>5. Xử lý thao tác</td><td>API</td><td>Kiểm authentication, authorization, CSRF nếu dùng credential tự động, và validate input</td></tr><tr><td>6. Cho script đọc</td><td>Browser</td><td>Kiểm CORS trên response chính; server có thể đã xử lý ở bước trước</td></tr><tr><td>7. Ghi dữ liệu và log</td><td>API, DB</td><td>Bind giá trị vào SQL, dùng quyền tối thiểu và không ghi credential</td></tr></tbody></table></div>
+<p>Preflight CORS thông thường không gửi cookie cross-origin. Vì vậy lớp xử lý OPTIONS cần trả policy CORS phù hợp trước yêu cầu session của request chính. Nếu preflight bị từ chối, browser không gửi request chính phụ thuộc preflight đó. Nếu request không cần preflight, việc thiếu header CORS trên response thường làm Fetch báo lỗi cho script sau khi request đã đi. Khi phản hồi origin động từ allowlist, thêm <code>Vary: Origin</code> để cache xét đúng biến thể. <a href="https://fetch.spec.whatwg.org/#cors-preflight-fetch" target="_blank" rel="noopener noreferrer">Fetch Standard, CORS-preflight fetch</a></p>
+<p>Với cookie session, synchronizer token là giá trị server sinh và ràng buộc với phiên. Client gửi token qua header hoặc field thích hợp của thao tác ghi. Server so token trước side effect. Nếu dùng double-submit, chọn biến thể ký và gắn với phiên. Chính sách Origin có thể từ chối origin ngoài tập tin cậy và xử lý trường hợp thiếu Origin bằng Referer hoặc từ chối theo hợp đồng. Các biện pháp này có giả định rằng origin hợp lệ không bị XSS. <a href="https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP, CSRF Prevention</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Bảng mô tả credentialed Fetch giữa hai origin. Điều hướng tài liệu, tải subresource và request gửi từ service không cùng hành xử với Fetch ở trang. Chính sách browser và loại request quyết định có cookie hay preflight. Ở phía server, tách lớp CORS khỏi gate xác thực và phân quyền. Phạm vi authorization theo tài nguyên xem bài 8.3. Secure API còn cần HTTPS, xác minh schema, giới hạn tải hoặc tần suất theo endpoint, mã lỗi phù hợp và cấu hình cache cho dữ liệu nhạy cảm. Thiết kế DTO và logging xem bài 4.6.</p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-seq" data-diagram="seq"><figcaption class="diagram-title">Một thao tác ghi có cookie qua hai origin</figcaption><div class="diagram-scroll"><svg role="img" aria-labelledby="diag-title-seq-18" viewBox="0 0 599 504" width="599" height="504" class="diagram-svg diagram-seq"><title id="diag-title-seq-18">Một thao tác ghi có cookie qua hai origin</title><defs><marker id="seq-arrow-18" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="diag-arrowhead"/></marker></defs><line x1="82" y1="54" x2="82" y2="450" class="diag-lifeline"/><line x1="309" y1="54" x2="309" y2="450" class="diag-lifeline"/><line x1="517" y1="54" x2="517" y2="450" class="diag-lifeline"/><g class="seq-actor"><rect x="28" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="40" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Browser</tspan></text></g><g class="seq-actor"><rect x="255" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="309" y="40" text-anchor="middle" class="diag-node-text"><tspan x="309" dy="0">API</tspan></text></g><g class="seq-actor"><rect x="463" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="517" y="40" text-anchor="middle" class="diag-node-text"><tspan x="517" dy="0">DB</tspan></text></g><g class="seq-msg"><line x1="82" y1="118" x2="305" y2="118" class="diag-arrow" marker-end="url(#seq-arrow-18)"/><rect x="119" y="76" width="153" height="36" rx="4" class="diag-label-bg"/><text x="195.5" y="89" text-anchor="middle" class="diag-edge-text"><tspan x="195.5" dy="0">OPTIONS kiểm origin,</tspan><tspan x="195.5" dy="16">method và headers</tspan></text></g><g class="seq-msg"><line x1="309" y1="182" x2="86" y2="182" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-18)"/><rect x="118" y="140" width="155" height="36" rx="4" class="diag-label-bg"/><text x="195.5" y="153" text-anchor="middle" class="diag-edge-text"><tspan x="195.5" dy="0">Trả policy CORS cho</tspan><tspan x="195.5" dy="16">origin đã cấu hình</tspan></text></g><g class="seq-msg"><line x1="82" y1="246" x2="305" y2="246" class="diag-arrow" marker-end="url(#seq-arrow-18)"/><rect x="100.5" y="204" width="190" height="36" rx="4" class="diag-label-bg"/><text x="195.5" y="217" text-anchor="middle" class="diag-edge-text"><tspan x="195.5" dy="0">POST kèm cookie và CSRF</tspan><tspan x="195.5" dy="16">token</tspan></text></g><g class="seq-msg"><line x1="309" y1="310" x2="513" y2="310" class="diag-arrow" marker-end="url(#seq-arrow-18)"/><rect x="326" y="268" width="174" height="36" rx="4" class="diag-label-bg"/><text x="413" y="281" text-anchor="middle" class="diag-edge-text"><tspan x="413" dy="0">Ghi sau khi kiểm phiên,</tspan><tspan x="413" dy="16">quyền và CSRF</tspan></text></g><g class="seq-msg"><line x1="517" y1="358" x2="313" y2="358" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-18)"/><rect x="340.5" y="332" width="145" height="20" rx="4" class="diag-label-bg"/><text x="413" y="345" text-anchor="middle" class="diag-edge-text"><tspan x="413" dy="0">Xác nhận cập nhật</tspan></text></g><g class="seq-msg"><line x1="309" y1="422" x2="86" y2="422" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-18)"/><rect x="99" y="380" width="193" height="36" rx="4" class="diag-label-bg"/><text x="195.5" y="393" text-anchor="middle" class="diag-edge-text"><tspan x="195.5" dy="0">Trả trạng thái và header</tspan><tspan x="195.5" dy="16">CORS</tspan></text></g><g class="seq-actor"><rect x="28" y="450" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="474" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Browser</tspan></text></g><g class="seq-actor"><rect x="255" y="450" width="108" height="38" rx="8" class="diag-node-box"/><text x="309" y="474" text-anchor="middle" class="diag-node-text"><tspan x="309" dy="0">API</tspan></text></g><g class="seq-actor"><rect x="463" y="450" width="108" height="38" rx="8" class="diag-node-box"/><text x="517" y="474" text-anchor="middle" class="diag-node-text"><tspan x="517" dy="0">DB</tspan></text></g></svg></div></figure>
+<p>Đọc từ trên xuống với web <code>app.example.test</code> và API <code>api.example.test</code> cùng HTTPS. Browser chỉ gửi POST trong ví dụ sau khi policy preflight cho phép. Dù request tới server, API vẫn kiểm phiên, quyền tài nguyên và CSRF trước khi ghi. Khi debug, đối chiếu Network với audit của API theo request ID để biết request dừng trước server, bị từ chối tại gate hay chỉ lỗi đọc phản hồi trên browser.</p>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-hien-thi-du-lieu-nhap-nhu-van-ban">Ví dụ 1: Hiển thị dữ liệu nhập như văn bản</h3>
+<p>Tên nhãn cần hiện nguyên văn, có ký tự dấu ngoặc nhọn. Đoạn sau chạy trong tài liệu browser.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> label = document.<span class="tk-fn">createElement</span>(<span class="tk-str">&quot;span&quot;</span>);
+label.textContent = <span class="tk-str">&quot;Ký hiệu &lt;b&gt; trong hướng dẫn&quot;</span>;
+document.body.<span class="tk-fn">append</span>(label);
+console.<span class="tk-fn">log</span>(label.textContent, label.childElementCount);</code></pre></div>
+<p>Kết quả mong đợi là text giữ nguyên dấu ngoặc và <code>childElementCount</code> bằng 0. DOM tạo text node thay vì chuyển dữ liệu thành cây HTML. Nếu sản phẩm cần một liên kết, tạo cấu trúc link rồi đặt text và kiểm URL theo policy.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng HTML sink cho toàn chuỗi để hiển thị một phần định dạng, khiến nội dung nhập được parser diễn giải.</p>
+<p><strong>Ứng dụng production</strong> Review các vị trí render HTML ngoài cơ chế escape mặc định, rồi dùng sanitizer cho những nơi thực sự hỗ trợ rich text. <a href="https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP, XSS Prevention</a></p>
+<h3 id="vi-du-2-tra-preflight-cho-frontend-da-dang-ky">Ví dụ 2: Trả preflight cho frontend đã đăng ký</h3>
+<p>Ứng dụng gửi JSON và header CSRF nên request trong ví dụ cần preflight nếu chưa có kết quả cache hợp lệ. Đây là response OPTIONS cho origin đã khớp allowlist.</p>
+<div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">HTTP/1.1</span> <span class="tk-num">204</span> No Content
+<span class="tk-prop">Access-Control-Allow-Origin</span>: https://app.example.test
+<span class="tk-prop">Access-Control-Allow-Credentials</span>: true
+<span class="tk-prop">Access-Control-Allow-Methods</span>: POST
+<span class="tk-prop">Access-Control-Allow-Headers</span>: Content-Type, X-CSRF-Token
+<span class="tk-prop">Vary</span>: Origin</code></pre></div>
+<p>Kết quả mong đợi là Fetch có thể tiếp tục gửi POST nếu các kiểm tra khác đạt. Request chính cần credentials mode <code>include</code> với cookie cross-origin, và response chính vẫn cần các header CORS tương ứng để script đọc được. Nếu policy OPTIONS thay đổi theo method hoặc headers được yêu cầu, cấu hình cache cũng phải phản ánh các chiều đó.</p>
+<p><strong>Lỗi thường gặp</strong> Đặt wildcard origin cho response cần credential hoặc yêu cầu session cookie ngay từ OPTIONS.</p>
+<p><strong>Ứng dụng production</strong> Trả policy chỉ cho origin đã đăng ký và kiểm riêng authentication, authorization, CSRF ở POST.</p>
+<h3 id="vi-du-3-bind-gia-tri-tim-kiem-va-gioi-han-cot-sap-xep">Ví dụ 3: Bind giá trị tìm kiếm và giới hạn cột sắp xếp</h3>
+<p>Fixture tạo hai trường mà driver như node-postgres nhận qua <code>query(text, values)</code>. Đoạn chạy offline in dữ liệu chuyển cho driver.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> columns = <span class="tk-kw">new</span> <span class="tk-type">Map</span>([[<span class="tk-str">&quot;recent&quot;</span>, <span class="tk-str">&quot;created_at&quot;</span>], [<span class="tk-str">&quot;name&quot;</span>, <span class="tk-str">&quot;display_name&quot;</span>]]);
+<span class="tk-kw">function</span> <span class="tk-fn">buildSearch</span>(orgId, name, sort) {
+  <span class="tk-kw">const</span> column = columns.<span class="tk-kw">get</span>(sort) ?? <span class="tk-str">&quot;created_at&quot;</span>;
+  <span class="tk-kw">const</span> text = <span class="tk-str">&quot;SELECT id FROM contacts WHERE org_id = $1 AND display_name = $2 ORDER BY &quot;</span> + column;
+  <span class="tk-kw">return</span> { text, values: [orgId, name] };
+}
+
+<span class="tk-kw">const</span> query = <span class="tk-fn">buildSearch</span>(<span class="tk-str">&quot;org-a&quot;</span>, <span class="tk-str">&quot;O&#39;Neil&quot;</span>, <span class="tk-str">&quot;name&quot;</span>);
+console.<span class="tk-fn">log</span>(query.text);
+console.<span class="tk-fn">log</span>(JSON.<span class="tk-fn">stringify</span>(query.values));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">SELECT id FROM contacts WHERE org_id = $1 AND display_name = $2 ORDER BY display_name
+[&quot;org-a&quot;,&quot;O&#39;Neil&quot;]</code></pre></div>
+<p><code>orgId</code> là tenant đã được xác minh ở bước quyền trước ví dụ. Driver bind nó cùng tên. Tên cột đi từ map do code kiểm soát, vì placeholder dành cho giá trị. <a href="https://node-postgres.com/features/queries#parameterized-query" target="_blank" rel="noopener noreferrer">node-postgres, Parameterized query</a>, <a href="https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP, SQL Injection Prevention</a></p>
+<p><strong>Lỗi thường gặp</strong> Dùng chuỗi sort raw từ client, hoặc đặt placeholder với kỳ vọng nó trở thành tên cột.</p>
+<p><strong>Ứng dụng production</strong> Tách giá trị truy vấn, cú pháp động và phạm vi dữ liệu. Kiểm quyền DB và test tên hợp lệ có dấu nháy.</p>
+<h3 id="vi-du-4-dung-header-csp-voi-nonce-moi-cho-tai-lieu-html">Ví dụ 4: Dựng header CSP với nonce mới cho tài liệu HTML</h3>
+<p>Tạo nonce riêng cho mỗi lần dựng response. Block kiểm hình dạng policy mà không in giá trị sinh ngẫu nhiên.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { randomBytes } <span class="tk-kw">from</span> <span class="tk-str">&quot;node:crypto&quot;</span>;
+
+<span class="tk-kw">const</span> nonce = <span class="tk-fn">randomBytes</span>(<span class="tk-num">16</span>).<span class="tk-fn">toString</span>(<span class="tk-str">&quot;base64&quot;</span>);
+<span class="tk-kw">const</span> policy = [
+  <span class="tk-str">&quot;default-src &#39;self&#39;&quot;</span>,
+  <span class="tk-str">&quot;script-src &#39;nonce-&quot;</span> + nonce + <span class="tk-str">&quot;&#39;&quot;</span>,
+  <span class="tk-str">&quot;object-src &#39;none&#39;&quot;</span>,
+  <span class="tk-str">&quot;base-uri &#39;none&#39;&quot;</span>,
+].<span class="tk-fn">join</span>(<span class="tk-str">&quot;; &quot;</span>);
+console.<span class="tk-fn">log</span>(nonce.length);
+console.<span class="tk-fn">log</span>(policy.<span class="tk-fn">includes</span>(<span class="tk-str">&quot;&#39;unsafe-inline&#39;&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">24
+false</code></pre></div>
+<p>Server trả chuỗi qua header <code>Content-Security-Policy</code> và gán cùng nonce vào các script element mà response tin cậy. Nonce dùng ngẫu nhiên đủ mạnh và phải thay giữa các response. Với tài liệu cache, phối hợp cache và cách sinh nonce; CSP dựa trên hash có thể phù hợp hơn cho script tĩnh.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng một nonce cố định cho mọi response hoặc nghĩ CSP Report-Only thực thi chặn script.</p>
+<p><strong>Ứng dụng production</strong> Đo lỗi policy bằng report đã lọc dữ liệu, rồi bật enforcement. CSP bổ sung cho render an toàn và sanitizer đúng ngữ cảnh. <a href="https://www.w3.org/TR/CSP3/" target="_blank" rel="noopener noreferrer">W3C, Content Security Policy Level 3</a></p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Kiểm soát</th><th>Ưu điểm</th><th>Giới hạn hoặc chi phí</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Text rendering hoặc sanitizer đúng ngữ cảnh</td><td>Xử lý dữ liệu ở điểm browser diễn giải</td><td>Rich text cần policy và cập nhật sanitizer</td><td>Dữ liệu người dùng xuất hiện trong DOM</td></tr><tr><td>CSP</td><td>Giảm các đường thực thi script ngoài policy</td><td>Phải quản lý nonce hoặc hash và tương thích script hợp lệ</td><td>Document responses của web app</td></tr><tr><td>CSRF token + Origin check</td><td>API xác minh thao tác từ ngữ cảnh tin cậy</td><td>Cần hợp đồng token và xử lý header vắng mặt</td><td>Thao tác dùng cookie hoặc credential gửi tự động</td></tr><tr><td>CORS allowlist</td><td>Giới hạn các origin được đọc qua browser</td><td>Chỉ thực thi ở browser; phải quản lý preflight và cache</td><td>API có frontend cross-origin đã biết</td></tr><tr><td>Bind parameters + allowlist cấu trúc</td><td>Giá trị đầu vào giữ nguyên vai trò dữ liệu</td><td>Identifier động cần map riêng</td><td>Query theo filter và sort từ client</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">XSS là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>XSS xảy ra khi dữ liệu không tin cậy biến thành code chạy trong ngữ cảnh trang. Tôi sẽ lần từ nguồn dữ liệu đến sink rồi sửa đúng ngữ cảnh render.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với text, dùng text node hoặc rendering có escape mặc định. Với rich text, dùng sanitizer được duy trì và giới hạn các tag, attribute, URL. <strong>Bẫy follow-up.</strong> Dữ liệu có thể đi qua API hợp lệ về schema rồi vẫn gặp HTML sink ở frontend.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">CSRF là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>CSRF là việc browser của người dùng gửi một yêu cầu ngoài ý định của họ cùng credential có sẵn, như cookie phiên. API nên xác minh ngữ cảnh của thao tác ghi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Synchronizer token do server ràng buộc theo phiên và kiểm trước side effect. Origin checks và SameSite bổ sung tùy flow. <strong>Bẫy follow-up.</strong> Một endpoint cập nhật qua GET có thể làm yếu giả định bảo vệ của Lax.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">CORS là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>CORS là cách browser và server thỏa thuận cho JavaScript ở origin khác đọc response. Với một số request, browser hỏi trước qua OPTIONS rồi mới gửi request chính.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Fetch xét method, headers và credentials mode theo protocol. Response của request chính cũng cần header CORS phù hợp. <strong>Bẫy follow-up.</strong> HTTP client ngoài browser không dựa vào lớp thực thi CORS để áp giới hạn.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">SQL injection là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>SQL injection xảy ra khi dữ liệu đầu vào bị đưa vào cú pháp SQL. Tôi bind giá trị bằng tham số và dùng allowlist cho phần cấu trúc như tên cột sort.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Validation kiểm dữ liệu hợp lệ theo nghiệp vụ. Driver xử lý giá trị bind riêng với nội dung câu lệnh. Raw query trong ORM vẫn cần xem cách truyền tham số. <strong>Bẫy follow-up.</strong> Placeholder không thay cho identifier trong <code>ORDER BY</code>.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">CSP là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>CSP là policy phản hồi mà browser áp để giới hạn nguồn và cách nội dung chạy. Ví dụ server dùng nonce mới cho HTML response và chỉ đánh dấu các script đã tin cậy.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>script-src</code> điều khiển script; <code>object-src</code> và <code>base-uri</code> chặn các khả năng riêng. Report-Only tạo tín hiệu quan sát mà không chặn theo policy đó. <strong>Bẫy follow-up.</strong> CSP không thay thế cách render an toàn ở sink.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Browser báo lỗi CORS thì server đã chạy thao tác ghi chưa?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Phải xem Network. Nếu preflight thất bại, POST phụ thuộc nó chưa được browser gửi. Nếu POST đã đi và response thiếu header CORS, server vẫn có thể đã xử lý thao tác.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>So log theo request ID và trạng thái OPTIONS với POST. Khi thao tác ghi đã đến backend, kiểm audit side effect trước khi retry. <strong>Bẫy follow-up.</strong> Refresh trang hoặc thử lại ngay có thể gửi thêm một thao tác ghi.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">SameSite=Lax có đủ để chặn mọi CSRF không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi xem Lax như một lớp giảm gửi cookie cross-site. Điều hướng top-level bằng GET vẫn có ngoại lệ, và origin khác có thể cùng site. Tôi vẫn bảo vệ thao tác ghi ở server.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Xét schemeful site khác với origin và giữ GET an toàn. CSRF token ràng buộc phiên hoặc kiểm origin tin cậy theo hợp đồng giúp chống request ngoài ý định. <strong>Bẫy follow-up.</strong> Nếu thiếu SameSite, mặc định của browser có thể có ngoại lệ khác với Lax tường minh.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Cấu hình CORS thế nào cho frontend ở subdomain riêng?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi cho phép chính xác origin frontend và những method, headers cần dùng. Nếu gửi cookie, client cần bật credentials và server trả origin cụ thể cùng header cho phép credentials.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Cấu hình OPTIONS và response chính, tính cả <code>Vary: Origin</code> với reflection có allowlist. Cookie còn phụ thuộc domain, path và policy browser. <strong>Bẫy follow-up.</strong> Cho phép đọc response không thay phép kiểm quyền tài nguyên.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Nếu phát hiện secret xuất hiện trong artifact build thì xử lý thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ coi secret đó có thể đã lộ, thu hồi hoặc xoay credential tại nơi cấp, rồi thay luồng build để secret chỉ vào runtime server. Tôi cũng rà log và artifact đã phát hành theo quy trình sự cố.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Xác định consumer, quyền và thời gian ảnh hưởng; cấp secret mới với phạm vi tối thiểu và kiểm canary. Sau khi chuyển consumer, thu hồi giá trị cũ, hoặc thu hồi ngay nếu rủi ro yêu cầu. <strong>Bẫy follow-up.</strong> Xóa file build hiện tại không ngăn bản sao cũ tiếp tục tồn tại.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">API tạo hóa đơn cần những kiểm tra nào ngoài schema?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi kiểm danh tính, quyền tạo trong tenant, CSRF nếu dùng cookie và hạn mức của endpoint. Khi ghi DB, tôi dùng tham số bind và lọc dữ liệu nhạy cảm khỏi log.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Schema kiểm kiểu dữ liệu và field hợp lệ; policy kiểm resource đang tham chiếu và quyền được đặt từng trường. Các thao tác retry cần hợp đồng idempotency phù hợp, xem bài 4.7. <strong>Bẫy follow-up.</strong> Một <code>organizationId</code> đúng định dạng không chứng minh user thuộc organization đó.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Nhãn chứa ký hiệu HTML hiển thị sai trên giao diện</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">rendering</span>
+              
+              <span class="chip chip-sm">javascript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Nhãn hướng dẫn nhập chuỗi có dấu ngoặc nhọn, và hợp đồng UI yêu cầu giữ nguyên ký tự.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Browser hiển thị một phần nội dung thành chữ đậm trong fixture thay vì hiện nguyên văn tag.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Đường render dùng sink HTML cho trường plain text.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block trong một trang fixture. Mẫu chỉ chứa markup định dạng vô hại. So <code>childElementCount</code> và chuỗi hiển thị.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Xem cây DOM sau bước render để xác định browser tạo element hay text node.</p></div>
+<div class="case-field"><h4>Tools</h4><p>DevTools Elements và browser test khẳng định text và số child element.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dùng <code>textContent</code> tại đúng sink. Giữ nguyên dữ liệu nhãn.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> node = document.<span class="tk-fn">createElement</span>(<span class="tk-str">&quot;span&quot;</span>);
+node.innerHTML = <span class="tk-str">&quot;Ký hiệu &lt;b&gt;mẫu&lt;/b&gt;&quot;</span>;
+console.<span class="tk-fn">log</span>(node.textContent, node.childElementCount);</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> node = document.<span class="tk-fn">createElement</span>(<span class="tk-str">&quot;span&quot;</span>);
+node.textContent = <span class="tk-str">&quot;Ký hiệu &lt;b&gt;mẫu&lt;/b&gt;&quot;</span>;
+console.<span class="tk-fn">log</span>(node.textContent, node.childElementCount);</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Plain text hiển thị nguyên văn ký hiệu. Nếu sản phẩm cần rich text, sẽ cần sanitizer theo hợp đồng khác.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test nội dung nhập gồm dấu ngoặc nhọn, dấu nháy và Unicode; review các sink HTML.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem node chứa text hay element do parser tạo. Trường này được định nghĩa là plain text, nên tôi đổi sang <code>textContent</code> và kiểm lại browser giữ nguyên chuỗi.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Gate ghi dữ liệu bỏ sót kiểm tra token ràng buộc với phiên</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">security</span>
+              
+              <span class="chip chip-sm">rest-api</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Endpoint dùng cookie session. Unit test của gate truyền kết quả đã xác thực phiên và kết quả đối chiếu CSRF.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Assertion mong từ chối khi thiếu CSRF token, nhưng gate trả cho phép.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Nhánh quyết định chỉ dùng trạng thái phiên và bỏ kết quả kiểm token. CORS middleware của API xử lý nhiệm vụ riêng.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai block mô phỏng kết quả của gate bằng boolean, không cần browser hay endpoint. Fixture cuối có cả hai điều kiện hợp lệ.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Trace quyết định auth và CSRF riêng trước lúc handler ghi dữ liệu.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Unit test của gate và integration test kiểm handler không ghi khi quyết định từ chối.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Yêu cầu phiên hợp lệ và kết quả kiểm token ràng buộc với phiên cùng đạt.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">canWrite</span>(sessionValid, csrfValid) {
+  <span class="tk-kw">return</span> sessionValid;
+}
+console.<span class="tk-fn">log</span>(<span class="tk-fn">canWrite</span>(<span class="tk-kw">true</span>, <span class="tk-kw">false</span>), <span class="tk-fn">canWrite</span>(<span class="tk-kw">true</span>, <span class="tk-kw">true</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true true</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">canWrite</span>(sessionValid, csrfValid) {
+  <span class="tk-kw">return</span> sessionValid &amp;&amp; csrfValid;
+}
+console.<span class="tk-fn">log</span>(<span class="tk-fn">canWrite</span>(<span class="tk-kw">true</span>, <span class="tk-kw">false</span>), <span class="tk-fn">canWrite</span>(<span class="tk-kw">true</span>, <span class="tk-kw">true</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">false true</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Client hợp lệ cần lấy và gửi token đúng phiên. Quy định rõ cách làm mới token khi phiên đổi để tránh lỗi trong tab vẫn đang mở.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test token thiếu, token của phiên khác và token hợp lệ. Kiểm cả trạng thái ghi trong DB.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm thao tác ghi có đi qua CSRF guard hay không. Cookie hợp lệ cho biết phiên, còn token giúp xác minh thao tác đến qua luồng được dự kiến. Tôi sửa gate và kiểm trường hợp thiếu token không tạo cập nhật.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Bộ lọc danh bạ báo lỗi với tên có dấu nháy</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">database</span>
+              
+              <span class="chip chip-sm">rest-api</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: API tìm theo tên đầy đủ và bộ test dùng tên hợp lệ <code>O&#39;Neil</code>.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Trong đường cũ, truy vấn nối chuỗi tạo cú pháp SQL sai thay vì tìm đúng tên.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Giá trị được nội suy vào literal SQL. Dấu nháy trong tên làm thay đổi chuỗi lệnh gửi tới parser.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Giả sử DB test có bảng <code>contacts</code> và một dòng <code>O&#39;Neil</code>. Với driver node-postgres, dùng cùng tên fixture để kiểm lỗi cũ và kiểm bản sửa trả đúng dòng.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Kiểm ở môi trường test xem tên xuất hiện trong SQL text hay trong mảng values của driver. Che dữ liệu người dùng trong log ngoài fixture.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Integration test với database dùng riêng và API <code>query</code> của driver.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Bind tên vào tham số <code>$1</code>. Giữ nguyên cột và phép so bằng.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">await</span> db.<span class="tk-fn">query</span>(<span class="tk-str">&quot;SELECT id FROM contacts WHERE display_name = &#39;&quot;</span> + name + <span class="tk-str">&quot;&#39;&quot;</span>);</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">await</span> db.<span class="tk-fn">query</span>(<span class="tk-str">&quot;SELECT id FROM contacts WHERE display_name = $1&quot;</span>, [name]);</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Bind giữ đúng kiểu dữ liệu theo hợp đồng driver. Khi có wildcard tìm kiếm theo pattern, vẫn cần quyết định nghiệp vụ về ký tự wildcard.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test tên có dấu nháy và ký tự Unicode. Review raw query theo text và danh sách giá trị.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm tên được đưa vào text SQL hay bind riêng. Ở đây dấu nháy là ký tự hợp lệ trong tên. Bind tham số giúp DB nhận nguyên giá trị và giữ cú pháp cố định.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Log lúc khởi động lộ credential của kết nối dịch vụ</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">deployment</span>
+              
+              <span class="chip chip-sm">rest-api</span><span class="chip chip-sm">javascript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Bootstrap đọc secret ở runtime và ghi toàn bộ object config để QA xem khi startup.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Test phát hiện sentinel của secret xuất hiện trong log khởi động.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Lệnh log serialize cả config, gồm trường credential cần giới hạn quyền đọc.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai phiên bản với marker giả. Test log kiểm sự hiện diện của trường <code>apiKey</code> thay vì in giá trị trong output.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Lần đường đi của trường credential từ config loader tới logger và các đầu nhận telemetry.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Unit test logger dùng sentinel giả và cấu hình redaction ở nơi thu log.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Chỉ ghi tên môi trường cần cho chẩn đoán. Secret vẫn tồn tại trong runtime để tạo kết nối.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> config = { environment: <span class="tk-str">&quot;test&quot;</span>, apiKey: <span class="tk-str">&quot;fixture-marker&quot;</span> };
+<span class="tk-kw">const</span> startupLog = JSON.<span class="tk-fn">stringify</span>(config);
+console.<span class="tk-fn">log</span>(startupLog.<span class="tk-fn">includes</span>(<span class="tk-str">&quot;apiKey&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> config = { environment: <span class="tk-str">&quot;test&quot;</span>, apiKey: <span class="tk-str">&quot;fixture-marker&quot;</span> };
+<span class="tk-kw">const</span> startupLog = JSON.<span class="tk-fn">stringify</span>({ environment: config.environment });
+console.<span class="tk-fn">log</span>(startupLog.<span class="tk-fn">includes</span>(<span class="tk-str">&quot;apiKey&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">false</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Log theo allowlist bỏ bớt tín hiệu cấu hình, đổi lại giảm phụ thuộc vào việc nhớ che từng trường mới. Có thể giữ mã phiên bản cấu hình công khai để đối soát.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Quét log và artifact với sentinel test, kiểm redaction cho headers và config lồng. Với sự cố thật, xử lý thu hồi và xoay credential theo vòng đời. <a href="https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer">OWASP, Secrets Management</a></p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ theo trường secret từ runtime tới logger và thu hẹp dữ liệu được ghi. Nếu giá trị thật đã đi vào hệ thống log, tôi xử lý thu hồi và xoay credential cùng với sửa logging.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>REST APIs</td><td>Technical Skills + Experience</td><td>Attainia</td><td>Mở rộng REST API cho approval workflows, gồm validation khi sửa và xóa.</td><td>Có minh chứng dự án</td><td>Trình bày phần API đã làm. Kiến thức bổ trợ phỏng vấn về CSRF, CORS, SQL parameterization và bảo vệ endpoint.</td></tr><tr><td>JavaScript</td><td>Technical Skills + Engineering Productivity</td><td>Engineering Productivity</td><td>Viết agent skills và local rules dựa trên SonarQube và quy tắc phong cách JavaScript/TypeScript.</td><td>Có minh chứng dự án</td><td>Dùng kinh nghiệm viết rule làm điểm xuất phát. Kiến thức bổ trợ phỏng vấn về DOM sinks, CSP và dữ liệu build.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">How do you display untrusted text in the DOM?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn hiển thị văn bản không tin cậy trong DOM thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I use a text node for plain text. If the feature needs rich HTML, I use a sanitizer with a clear policy.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi dùng text node cho văn bản thường. Nếu tính năng cần rich HTML, tôi dùng sanitizer có policy rõ ràng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>untrusted /ʌnˈtrʌstɪd/ không tin cậy; plain /pleɪn/ dạng thường</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>If + hiện tại đơn</code> diễn tả điều kiện chọn cách xử lý.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">What does a CORS preflight check?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>CORS preflight kiểm tra gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>The browser asks whether the server allows the request from that origin. It checks the planned method and headers before sending the main request.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Browser hỏi server có cho phép request từ origin đó hay không. Nó kiểm method và headers dự kiến trước khi gửi request chính.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>planned /plænd/ dự kiến; main /meɪn/ chính</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Before + V-ing</code> nêu việc xảy ra trước một hành động.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">Why do cookie-based writes need CSRF protection?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao thao tác ghi dùng cookie cần bảo vệ CSRF?</p></div><div class="en-field"><strong>Answer:</strong> <p>A browser can send the session cookie automatically. The server should check that the write came through the expected flow.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Browser có thể tự gửi cookie phiên. Server nên kiểm thao tác ghi có đi qua luồng được dự kiến hay không.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>automatically /ˌɔtəˈmætɪkli/ tự động; expected /ɪkˈspɛktɪd/ dự kiến</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Should + động từ</code> diễn tả hành động nên thực hiện.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">Why should a SQL query bind user input?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao truy vấn SQL nên bind đầu vào của người dùng?</p></div><div class="en-field"><strong>Answer:</strong> <p>Binding keeps the value separate from the SQL command. A name with a quote can stay a normal search value.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Bind giữ giá trị tách khỏi lệnh SQL. Tên có dấu nháy vẫn là giá trị tìm kiếm bình thường.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>separate /ˈsɛpərət/ tách biệt; quote /kwoʊt/ dấu nháy</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Keep A separate from B</code> mô tả việc giữ hai phần tách rời.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">What does a script nonce do in a CSP header?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Script nonce trong header CSP có tác dụng gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>It allows a script with the matching nonce under that policy. The server creates a fresh nonce for each HTML response.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó cho phép script có nonce tương ứng theo policy đó. Server tạo nonce mới cho mỗi HTML response.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>nonce /nɑns/ giá trị dùng một lần; fresh /frɛʃ/ mới</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Each + danh từ số ít</code> nhấn mạnh từng response riêng.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">What would you do if an API secret appeared in logs?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ làm gì nếu API secret xuất hiện trong log?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would rotate the credential and check which services use it. I would change the logger so it records only the fields we need.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ xoay credential và kiểm dịch vụ nào dùng nó. Tôi sẽ sửa logger để chỉ ghi trường cần thiết.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>rotate /ˈroʊteɪt/ xoay vòng; record /rɪˈkɔrd/ ghi lại</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>So + mệnh đề</code> chỉ kết quả mong muốn của thay đổi.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>XSS liên quan đến cách browser diễn giải dữ liệu. CSRF liên quan đến credential browser gửi tự động. CORS điều phối quyền đọc response cross-origin.</li><li>Origin gồm scheme, host và port. Schemeful site dùng scheme và registrable domain đối với các host ví dụ. Hai origin khác nhau có thể cùng site.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>OPTIONS xác nhận policy cho một số request trước khi gửi request chính. API vẫn kiểm quyền và CSRF trước khi ghi.</li><li>Bind parameters tách dữ liệu khỏi câu lệnh. Allowlist chọn phần cú pháp được phép. CSP nonce mới cho mỗi HTML response và gắn vào script tin cậy.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Cho rằng lỗi CORS nghĩa là API chưa xử lý. Dùng wildcard origin với credentials. Dựa riêng vào SameSite khi có sibling origin cùng site.</li><li>Dùng một kiểu escaping cho mọi sink. Ghi cả config vào log hoặc để secret vào artifact frontend.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Kiểm browser Network cùng audit ở API. Test thiếu CSRF token, scope sai, tên có dấu nháy và UI render plain text.</li><li>Cấp secret riêng theo service identity, lọc telemetry và diễn tập xoay credential. Kiểm CSP report trước khi bật enforcement.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>DOM sink, synchronizer token, schemeful site, CORS preflight, <code>Vary: Origin</code>, bind parameters, CSP nonce, redaction.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu POST trả thành công ở log backend nhưng frontend nhận lỗi CORS, bạn sẽ xem những header nào và kiểm gì trước khi retry?</li><li>Khi phải thêm rich text và dynamic sort, mỗi tính năng cần giữ dữ liệu trong ngữ cảnh nào và kiểm phần cấu trúc ở đâu?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 8.4:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="8.4" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 8: Security &amp; Authentication</span>
+              <span data-part-progress-text="8">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="8" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/08-security/03-rbac-permission.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">8.3 — RBAC và Permission đa cấp</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <span class="pager-card is-disabled" title="Bài học chưa có nội dung"><span class="pager-dir">Bài tiếp theo → (chưa sẵn sàng)</span><span class="pager-title">9.1 — Testing Strategy, Unit, Integration và Jest</span></span>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

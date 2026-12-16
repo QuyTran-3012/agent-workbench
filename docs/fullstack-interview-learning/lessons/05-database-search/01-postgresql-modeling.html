@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5.1 PostgreSQL, SQL, Relationship và Normalization — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="5.1" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson is-current" data-lesson-link="5.1" aria-current="page"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (11)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 5: Database &amp; Search Engine</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 5.1</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 5.1</span>
+        <span class="badge badge-p1">P1</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">45 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="5.1" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>PostgreSQL, SQL, Relationship và Normalization</h1>
+      <div class="lesson-summary"><p>Bảng nào sở hữu dữ liệu, một dòng đại diện cho điều gì và database phải từ chối trạng thái nào? Bài này dùng SQL để biến các câu trả lời đó thành khóa, ràng buộc và truy vấn có kết quả kiểm chứng được. CV ghi nhận việc đóng gói ứng dụng Node.js và PostgreSQL bằng Docker Compose ở DNA Explorer. Phần thiết kế schema dưới đây giúp bạn luyện trả lời các câu hỏi mở rộng từ kinh nghiệm đó.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Chọn được khóa định danh và khai báo đúng quan hệ một-một, một-nhiều hoặc nhiều-nhiều từ quy tắc nghiệp vụ.</li><li>Tìm được phụ thuộc hàm và giải thích cách tách bảng từ 1NF đến 3NF trên một ví dụ cụ thể.</li><li>Dự đoán số dòng của một phép JOIN và kết quả đếm khi phía con vắng mặt.</li><li>Dùng constraint để chặn dữ liệu sai và dùng tham số SQL để truyền giá trị từ ứng dụng.</li><li>Phân biệt dữ liệu chuẩn hóa, bản sao dẫn xuất và thông tin cần giữ theo lịch sử.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=postgresql" class="chip chip-link">PostgreSQL</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><span class="muted">Không có bài tiên quyết</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-relational-database"><td>relational database</td><td>/rɪˈleɪʃənəl ˈdeɪtəˌbeɪs/</td><td>cơ sở dữ liệu quan hệ</td><td>Tổ chức dữ liệu theo cấu trúc quan hệ và hỗ trợ thao tác trên dữ liệu đó</td></tr><tr id="term-candidate-key"><td>candidate key</td><td>/ˈkændədət ki/</td><td>khóa ứng viên</td><td>Tập thuộc tính tối thiểu đủ để xác định duy nhất một dòng</td></tr><tr id="term-primary-key"><td>primary key</td><td>/ˈpraɪˌmɛri ki/</td><td>khóa chính</td><td>Khóa được chọn để định danh dòng, giá trị duy nhất và bắt buộc có</td></tr><tr id="term-foreign-key"><td>foreign key</td><td>/ˈfɔrən ki/</td><td>khóa ngoại</td><td>Ràng buộc tính hợp lệ của tham chiếu sang khóa đích</td></tr><tr id="term-composite-key"><td>composite key</td><td>/kəmˈpɑzət ki/</td><td>khóa ghép</td><td>Khóa chứa nhiều cột, xét giá trị của cả bộ</td></tr><tr id="term-cardinality"><td>cardinality</td><td>/ˌkɑrdəˈnæləti/</td><td>lực lượng của quan hệ</td><td>Trong thiết kế, chỉ số bản ghi có thể liên kết ở mỗi phía</td></tr><tr id="term-junction-table"><td>junction table</td><td>/ˈdʒʌŋkʃən ˌteɪbəl/</td><td>bảng liên kết</td><td>Lưu từng cặp của quan hệ nhiều-nhiều và thuộc tính của cặp</td></tr><tr id="term-functional-dependency"><td>functional dependency</td><td>/ˈfʌŋkʃənəl dɪˈpɛndənsi/</td><td>phụ thuộc hàm</td><td>Hai dòng đồng giá trị ở X thì phải đồng giá trị ở Y nếu X xác định Y</td></tr><tr id="term-normalization"><td>normalization</td><td>/ˌnɔrmələˈzeɪʃən/</td><td>chuẩn hóa</td><td>Phân tích khóa và phụ thuộc để giảm dư thừa cùng bất thường khi ghi</td></tr><tr id="term-referential-integrity"><td>referential integrity</td><td>/ˌrɛfəˈrɛnʃəl ɪnˈtɛɡrəti/</td><td>toàn vẹn tham chiếu</td><td>Mỗi tham chiếu bắt buộc trỏ đến bản ghi đích hợp lệ</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-mo-hinh-quan-he-postgresql-va-sql">WHAT: Mô hình quan hệ, PostgreSQL và SQL</h3>
+<p>Mô hình quan hệ dùng thuộc tính và tuple để biểu diễn dữ kiện. PostgreSQL là hệ quản trị thực thi SQL, lưu dữ liệu và kiểm tra các ràng buộc đã khai báo. SQL mô tả tập kết quả hoặc thay đổi cần thực hiện. Ví dụ, <code>SELECT</code> đọc dữ liệu, <code>INSERT</code> và <code>UPDATE</code> sửa dữ liệu, còn <code>CREATE TABLE</code> định nghĩa cấu trúc. Một bảng SQL có kiểu dữ liệu, có thể chứa <code>NULL</code> và có thể có dòng trùng nếu schema cho phép. Kết quả chỉ có thứ tự được bảo đảm theo khóa sắp xếp khi dùng <code>ORDER BY</code>.</p>
+<h3 id="why-mot-quy-tac-nghiep-vu-co-the-co-nhieu-duong-ghi">WHY: Một quy tắc nghiệp vụ có thể có nhiều đường ghi</h3>
+<p>Nếu mỗi dự án dùng một mã tài liệu riêng, quy tắc là duy nhất theo cặp <code>(workspace_id, code)</code>. Frontend có thể kiểm tra trước để phản hồi nhanh, còn <code>UNIQUE (workspace_id, code)</code> bảo vệ mọi đường ghi vào bảng, kể cả import. Nếu một hồ sơ mở rộng chỉ thuộc một tài khoản và mỗi tài khoản có tối đa một hồ sơ, bảng hồ sơ có thể dùng cùng cột làm khóa chính lẫn khóa ngoại. Quy tắc này vẫn cho phép tài khoản chưa có hồ sơ. <a href="https://www.postgresql.org/docs/17/ddl-constraints.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, Constraints</a></p>
+<h3 id="how-xac-dinh-don-vi-cua-dong-truoc-khi-chon-khoa">HOW: Xác định đơn vị của dòng trước khi chọn khóa</h3>
+<p>Quan hệ một-nhiều đặt khóa ngoại ở phía nhiều. Thêm <code>NOT NULL</code> nếu mỗi dòng con bắt buộc có cha. Với nhiều-nhiều, tạo bảng liên kết chứa hai khóa ngoại. Nếu mỗi cặp chỉ được xuất hiện một lần, khóa chính ghép bảo vệ đúng quy tắc đó. Nếu một cặp có thể lặp theo từng phiên, cần tính cả định danh phiên vào quy tắc duy nhất.</p>
+<p>Xét bảng ghi danh có khóa ứng viên <code>(student_id, course_id)</code>. Giả sử mỗi khóa học có một giảng viên, mỗi giảng viên có một email công việc và email được phép trùng giữa các giảng viên. Ở bước 1NF, mô hình hóa một lượt ghi danh thành một dòng với một giá trị đúng miền cho mỗi thuộc tính, thay cho nhóm cột lặp kiểu <code>course_1</code>, <code>course_2</code>. Để đạt 2NF, mỗi thuộc tính không nằm trong bất kỳ khóa ứng viên nào phải phụ thuộc đầy đủ vào từng khóa ứng viên. <code>course_title</code> chỉ phụ thuộc <code>course_id</code>, nên chuyển sang bảng khóa học. <a href="https://apollo.inf.upol.cz/~urbanec/teaching/2021/data2/files/codd2.pdf" target="_blank" rel="noopener noreferrer">Codd, Further Normalization of the Data Base Relational Model</a></p>
+<p>3NF xử lý tiếp <code>course_id → instructor_id → instructor_email</code>. Đưa email vào bảng giảng viên thì mỗi lần đổi email chỉ sửa một dòng. Theo định nghĩa 3NF, với mỗi phụ thuộc hàm không tầm thường <code>X → A</code>, X phải là siêu khóa hoặc A phải thuộc ít nhất một khóa ứng viên. Siêu khóa là tập thuộc tính đủ để định danh một dòng, dù có thể chứa cột dư. <a href="https://web.cs.ucla.edu/~zaniolo/papers/tods82b.pdf" target="_blank" rel="noopener noreferrer">Zaniolo, A New Normal Form for the Design of Relational Database Schemata</a></p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng cột có kiểu rõ và khóa ngoại cho dữ liệu được tra cứu, chia sẻ hoặc kiểm tra độc lập, như thành viên hay trạng thái do bảng danh mục quản lý.</li><li>Dùng <code>jsonb</code> cho metadata có cấu trúc thay đổi và được đọc như một giá trị. Nếu cần kiểm tra tham chiếu cho từng phần tử hoặc cập nhật từng phần tử theo vòng đời riêng, tách bảng sẽ biểu diễn được các quy tắc đó bằng constraint thông thường. <a href="https://www.postgresql.org/docs/17/datatype-json.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, JSON Types</a></li><li>Lưu giá xuất hóa đơn theo dòng hóa đơn khi cần giữ dữ kiện tại thời điểm chốt. Với giá hiện hành, đọc cột giá từ danh mục sản phẩm. Hai giá trị trả lời hai câu hỏi nghiệp vụ khác nhau.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Thêm <code>id</code> đơn vào bảng vẫn để nguyên phụ thuộc giữa các thuộc tính nghiệp vụ. Kiểm tra tất cả khóa ứng viên, kể cả khóa duy nhất do nghiệp vụ quy định.</li><li>Khóa ngoại nullable cho phép bỏ trống tham chiếu. <code>CHECK (quantity &gt; 0)</code> cũng chấp nhận <code>NULL</code> vì kết quả kiểm tra là unknown. Dùng thêm <code>NOT NULL</code> khi dữ kiện bắt buộc.</li><li>JOIN một-nhiều có thể trả nhiều dòng cho một cha. Trước khi đưa <code>DISTINCT</code> vào, kiểm lại hợp đồng kết quả và điều kiện JOIN.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Xét quan hệ <code>workspaces → documents</code> và một màn hình đếm tài liệu. Có workspace chưa có tài liệu. Màn hình vẫn cần hiện workspace đó với số đếm bằng 0.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Quy tắc logic</th><th>Hệ quả trên dữ liệu</th></tr></thead><tbody><tr><td>1. Xác định phía cha</td><td>Một dòng workspace có khóa <code>id</code></td><td>Có thể chọn workspace độc lập với tài liệu</td></tr><tr><td>2. Khớp dòng con</td><td><code>LEFT JOIN ... ON d.workspace_id = w.id</code></td><td>Mỗi tài liệu khớp tạo một dòng kết quả cho workspace</td></tr><tr><td>3. Bổ sung dòng thiếu</td><td>Khi không có bản ghi khớp, các cột phía tài liệu nhận <code>NULL</code></td><td>Workspace rỗng vẫn có một dòng sau JOIN</td></tr><tr><td>4. Áp điều kiện <code>WHERE</code></td><td>Điều kiện chỉ giữ kết quả true</td><td><code>WHERE d.status = &#39;open&#39;</code> sẽ loại cả dòng được bổ sung NULL</td></tr><tr><td>5. Gom nhóm và đếm</td><td><code>GROUP BY w.id</code> và <code>COUNT(d.id)</code></td><td>Khóa tài liệu chỉ được đếm khi có giá trị, nên workspace rỗng trả 0</td></tr></tbody></table></div>
+<p>Để đếm riêng tài liệu mở, đặt <code>d.status = &#39;open&#39;</code> trong <code>ON</code> nếu workspace luôn phải xuất hiện. Nếu cùng truy vấn cần đếm cả tổng số lẫn số mở, dùng <code>COUNT(d.id)</code> và <code>COUNT(d.id) FILTER (WHERE d.status = &#39;open&#39;)</code> sau khi JOIN toàn bộ tài liệu. Với một phép JOIN khác cũng là một-nhiều, hai tập con độc lập có thể nhân số dòng. Kiểm tra đơn vị của mỗi dòng trung gian trước khi gom nhóm. <a href="https://www.postgresql.org/docs/17/queries-table-expressions.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, Table Expressions</a></p>
+<p>Ở phía ghi, khóa đích thường là <code>PRIMARY KEY</code> hoặc <code>UNIQUE</code>. PostgreSQL tự tạo unique B-tree index cho hai constraint đó. Foreign key không tự tạo index trên cột tham chiếu của bảng con. Khi xóa khóa cha, PostgreSQL cần kiểm tra các tham chiếu từ bảng con, và index phù hợp ở phía con có thể giúp tìm các dòng đó. Xem bài 5.2 để chọn index theo query thực tế. <a href="https://www.postgresql.org/docs/17/ddl-constraints.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, Constraints</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Bảng trên diễn tả thứ tự logic để suy ra kết quả SQL. PostgreSQL lập execution plan riêng và có thể đổi thứ tự hoặc đẩy điều kiện xuống sớm khi vẫn giữ đúng kết quả. Tương tự, chuẩn hóa là phép phân tích quy tắc của miền dữ liệu. PostgreSQL thực thi khóa và constraint được khai báo, còn việc nhận ra <code>instructor_id → instructor_email</code> đến từ nghiệp vụ. Đọc lựa chọn của planner ở bài 5.2 và kiểm tra hai lượt ghi đồng thời ở bài 5.3.</p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="5"><div class="diagram-head"><figcaption class="diagram-title">Từ quy tắc nghiệp vụ đến bảng và truy vấn</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 5</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Định nghĩa một dòng</span></button><p class="flow-step-desc">Viết rõ mỗi dòng mô tả một đối tượng, một liên kết hay một sự kiện.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Ghi các phụ thuộc</span></button><p class="flow-step-desc">Liệt kê thuộc tính nào xác định thuộc tính nào và khóa ứng viên tương ứng.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Chọn quan hệ</span></button><p class="flow-step-desc">Đặt khóa ngoại theo số lượng liên kết và khả năng vắng mặt.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Khai báo constraint</span></button><p class="flow-step-desc">Để PostgreSQL từ chối các trạng thái nghiệp vụ cấm.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Thử bằng dữ liệu nhỏ</span></button><p class="flow-step-desc">Chạy câu ghi sai và truy vấn với 0, 1, nhiều dòng con.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Định nghĩa một dòng</div><p class="flow-active-desc" data-flow-active-desc>Viết rõ mỗi dòng mô tả một đối tượng, một liên kết hay một sự kiện.</p></div></figure>
+<p>Đọc từ trên xuống và giữ cùng một quy tắc xuyên suốt. Ví dụ, «mỗi tài liệu chỉ gắn một nhãn tối đa một lần» dẫn tới một dòng cho mỗi cặp tài liệu–nhãn. Sau khi tạo bảng, thử cặp có thật, cặp trùng và cặp có nhãn không tồn tại. Khi đọc, thử cả tài liệu chưa có nhãn để xác nhận hình dạng kết quả trả về API.</p>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <p>Chạy các ví dụ SQL trên PostgreSQL 17 trong một session thử nghiệm. Bảng tạm dùng riêng cho từng ví dụ hoặc case. Mở session mới khi muốn chạy lại đoạn tạo bảng tạm cùng tên.</p>
+<h3 id="vi-du-1-dung-khoa-ghep-cho-bang-lien-ket">Ví dụ 1: Dùng khóa ghép cho bảng liên kết</h3>
+<p>Mỗi tài liệu có nhiều nhãn và mỗi nhãn dùng cho nhiều tài liệu. Thời điểm gắn nhãn thuộc về cặp.</p>
+<div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">CREATE</span> TEMP <span class="tk-kw">TABLE</span> doc (id integer <span class="tk-kw">PRIMARY</span> <span class="tk-kw">KEY</span>);
+<span class="tk-kw">CREATE</span> TEMP <span class="tk-kw">TABLE</span> label (id integer <span class="tk-kw">PRIMARY</span> <span class="tk-kw">KEY</span>, name text <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>);
+<span class="tk-kw">CREATE</span> TEMP <span class="tk-kw">TABLE</span> doc_label (
+  doc_id integer <span class="tk-kw">REFERENCES</span> doc (id),
+  label_id integer <span class="tk-kw">REFERENCES</span> label (id),
+  assigned_at timestamptz <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span> <span class="tk-kw">DEFAULT</span> CURRENT_TIMESTAMP,
+  <span class="tk-kw">PRIMARY</span> <span class="tk-kw">KEY</span> (doc_id, label_id)
+);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> doc <span class="tk-kw">VALUES</span> (<span class="tk-num">1</span>);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> label <span class="tk-kw">VALUES</span> (<span class="tk-num">7</span>, <span class="tk-str">&#39;review&#39;</span>), (<span class="tk-num">8</span>, <span class="tk-str">&#39;draft&#39;</span>);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> doc_label (doc_id, label_id) <span class="tk-kw">VALUES</span> (<span class="tk-num">1</span>, <span class="tk-num">7</span>), (<span class="tk-num">1</span>, <span class="tk-num">8</span>);
+<span class="tk-kw">SELECT</span> l.name
+<span class="tk-kw">FROM</span> doc_label <span class="tk-kw">AS</span> dl <span class="tk-kw">JOIN</span> label <span class="tk-kw">AS</span> l <span class="tk-kw">ON</span> l.id = dl.label_id
+<span class="tk-kw">WHERE</span> dl.doc_id = <span class="tk-num">1</span> <span class="tk-kw">ORDER</span> <span class="tk-kw">BY</span> l.id;</code></pre></div>
+<p>Kết quả theo thứ tự là <code>review</code>, <code>draft</code>. Hai FK kiểm tra đầu mút liên kết. Khóa ghép buộc hai cột có giá trị và cấm lặp cả cặp. Chạy lại câu chèn hai cặp sẽ báo <code>23505</code>. Thử <code>INSERT INTO doc_label (doc_id, label_id) VALUES (1, 99)</code> để thấy <code>23503</code>.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng <code>UNIQUE (doc_id)</code>, khiến mỗi tài liệu chỉ có tối đa một nhãn.</p>
+<p><strong>Ứng dụng production</strong> Đặt thông tin như thời điểm gắn hoặc người gắn vào bảng liên kết nếu vòng đời của thông tin đi theo cặp.</p>
+<h3 id="vi-du-2-dem-dong-con-qua-left-join">Ví dụ 2: Đếm dòng con qua LEFT JOIN</h3>
+<p>Đoán hai số đếm khi có một workspace chưa có tài liệu. Block JavaScript mô phỏng đúng fixture của phép JOIN ngay sau đó.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> workspaces = [<span class="tk-num">1</span>, <span class="tk-num">2</span>];
+<span class="tk-kw">const</span> documents = [{ id: <span class="tk-num">10</span>, workspaceId: <span class="tk-num">1</span> }, { id: <span class="tk-num">11</span>, workspaceId: <span class="tk-num">1</span> }];
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> id <span class="tk-kw">of</span> workspaces) {
+  <span class="tk-kw">const</span> matching = documents.<span class="tk-fn">filter</span>(doc =&gt; doc.workspaceId === id);
+  <span class="tk-kw">const</span> joined = matching.length ? matching : [{ id: <span class="tk-kw">null</span> }];
+  console.<span class="tk-fn">log</span>(id, joined.length, joined.<span class="tk-fn">filter</span>(doc =&gt; doc.id !== <span class="tk-kw">null</span>).length);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">1 2 2
+2 1 0</code></pre></div>
+<div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">WITH</span> workspaces(id) <span class="tk-kw">AS</span> (<span class="tk-kw">VALUES</span> (<span class="tk-num">1</span>), (<span class="tk-num">2</span>)),
+     documents(id, workspace_id) <span class="tk-kw">AS</span> (<span class="tk-kw">VALUES</span> (<span class="tk-num">10</span>, <span class="tk-num">1</span>), (<span class="tk-num">11</span>, <span class="tk-num">1</span>))
+<span class="tk-kw">SELECT</span> w.id, COUNT(*) <span class="tk-kw">AS</span> joined_rows, COUNT(d.id) <span class="tk-kw">AS</span> document_count
+<span class="tk-kw">FROM</span> workspaces <span class="tk-kw">AS</span> w <span class="tk-kw">LEFT</span> <span class="tk-kw">JOIN</span> documents <span class="tk-kw">AS</span> d <span class="tk-kw">ON</span> d.workspace_id = w.id
+<span class="tk-kw">GROUP</span> <span class="tk-kw">BY</span> w.id <span class="tk-kw">ORDER</span> <span class="tk-kw">BY</span> w.id;</code></pre></div>
+<p>SQL trả cùng ba cột theo từng dòng. Phép JOIN bảo toàn workspace thứ hai bằng một dòng có phía tài liệu là NULL. <code>COUNT(*)</code> đếm dòng đó, <code>COUNT(d.id)</code> bỏ qua giá trị NULL.</p>
+<p><strong>Lỗi thường gặp</strong> Trả <code>COUNT(*)</code> làm số tài liệu, khiến màn hình báo một tài liệu cho workspace rỗng.</p>
+<p><strong>Ứng dụng production</strong> Khi chuyển bộ đếm từ UI xuống SQL, đưa bản ghi cha rỗng vào test của API.</p>
+<h3 id="vi-du-3-truyen-tham-so-sql-co-kieu-ro-rang">Ví dụ 3: Truyền tham số SQL có kiểu rõ ràng</h3>
+<p>API tìm tài liệu theo workspace và mã. Mã hợp lệ trong fixture chứa dấu nháy đơn.</p>
+<div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">CREATE</span> TEMP <span class="tk-kw">TABLE</span> lookup_doc (
+  workspace_id integer <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>,
+  code text <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>,
+  title text <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>,
+  <span class="tk-kw">PRIMARY</span> <span class="tk-kw">KEY</span> (workspace_id, code)
+);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> lookup_doc <span class="tk-kw">VALUES</span> (<span class="tk-num">1</span>, <span class="tk-str">&#39;QA&#39;&#39;s&#39;</span>, <span class="tk-str">&#39;Draft&#39;</span>), (<span class="tk-num">2</span>, <span class="tk-str">&#39;QA&#39;&#39;s&#39;</span>, <span class="tk-str">&#39;Final&#39;</span>);
+
+PREPARE find_doc(integer, text) <span class="tk-kw">AS</span>
+<span class="tk-kw">SELECT</span> title <span class="tk-kw">FROM</span> lookup_doc <span class="tk-kw">WHERE</span> workspace_id = $<span class="tk-num">1</span> <span class="tk-kw">AND</span> code = $<span class="tk-num">2</span>;
+EXECUTE find_doc(<span class="tk-num">1</span>, <span class="tk-str">&#39;QA&#39;&#39;s&#39;</span>);
+DEALLOCATE find_doc;</code></pre></div>
+<p>Kết quả là một dòng <code>Draft</code>. <code>PREPARE</code> cố định cấu trúc câu SQL và kiểu của hai tham số. <code>EXECUTE</code> dùng hai giá trị để chọn dòng. Trong literal SQL <code>&#39;QA&#39;&#39;s&#39;</code>, hai dấu nháy đơn liền nhau biểu diễn một dấu nháy trong giá trị. Trong ứng dụng, truyền giá trị trực tiếp qua API bind tham số của driver. <a href="https://www.postgresql.org/docs/17/sql-prepare.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, PREPARE</a></p>
+<p><strong>Lỗi thường gặp</strong> Nối input với chuỗi SQL hoặc thử bind tên cột như bind một giá trị. Nếu hỗ trợ sắp xếp động, ánh xạ lựa chọn của người dùng sang các cột cho phép trong mã.</p>
+<p><strong>Ứng dụng production</strong> Giữ điều kiện phạm vi workspace trong câu truy vấn, kể cả khi các workspace tình cờ chưa có mã trùng trong môi trường thử.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cấu trúc</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Cột có kiểu và FK</td><td>Kiểm được kiểu, tham chiếu và hành vi khi xóa đích bằng constraint</td><td>Đọc dữ kiện từ bảng khác cần JOIN hoặc truy vấn riêng</td><td>Dữ kiện dùng chung và có chủ sở hữu rõ</td></tr><tr><td>Bảng liên kết với khóa ghép</td><td>Kiểm trùng đúng theo cặp và lưu được thuộc tính của liên kết</td><td>Đọc đầu mút thường cần JOIN, cần quy định cách xóa liên kết</td><td>Tag tài liệu hoặc ghi danh khóa học</td></tr><tr><td>JSONB</td><td>Linh hoạt với thuộc tính tùy loại và đọc cả khối tiện</td><td>Ràng buộc tham chiếu từng phần tử và truy vấn báo cáo phức tạp hơn</td><td>Metadata tùy biến, ít quan hệ độc lập</td></tr><tr><td>Bản sao dẫn xuất</td><td>Giảm việc tính lại ở đường đọc đã đo được</td><td>Cần quy tắc cập nhật, kiểm tra độ mới và sửa khi lệch</td><td>Số liệu tổng hợp có nguồn chuẩn và giới hạn trễ rõ</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (11)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">PostgreSQL là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>PostgreSQL là hệ quản trị cơ sở dữ liệu quan hệ. Tôi dùng SQL để mô tả dữ liệu cần đọc hay thay đổi, còn database thực thi truy vấn, kiểm tra constraint và quản lý transaction.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>SQL là ngôn ngữ, PostgreSQL là hệ quản trị hỗ trợ SQL cùng các khả năng riêng như <code>jsonb</code>. <strong>Bẫy follow-up.</strong> Đầu vào API có dạng cây JSON vẫn có thể được lưu thành bảng quan hệ rồi dựng lại khi đọc.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Primary key khác foreign key thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Primary key định danh một dòng trong bảng của nó, nên vừa duy nhất vừa bắt buộc có. Foreign key kiểm tra dòng đang trỏ tới đối tượng hợp lệ. Nhiều dòng con có thể dùng chung một khóa ngoại.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Một cột có thể mang cả hai vai trò, như <code>profile.user_id PRIMARY KEY REFERENCES users(id)</code>. <strong>Bẫy follow-up.</strong> FK mặc định có thể nhận NULL nếu cột cho phép, và FK có thể tham chiếu khóa duy nhất phù hợp ngoài primary key.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">INNER JOIN khác LEFT JOIN thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>INNER JOIN giữ các cặp khớp. LEFT JOIN còn giữ dòng từ bên trái khi không có dòng bên phải khớp, với các cột bên phải mang NULL.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với một cha có ba con khớp, cả hai phép JOIN đều tạo ba dòng. <strong>Bẫy follow-up.</strong> <code>WHERE child.status = &#39;open&#39;</code> loại dòng được bổ sung NULL. Đặt điều kiện trong <code>ON</code> khi cần giữ cha và chỉ ghép con mở.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Normalization là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi dùng chuẩn hóa để đặt mỗi dữ kiện ở chỗ khóa thực sự xác định nó. Ví dụ tên khóa học do mã khóa học quyết định, nên tôi sửa tên ở bảng khóa học và để bảng ghi danh giữ liên kết.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Khi tách bảng, cần ghép lại được các dòng gốc bằng JOIN mà không sinh tổ hợp giả. Đồng thời xem các phụ thuộc quan trọng còn kiểm tra được ở đâu. <strong>Bẫy follow-up.</strong> Bảng có nhiều cột hoặc cần nhiều JOIN tự nó chưa cho biết bảng đạt chuẩn nào.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Mô hình hóa quan hệ nhiều-nhiều như thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi dùng bảng liên kết có một khóa ngoại cho mỗi đầu mút. Nếu mỗi cặp chỉ xuất hiện một lần, tôi đặt primary key ghép trên hai cột đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu muốn ID riêng để bảng khác tham chiếu liên kết, vẫn khai báo <code>UNIQUE</code> trên cặp khi nghiệp vụ cấm trùng. <strong>Bẫy follow-up.</strong> Thêm ngày tham gia vào khóa chỉ phù hợp khi cùng cặp có thể có nhiều lượt theo ngày.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Thêm id tự sinh có xử lý được vi phạm 2NF không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Chỉ thêm ID thì dữ kiện vẫn lặp. Nếu cặp học viên và khóa học vẫn là khóa ứng viên, tên khóa học vẫn chỉ phụ thuộc một phần của cặp đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Tôi chuyển tên khóa học về bảng khóa học, giữ cặp ghi danh duy nhất và nối bằng FK. <strong>Bẫy follow-up.</strong> Bỏ constraint trên cặp có thể làm mất cách database bảo vệ quy tắc duy nhất, dù nghiệp vụ vẫn xem cặp là định danh.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Hai lần LEFT JOIN làm tổng tiền tăng gấp đôi dù từng bảng con đúng, bạn tìm ở đâu?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi xem dữ liệu trước GROUP BY. Nếu một hóa đơn có ba dòng hàng và hai khoản thu, JOIN cả hai tập con theo mã hóa đơn tạo sáu dòng. Tôi tính tổng từng tập theo hóa đơn rồi mới ghép hai kết quả.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Sau mỗi phép gom nhóm, khóa hóa đơn xuất hiện tối đa một lần. Lúc đó phép ghép giữ đúng đơn vị của báo cáo. <strong>Bẫy follow-up.</strong> <code>SUM(DISTINCT amount)</code> gộp cả hai dòng hợp lệ có cùng số tiền.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">CHECK (score &gt;= 0) có chặn score NULL không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>NULL làm biểu thức ra unknown. PostgreSQL từ chối CHECK khi biểu thức ra false, nên nếu điểm là bắt buộc, tôi thêm NOT NULL.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>0</code> qua cả hai constraint, <code>-1</code> vướng CHECK còn NULL vướng NOT NULL. <strong>Bẫy follow-up.</strong> Điều kiện <code>WHERE score &gt;= 0</code> loại NULL vì WHERE chỉ giữ true, dù biểu thức giống CHECK.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Khi nào nên lưu giá sản phẩm trực tiếp vào dòng hóa đơn?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi lưu giá đã thỏa thuận nếu hóa đơn cần tái hiện giao dịch. Khi bảng giá đổi, hóa đơn cũ vẫn phải hiện đúng số tiền đã chốt.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Khóa sản phẩm xác định giá hiện hành, còn định danh dòng hóa đơn xác định giá giao dịch. <strong>Bẫy follow-up.</strong> Nếu nghiệp vụ cho sửa hóa đơn nháp sau khi đổi giá, tôi làm rõ lúc nào giá được chốt thay vì tự cập nhật mọi bản ghi.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">ON DELETE CASCADE phù hợp với quan hệ nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi dùng CASCADE khi dòng con sống cùng dòng cha, như liên kết tag của tài liệu đã xóa. Với hóa đơn cần lưu, tôi chọn hành vi chặn xóa và xử lý yêu cầu ngừng sử dụng ở tầng nghiệp vụ.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>SET NULL</code> hợp lý nếu có thể bỏ tham chiếu và cột cho phép NULL. <code>NO ACTION</code> có thể trì hoãn kiểm tra nếu constraint được khai báo deferrable và được defer. <code>RESTRICT</code> kiểm tra hành vi xóa ngay. <strong>Bẫy follow-up.</strong> Trước khi bật cascade, thử chuỗi quan hệ để biết những dòng nào sẽ bị xóa theo.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q11" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q11</span>
+            <span class="qa-title">UUID của tài liệu là duy nhất toàn cục, vì sao vẫn cần kiểm cả workspace khi tạo liên kết?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>UUID chỉ giúp biết tài liệu nào. Nếu liên kết cũng khai báo workspace, database cần kiểm tra tài liệu thuộc chính workspace đó. Tôi có thể dùng foreign key ghép để hai giá trị phải khớp cùng một dòng đích.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Khai báo khóa duy nhất trên cặp ở bảng đích và dùng cặp tương ứng ở bảng con. Nếu workspace có thể suy ra an toàn từ tài liệu và không cần lưu ở dòng con, cân nhắc bỏ cột dư. <strong>Bẫy follow-up.</strong> FK đảm bảo toàn vẹn dữ liệu, còn quyền của người gọi cần kiểm ở luồng xác thực và phân quyền.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Tài liệu bị gắn sang workspace của dòng phản hồi khác</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">postgresql</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Bảng phản hồi giữ workspace và mã tài liệu. Import ghép nhầm một tài liệu ở workspace khác vào dòng phản hồi.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Dòng <code>(workspace_id, doc_id) = (2, 10)</code> được lưu dù tài liệu 10 thuộc workspace 1.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>FK chỉ kiểm <code>doc_id</code>. Điều kiện «cùng workspace» chưa được mô tả ở schema.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy setup rồi chọn một bản DDL. Dùng session mới với cùng setup cho bản còn lại. Bản đầu báo <code>INSERT 0 1</code>, bản sau báo <code>23503</code>.</p>
+<div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">CREATE</span> TEMP <span class="tk-kw">TABLE</span> scoped_doc (
+  id integer <span class="tk-kw">PRIMARY</span> <span class="tk-kw">KEY</span>,
+  workspace_id integer <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>,
+  <span class="tk-kw">UNIQUE</span> (workspace_id, id)
+);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> scoped_doc <span class="tk-kw">VALUES</span> (<span class="tk-num">10</span>, <span class="tk-num">1</span>);</code></pre></div></div>
+<div class="case-field"><h4>Debugging</h4><p>Đối chiếu <code>workspace_id</code> ở hai bảng qua <code>doc_id</code>. Đọc định nghĩa FK để xác định những cột nó kiểm tra.</p></div>
+<div class="case-field"><h4>Tools</h4><p><code>psql</code>, <code>\d feedback_link</code> và <code>\errverbose</code> sau lỗi.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Khai báo foreign key ghép tham chiếu khóa duy nhất tương ứng.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">CREATE</span> TEMP <span class="tk-kw">TABLE</span> feedback_link (
+  workspace_id integer <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>,
+  doc_id integer <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>,
+  <span class="tk-kw">FOREIGN</span> <span class="tk-kw">KEY</span> (doc_id) <span class="tk-kw">REFERENCES</span> scoped_doc (id)
+);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> feedback_link <span class="tk-kw">VALUES</span> (<span class="tk-num">2</span>, <span class="tk-num">10</span>);</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">CREATE</span> TEMP <span class="tk-kw">TABLE</span> feedback_link (
+  workspace_id integer <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>,
+  doc_id integer <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>,
+  <span class="tk-kw">FOREIGN</span> <span class="tk-kw">KEY</span> (workspace_id, doc_id) <span class="tk-kw">REFERENCES</span> scoped_doc (workspace_id, id)
+);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> feedback_link <span class="tk-kw">VALUES</span> (<span class="tk-num">2</span>, <span class="tk-num">10</span>);</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Khóa đích ghép cần thêm cấu trúc duy nhất trong schema này. Nếu bỏ được <code>workspace_id</code> khỏi bảng con, JOIN lấy workspace từ tài liệu giúp giảm dữ liệu lưu và công duy trì.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test một cặp đúng và một cặp sai phạm vi dù cả hai ID đều hợp lệ. Khi áp dụng cho dữ liệu cũ, rà các cặp đang lệch trước.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm tra FK đang xác nhận chính xác điều gì. Ở đây tài liệu tồn tại nhưng thuộc workspace khác. Tôi dùng FK ghép để PostgreSQL kiểm tra hai giá trị trên cùng một bản ghi.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Dashboard ẩn đội chỉ có phiếu đã đóng</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">database</span>
+              
+              <span class="chip chip-sm">postgresql</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Dashboard phải liệt kê mọi đội và số phiếu đang mở, kể cả đội có số đếm bằng 0.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Đội 2 biến mất dù vẫn tồn tại và có một phiếu đã đóng.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Điều kiện trạng thái nằm ở <code>WHERE</code>, nên dòng của đội bị lọc sau khi JOIN.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy riêng hai câu dưới. Bản đầu ra <code>(1, 1)</code>. Bản sau thêm <code>(2, 0)</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Bỏ phần gom nhóm khi thử và xem kết quả ngay sau JOIN. Dòng của đội 2 hiện trạng thái <code>closed</code> trước khi vào WHERE.</p></div>
+<div class="case-field"><h4>Tools</h4><p><code>psql</code> và truy vấn nhỏ bằng <code>VALUES</code>.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đưa điều kiện trạng thái vào phép ghép. Giữ <code>COUNT(t.id)</code> để bỏ giá trị NULL do JOIN bổ sung.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">WITH</span> team(id) <span class="tk-kw">AS</span> (<span class="tk-kw">VALUES</span> (<span class="tk-num">1</span>), (<span class="tk-num">2</span>)),
+     ticket(id, team_id, status) <span class="tk-kw">AS</span> (<span class="tk-kw">VALUES</span> (<span class="tk-num">10</span>, <span class="tk-num">1</span>, <span class="tk-str">&#39;open&#39;</span>), (<span class="tk-num">11</span>, <span class="tk-num">2</span>, <span class="tk-str">&#39;closed&#39;</span>))
+<span class="tk-kw">SELECT</span> a.id, COUNT(t.id)
+<span class="tk-kw">FROM</span> team <span class="tk-kw">AS</span> a <span class="tk-kw">LEFT</span> <span class="tk-kw">JOIN</span> ticket <span class="tk-kw">AS</span> t <span class="tk-kw">ON</span> t.team_id = a.id
+<span class="tk-kw">WHERE</span> t.status = <span class="tk-str">&#39;open&#39;</span>
+<span class="tk-kw">GROUP</span> <span class="tk-kw">BY</span> a.id <span class="tk-kw">ORDER</span> <span class="tk-kw">BY</span> a.id;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">WITH</span> team(id) <span class="tk-kw">AS</span> (<span class="tk-kw">VALUES</span> (<span class="tk-num">1</span>), (<span class="tk-num">2</span>)),
+     ticket(id, team_id, status) <span class="tk-kw">AS</span> (<span class="tk-kw">VALUES</span> (<span class="tk-num">10</span>, <span class="tk-num">1</span>, <span class="tk-str">&#39;open&#39;</span>), (<span class="tk-num">11</span>, <span class="tk-num">2</span>, <span class="tk-str">&#39;closed&#39;</span>))
+<span class="tk-kw">SELECT</span> a.id, COUNT(t.id)
+<span class="tk-kw">FROM</span> team <span class="tk-kw">AS</span> a <span class="tk-kw">LEFT</span> <span class="tk-kw">JOIN</span> ticket <span class="tk-kw">AS</span> t <span class="tk-kw">ON</span> t.team_id = a.id <span class="tk-kw">AND</span> t.status = <span class="tk-str">&#39;open&#39;</span>
+<span class="tk-kw">GROUP</span> <span class="tk-kw">BY</span> a.id <span class="tk-kw">ORDER</span> <span class="tk-kw">BY</span> a.id;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Ghép riêng phiếu mở phù hợp với một bộ đếm. Nếu cùng lúc cần thêm số phiếu đóng, có thể JOIN toàn bộ rồi dùng hai aggregate có <code>FILTER</code>.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm thử cả đội không có phiếu lẫn đội chỉ có phiếu đóng.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ đối chiếu danh sách đội trước và sau WHERE. Lọc trạng thái trong ON cho phép đội không có phiếu mở vẫn xuất hiện. Khi đó đếm ID phiếu cho kết quả 0.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Phiếu nhập kho thiếu số lượng vẫn được lưu</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">postgresql</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Luồng nhập kho yêu cầu số lượng là số nguyên dương. Một client gửi NULL cho cột số lượng.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Database lưu dòng thiếu số lượng dù cột có <code>CHECK (quantity &gt; 0)</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Phép so sánh với NULL cho unknown. CHECK cho phép unknown.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai block trong hai session riêng. Bản sau trả lỗi <code>23502</code>. Thay NULL bằng <code>0</code> để kiểm tra CHECK vẫn hoạt động.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Chạy <code>SELECT (NULL::integer &gt; 0) IS UNKNOWN;</code> rồi đối chiếu constraint và thuộc tính nullable.</p></div>
+<div class="case-field"><h4>Tools</h4><p><code>psql</code>, <code>\d intake_line</code> và SQLSTATE.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Thêm NOT NULL. Giữ nguyên kiểm tra <code>quantity &gt; 0</code>.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">CREATE</span> TEMP <span class="tk-kw">TABLE</span> intake_line (
+  id integer <span class="tk-kw">PRIMARY</span> <span class="tk-kw">KEY</span>,
+  quantity integer <span class="tk-kw">CHECK</span> (quantity &gt; <span class="tk-num">0</span>)
+);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> intake_line <span class="tk-kw">VALUES</span> (<span class="tk-num">1</span>, <span class="tk-kw">NULL</span>);</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">CREATE</span> TEMP <span class="tk-kw">TABLE</span> intake_line (
+  id integer <span class="tk-kw">PRIMARY</span> <span class="tk-kw">KEY</span>,
+  quantity integer <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span> <span class="tk-kw">CHECK</span> (quantity &gt; <span class="tk-num">0</span>)
+);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> intake_line <span class="tk-kw">VALUES</span> (<span class="tk-num">1</span>, <span class="tk-kw">NULL</span>);</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Mọi client cần gửi số lượng hợp lệ. Nếu cần lưu bản nháp thiếu số lượng, quy tắc có thể phụ thuộc trạng thái nháp thay vì áp chung cho mọi dòng.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm tra riêng giá trị thiếu, NULL, 0, số âm và số dương ở cả đường API lẫn script nhập dữ liệu.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm tra hai điều kiện riêng. Có giá trị là NOT NULL, còn giá trị dương là CHECK. Với cột bắt buộc, PostgreSQL cần cả hai.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Hai mục trong danh mục hiển thị hai tên của cùng nhà cung cấp</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">postgresql</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Danh mục cần hiện tên hiện hành của nhà cung cấp. Một thao tác đổi tên áp dụng từ màn hình chi tiết một mục.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Hai mục cùng <code>supplier_id = 7</code> hiện lần lượt <code>New Supply</code> và <code>Old Supply</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>supplier_id</code> xác định tên hiện hành nhưng tên lưu ở từng mục. Thao tác đổi tên chỉ sửa một bản sao.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy mỗi block trong session riêng. So cột tên của hai dòng. Bản sau trả <code>New Supply</code> cho cả hai.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Gom dữ liệu cũ theo <code>supplier_id</code> và tìm nhóm có <code>COUNT(DISTINCT supplier_name) &gt; 1</code>.</p></div>
+<div class="case-field"><h4>Tools</h4><p><code>psql</code> và truy vấn gom nhóm để phát hiện dữ liệu cần đối soát.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đưa tên hiện hành về bảng nhà cung cấp. Cập nhật một dòng và JOIN khi đọc các mục.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">CREATE</span> TEMP <span class="tk-kw">TABLE</span> catalog_item (
+  id integer <span class="tk-kw">PRIMARY</span> <span class="tk-kw">KEY</span>, supplier_id integer <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>,
+  supplier_name text <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>
+);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> catalog_item <span class="tk-kw">VALUES</span> (<span class="tk-num">1</span>, <span class="tk-num">7</span>, <span class="tk-str">&#39;Old Supply&#39;</span>), (<span class="tk-num">2</span>, <span class="tk-num">7</span>, <span class="tk-str">&#39;Old Supply&#39;</span>);
+<span class="tk-kw">UPDATE</span> catalog_item <span class="tk-kw">SET</span> supplier_name = <span class="tk-str">&#39;New Supply&#39;</span> <span class="tk-kw">WHERE</span> id = <span class="tk-num">1</span>;
+<span class="tk-kw">SELECT</span> id, supplier_name <span class="tk-kw">FROM</span> catalog_item <span class="tk-kw">ORDER</span> <span class="tk-kw">BY</span> id;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">CREATE</span> TEMP <span class="tk-kw">TABLE</span> supplier (id integer <span class="tk-kw">PRIMARY</span> <span class="tk-kw">KEY</span>, name text <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>);
+<span class="tk-kw">CREATE</span> TEMP <span class="tk-kw">TABLE</span> catalog_item (
+  id integer <span class="tk-kw">PRIMARY</span> <span class="tk-kw">KEY</span>, supplier_id integer <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span> <span class="tk-kw">REFERENCES</span> supplier (id)
+);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> supplier <span class="tk-kw">VALUES</span> (<span class="tk-num">7</span>, <span class="tk-str">&#39;Old Supply&#39;</span>);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> catalog_item <span class="tk-kw">VALUES</span> (<span class="tk-num">1</span>, <span class="tk-num">7</span>), (<span class="tk-num">2</span>, <span class="tk-num">7</span>);
+<span class="tk-kw">UPDATE</span> supplier <span class="tk-kw">SET</span> name = <span class="tk-str">&#39;New Supply&#39;</span> <span class="tk-kw">WHERE</span> id = <span class="tk-num">7</span>;
+<span class="tk-kw">SELECT</span> i.id, s.name <span class="tk-kw">AS</span> supplier_name
+<span class="tk-kw">FROM</span> catalog_item <span class="tk-kw">AS</span> i <span class="tk-kw">JOIN</span> supplier <span class="tk-kw">AS</span> s <span class="tk-kw">ON</span> s.id = i.supplier_id <span class="tk-kw">ORDER</span> <span class="tk-kw">BY</span> i.id;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Đường đọc thêm JOIN và dữ liệu cũ có thể cần chọn lại tên đúng từ nguồn nghiệp vụ. Nếu cần tên đã in trên chứng từ, lưu giá trị lịch sử riêng theo chứng từ.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Thêm test đổi tên rồi đọc mọi mục thuộc cùng nhà cung cấp. Định nghĩa rõ trường tên hiện hành và trường lịch sử ở API.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tên hiện hành thuộc về nhà cung cấp. Tôi chuyển phép đổi tên về một dòng ở bảng đó rồi JOIN các mục để đọc. Trước lúc chuyển dữ liệu, tôi đối soát các mã đã có nhiều tên.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>PostgreSQL</td><td>Technical Skills + Experience</td><td>DNA Explorer</td><td>Đóng gói ứng dụng Node.js và PostgreSQL bằng Docker Compose.</td><td>Có minh chứng dự án</td><td>Dẫn chứng khi giới thiệu stack và việc đóng gói. Kiến thức bổ trợ phỏng vấn về khóa, JOIN và chuẩn hóa có thể trình bày qua một schema giả định.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">What makes a primary key useful?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khóa chính có ích ở điểm nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>A primary key identifies one row. Each key value must be unique, and no key column can be null.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Khóa chính định danh một dòng. Mỗi giá trị khóa phải duy nhất và mọi cột thuộc khóa phải có giá trị.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>identify /aɪˈdɛntəˌfaɪ/ định danh; unique /juˈnik/ duy nhất</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Must + động từ nguyên mẫu</code> diễn tả yêu cầu bắt buộc.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">How do you store a many-to-many relationship?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn lưu quan hệ nhiều-nhiều như thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I use a junction table with two foreign keys. If each pair can occur only once, I make the pair unique.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi dùng bảng liên kết với hai khóa ngoại. Nếu mỗi cặp chỉ xuất hiện một lần, tôi đặt ràng buộc duy nhất cho cặp đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>junction /ˈdʒʌŋkʃən/ chỗ liên kết; occur /əˈkɝ/ xuất hiện</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>If + hiện tại đơn</code> nêu điều kiện để áp dụng quy tắc.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">Why can a left join return more rows than its left table?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao LEFT JOIN có thể trả nhiều dòng hơn bảng bên trái?</p></div><div class="en-field"><strong>Answer:</strong> <p>A row on the left can match several rows on the right. The result contains one row for each match.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Một dòng bên trái có thể khớp nhiều dòng bên phải. Kết quả có một dòng cho mỗi cặp khớp.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>match /mætʃ/ khớp; contain /kənˈteɪn/ chứa</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Each + danh từ số ít</code> nói về từng phần tử của một tập.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">What problem does normalization help prevent?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Chuẩn hóa giúp ngăn vấn đề nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>It helps prevent different copies of the same fact from getting out of sync. For example, I keep the current supplier name in the supplier table.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Chuẩn hóa giúp tránh việc nhiều bản sao của cùng một dữ kiện bị lệch. Ví dụ, tôi lưu tên hiện hành của nhà cung cấp ở bảng nhà cung cấp.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>prevent /prɪˈvɛnt/ ngăn; supplier /səˈplaɪɚ/ nhà cung cấp</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Prevent + danh từ + from + V-ing</code> diễn tả việc ngăn một hành động.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">When would you keep the unit price on an invoice line?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào bạn lưu đơn giá trực tiếp trên dòng hóa đơn?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would store it when the invoice needs the price from the sale. The current product price may change later.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ lưu khi hóa đơn cần giữ giá tại lúc bán. Giá hiện hành của sản phẩm có thể thay đổi về sau.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>invoice /ˈɪnvɔɪs/ hóa đơn; sale /seɪl/ giao dịch bán</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>May + động từ nguyên mẫu</code> diễn tả khả năng xảy ra.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">Where do you check whether a required value is missing?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn kiểm tra một giá trị bắt buộc có bị thiếu ở đâu?</p></div><div class="en-field"><strong>Answer:</strong> <p>I check it in the API to give the user a clear message. I also add a NOT NULL constraint so the database rejects missing values.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi kiểm tra ở API để người dùng nhận thông báo rõ ràng. Tôi cũng thêm NOT NULL để database từ chối giá trị bị thiếu.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>required /rɪˈkwaɪɚd/ bắt buộc; reject /rɪˈdʒɛkt/ từ chối</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>So + mệnh đề</code> nối việc làm với kết quả mong muốn.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Trước khi viết schema, nói rõ một dòng đại diện cho gì và những tập thuộc tính nào đủ định danh dòng.</li><li>Một-nhiều dùng FK ở phía nhiều. Một-một thêm duy nhất phía con. Nhiều-nhiều dùng bảng liên kết và khóa theo quy tắc lặp của liên kết.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Xét phụ thuộc theo thứ tự. Bỏ nhóm cột lặp, tìm thuộc tính chỉ phụ thuộc một phần khóa, rồi xét phụ thuộc qua thuộc tính không phải khóa.</li><li>LEFT JOIN bổ sung NULL khi thiếu phía phải. WHERE giữ true. COUNT theo cột bỏ giá trị NULL.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Dùng ID tự sinh rồi quên constraint duy nhất của mã nghiệp vụ.</li><li>Dùng CHECK cho dữ kiện bắt buộc mà thiếu NOT NULL, hoặc vô tình đếm dòng bổ sung bằng COUNT(*).</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Với khóa ngoại ghép, thử ghi dữ liệu có hai ID hợp lệ nhưng thuộc sai phạm vi.</li><li>Khi JOIN hai tập con độc lập, xác nhận đơn vị của dòng ngay trước aggregate. Chuẩn bị fixture có nhiều con ở cả hai phía.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Candidate key, functional dependency, referential integrity, null-extended row, lossless join.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu thay khóa ghép bằng một UUID, những quy tắc duy nhất nào phải được khai báo lại?</li><li>Với cùng tên nhà cung cấp hiện ở danh mục và hóa đơn cũ, trường nào phải đổi khi cập nhật tên và vì sao?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 5.1:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="5.1" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 5: Database &amp; Search Engine</span>
+              <span data-part-progress-text="5">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="5" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/04-backend/07-concurrency-reliability.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">4.7 — Concurrency, Idempotency, Retry và Background Jobs</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/05-database-search/02-index-query-optimization.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">5.2 — Index, EXPLAIN ANALYZE và N+1 Query</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (11)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

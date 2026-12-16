@@ -72,6 +72,7 @@ Tài liệu giải thích các skill dùng trong repo này, chia thư mục theo
 | `superpowers` | Làm tính năng, sửa lỗi theo quy trình: thiết kế → kế hoạch → test → code → kiểm tra → review | [superpowers.md](plugins/superpowers.md) |
 | `ponytail` | Muốn code ít, gọn; review hoặc audit code | [ponytail.md](plugins/ponytail.md) |
 | `claude-code-setup` | Thiết lập Claude Code cho một repo | [claude-code-setup.md](plugins/claude-code-setup.md) |
+| `vercel` | Deploy lên Vercel, tìm lỗi deploy, cấu hình project Vercel | [vercel.md](plugins/vercel.md) |
 
 Code của plugin không nằm trong repo. Claude Code tải về `~/.claude/plugins/cache/<marketplace>/<plugin>/<phiên-bản>/skills/` khi cài.
 

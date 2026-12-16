@@ -1,0 +1,67 @@
+/* Build-time syntax highlight tokens (WCAG AA compliant in both light and dark themes) */
+.tk-kw {
+  color: #7c3aed;
+  font-weight: 600;
+}
+
+.tk-str {
+  color: #047857;
+}
+
+.tk-num {
+  color: #b45309;
+}
+
+.tk-cmt {
+  color: #475569;
+  font-style: italic;
+}
+
+.tk-fn {
+  color: #1d4ed8;
+}
+
+.tk-type {
+  color: #0369a1;
+}
+
+.tk-prop {
+  color: #be123c;
+}
+
+.tk-tag {
+  color: #0f766e;
+  font-weight: 600;
+}
+
+:root[data-theme="dark"] .tk-kw {
+  color: #c4b5fd;
+}
+
+:root[data-theme="dark"] .tk-str {
+  color: #6ee7b7;
+}
+
+:root[data-theme="dark"] .tk-num {
+  color: #fcd34d;
+}
+
+:root[data-theme="dark"] .tk-cmt {
+  color: #94a3b8;
+}
+
+:root[data-theme="dark"] .tk-fn {
+  color: #93c5fd;
+}
+
+:root[data-theme="dark"] .tk-type {
+  color: #7dd3fc;
+}
+
+:root[data-theme="dark"] .tk-prop {
+  color: #fda4af;
+}
+
+:root[data-theme="dark"] .tk-tag {
+  color: #5eead4;
+}

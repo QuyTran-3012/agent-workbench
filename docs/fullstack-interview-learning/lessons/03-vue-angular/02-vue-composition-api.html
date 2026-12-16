@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3.2 Vue Composition API, Lifecycle và Composables — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="3.2" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson is-current" data-lesson-link="3.2" aria-current="page"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 3: Vue &amp; Angular</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 3.2</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 3.2</span>
+        <span class="badge badge-p1">P1</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">40 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="3.2" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Vue Composition API, Lifecycle và Composables</h1>
+      <div class="lesson-summary"><p>Khi tách logic từ một Vue component, ai giữ state, ai được sửa nó và ai dọn side effect? Ba câu hỏi này giúp bạn giải thích cả cách thiết kế component lẫn cách debug khi UI giữ dữ liệu cũ. CV có Vue 3 và TypeScript ở Smart Exchange, một điểm bắt đầu để nói về hợp đồng component trên dashboard và phần thiết lập theo cặp tiền.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Chọn được ranh giới giữa component, composable và hàm thuần cho một tính năng cụ thể.</li><li>Xác định được lúc nào template ref có phần tử, lúc nào dọn tài nguyên và watcher nào cần tự quản vòng đời.</li><li>Truyền được prop đổi theo thời gian vào composable, kể cả khi dùng destructure trong Vue 3.5.</li><li>Thiết kế được hợp đồng props, emits, slot và provide/inject cho ba tầng component.</li><li>Tái hiện được lỗi do event dừng ở wrapper và lỗi draft sửa ngược dữ liệu của cha.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=vue3" class="chip chip-link">Vue 3</a><a href="../../cv-skill-mapping.html?skill=component-design" class="chip chip-link">Component-based Design</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="chip chip-link">3.1 Vue 3 Reactivity System</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-composition"><td>composition</td><td>/ˌkɑmpəˈzɪʃən/</td><td>kết hợp</td><td>Tổ chức state, hàm và hook theo từng phần nghiệp vụ</td></tr><tr id="term-composable"><td>composable</td><td>/kəmˈpoʊzəbəl/</td><td>hàm tái sử dụng logic</td><td>Hàm dùng Composition API để đóng gói logic có trạng thái</td></tr><tr id="term-lifecycle"><td>lifecycle</td><td>/ˈlaɪfˌsaɪkəl/</td><td>vòng đời</td><td>Các mốc tạo, gắn, cập nhật và tháo instance</td></tr><tr id="term-mount"><td>mount</td><td>/maʊnt/</td><td>gắn</td><td>Đưa cây DOM của component vào container cha</td></tr><tr id="term-cleanup"><td>cleanup</td><td>/ˈklinˌʌp/</td><td>dọn tài nguyên</td><td>Hủy tác vụ hoặc bỏ đăng ký khi chủ sở hữu hết vòng đời</td></tr><tr id="term-prop"><td>prop</td><td>/prɑp/</td><td>đầu vào component</td><td>Giá trị cha gửi xuống con</td></tr><tr id="term-emit"><td>emit</td><td>/ɪˈmɪt/</td><td>phát sự kiện</td><td>Gọi handler mà cha trực tiếp đăng ký cho component</td></tr><tr id="term-slot"><td>slot</td><td>/slɑt/</td><td>khe nội dung</td><td>Cho cha cung cấp phần hiển thị tại vị trí do con chọn</td></tr><tr id="term-injection"><td>injection</td><td>/ɪnˈdʒɛkʃən/</td><td>tiêm phụ thuộc</td><td>Tra giá trị từ provider qua một key</td></tr><tr id="term-ownership"><td>ownership</td><td>/ˈoʊnɚˌʃɪp/</td><td>quyền sở hữu</td><td>Quyết định nơi ghi dữ liệu và chịu trách nhiệm dọn tài nguyên</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-to-chuc-code-quanh-phan-viec">WHAT: Tổ chức code quanh phần việc</h3>
+<p>Composition API cho phép khai báo state, giá trị dẫn xuất, watcher và lifecycle hook ngay cạnh nhau. Ví dụ, logic chọn cặp tiền có thể gom nguồn ID, hành động đổi ID và công việc đồng bộ thiết lập. Options API vẫn là một lựa chọn được hỗ trợ. Nếu component nhỏ, chia theo <code>data</code>, <code>methods</code> và <code>computed</code> cũng dễ đọc. Trong SFC, <code>&lt;script setup&gt;</code> là cú pháp biên dịch trên nền <code>setup()</code>. Code bên trong chạy cho từng instance và các binding cấp cao trong block được dùng từ template. <a href="https://vuejs.org/guide/extras/composition-api-faq.html" target="_blank" rel="noopener noreferrer">Vue, Composition API FAQ</a>, <a href="https://vuejs.org/api/sfc-script-setup.html" target="_blank" rel="noopener noreferrer">Vue, script setup</a></p>
+<h3 id="why-ranh-gioi-cho-biet-ai-duoc-lam-gi">WHY: Ranh giới cho biết ai được làm gì</h3>
+<p>Component điều phối giao diện. Composable như <code>usePreview</code> có thể nhận nguồn reactive, giữ dữ liệu riêng và trả refs cùng thao tác. Một hàm thuần tính nhãn từ hai chuỗi thì chỉ cần đối số và kết quả. Khi hai component gọi cùng composable, state tạo bên trong mỗi lần gọi là riêng. Đặt một ref ngoài hàm sẽ chia sẻ ref đó cho các caller của module, kể cả qua các request trong cùng tiến trình SSR nếu module được dùng lại. <a href="https://vuejs.org/guide/reusability/composables.html" target="_blank" rel="noopener noreferrer">Vue, Composables</a>, <a href="https://vuejs.org/guide/scaling-up/ssr.html#cross-request-state-pollution" target="_blank" rel="noopener noreferrer">Vue, SSR</a></p>
+<h3 id="how-truyen-du-lieu-theo-chu-so-huu">HOW: Truyền dữ liệu theo chủ sở hữu</h3>
+<ul><li>Với cha con, cha truyền props xuống. Con emit ý định như <code>save</code> hoặc <code>update:modelValue</code>. Component event chỉ đến listener gắn trên component đã phát. Nếu có wrapper ở giữa, thiết kế wrapper để chuyển tiếp event.</li><li><code>v-model</code> mặc định trên component tương ứng với prop <code>modelValue</code> và event <code>update:modelValue</code>. Từ Vue 3.4, <code>defineModel()</code> khai báo cặp đó và trả model ref. Với <code>v-model:query</code>, hợp đồng là <code>query</code> và <code>update:query</code>.</li><li>Slot cho cha quyết định cách hiển thị. Slot props cho con đưa dữ liệu vào nội dung đó. Biểu thức trong slot thuộc scope của cha, cộng các slot props đã nhận.</li><li>Provide/inject hợp với ngữ cảnh dùng trong một subtree, như cấu hình của một bộ form. Dùng <code>Symbol</code> hoặc <code>InjectionKey&lt;T&gt;</code> cho key. Provider có thể truyền ref để giữ liên kết reactive, và dùng <code>readonly</code> cùng hàm cập nhật để giữ quyền ghi tại nguồn. <a href="https://vuejs.org/guide/components/events.html" target="_blank" rel="noopener noreferrer">Vue, Component Events</a>, <a href="https://vuejs.org/guide/components/v-model.html" target="_blank" rel="noopener noreferrer">Vue, Component v-model</a>, <a href="https://vuejs.org/guide/components/slots.html" target="_blank" rel="noopener noreferrer">Vue, Slots</a>, <a href="https://vuejs.org/guide/components/provide-inject.html" target="_blank" rel="noopener noreferrer">Vue, Provide / Inject</a></li></ul>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Giữ state cục bộ khi đóng panel cũng phải bỏ bản nháp. Đưa state lên cha gần nhất khi hai con phải phối hợp. Nếu nhiều màn hình cần đọc và ghi chung, xem bài 3.3 để chọn phạm vi store.</li><li>Truyền getter <code>() =&gt; props.id</code> hoặc ref cho composable cần đọc ID mới. Truyền chuỗi ngay nếu nó chỉ cần ID khởi tạo. Nêu rõ hợp đồng đó trong chữ ký.</li><li>Đăng ký hook trong lượt <code>setup</code> đồng bộ. Tạo side effect chỉ cần DOM trong <code>onMounted</code> và thu hồi nó khi tháo. Với watcher, dùng cleanup theo lượt để thu hồi việc đã khởi động từ lần chạy trước.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Tách primitive từ <code>reactive()</code> lấy giá trị tại thời điểm tách. Nếu trường đang là proxy lồng, phép tách vẫn giữ proxy đó nhưng bỏ lỡ lần thay cả trường. Tách trực tiếp từ <code>defineProps()</code> trong <code>&lt;script setup&gt;</code> dùng compiler transform bật mặc định từ Vue 3.5. Xem bài 3.1 về Vue 3 Proxy, accessor <code>Object.defineProperty</code> của Vue 2 và cache của <code>computed</code>.</li><li><code>onMounted</code> cho biết DOM của component đã được tạo và con đồng bộ đã mount. Nó không đợi mọi con bất đồng bộ hoặc nội dung trong <code>Suspense</code>. Template ref có thể trở về <code>null</code> khi nhánh <code>v-if</code> bị tháo.</li><li>Props có luồng một chiều. Object truyền xuống vẫn có thể chia sẻ cùng reference, nên sửa trường lồng có thể sửa state của cha. Với editor có nút Hủy, tạo draft phù hợp với cấu trúc dữ liệu. <a href="https://vuejs.org/api/composition-api-lifecycle.html" target="_blank" rel="noopener noreferrer">Vue, Lifecycle Hooks</a>, <a href="https://vuejs.org/guide/components/props.html#one-way-data-flow" target="_blank" rel="noopener noreferrer">Vue, Props</a></li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Xét một component xem trước tài liệu. Nó nhận <code>docId</code> và gọi composable để chuẩn bị nội dung. Người dùng có thể đổi tài liệu trong khi panel vẫn mở.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Vue hoặc ứng dụng làm gì</th><th>Điều cần kiểm tra</th></tr></thead><tbody><tr><td>1. Biên dịch SFC</td><td>Compiler nhận macro <code>defineProps</code>, tạo khai báo props và chuyển lần đọc biến đã destructure trong cùng block thành lần đọc prop</td><td>Phiên bản compiler có bật reactive props destructure hay chưa</td></tr><tr><td>2. Chạy setup</td><td>Runtime thiết lập instance, chạy logic khởi tạo và gắn hook cùng watcher tạo đồng bộ vào vòng đời phù hợp</td><td>Composable được gọi lúc nào và state được tạo ở phạm vi nào</td></tr><tr><td>3. Mount</td><td>Runtime dựng và chèn DOM rồi gọi hook mounted theo hợp đồng của Vue</td><td>Template ref có node ở nhánh đang hiển thị</td></tr><tr><td>4. Đổi đầu vào</td><td>Cha cập nhật dữ liệu, con nhận prop mới. Watcher đọc getter và có thể thu hồi tác vụ trước đó</td><td>Getter có đọc prop lúc chạy và cleanup có đăng ký không</td></tr><tr><td>5. Unmount</td><td>Vue dừng render effect và watcher gắn với component. Cleanup của ứng dụng giải phóng tài nguyên bên ngoài</td><td>Timer, observer hoặc watcher tạo rời scope đã dừng chưa</td></tr></tbody></table></div>
+<p><code>watch</code> theo dõi nguồn được chỉ định. <code>watchEffect</code> theo dõi các lần đọc reactive trong phần chạy đồng bộ của effect. Cả hai có lựa chọn flush. Mặc định callback cập nhật chạy trước khi DOM của chính component được cập nhật và sau cập nhật của cha nếu có. Dùng <code>flush: &#39;post&#39;</code> khi callback cần DOM mới, còn <code>sync</code> chạy ngay và không batch. Xem bài 3.1 để lần thứ tự cụ thể. Với callback async, đăng ký cleanup trước <code>await</code> để kịp hủy lượt cũ. Vue 3.5 thêm <code>onWatcherCleanup</code>, API này yêu cầu gọi đồng bộ. Callback <code>onCleanup</code> truyền vào watcher gắn trực tiếp với watcher và không có giới hạn đồng bộ đó. <a href="https://vuejs.org/guide/essentials/watchers.html#side-effect-cleanup" target="_blank" rel="noopener noreferrer">Vue, Watchers</a></p>
+<p><code>onBeforeUnmount</code> chạy khi instance còn hoạt động. Đến <code>onUnmounted</code>, component con đã được tháo và các effect liên kết đã dừng. Nếu dùng <code>KeepAlive</code>, instance có thể chỉ bị đưa vào cache. Dùng <code>onActivated</code> và <code>onDeactivated</code> để quản lý việc đang chạy theo trạng thái hiện diện. Thiết kế thao tác thu hồi theo cách gọi lặp vẫn an toàn. <a href="https://vuejs.org/api/composition-api-lifecycle.html" target="_blank" rel="noopener noreferrer">Vue, Lifecycle Hooks</a>, <a href="https://vuejs.org/guide/built-ins/keep-alive.html#lifecycle-of-cached-instance" target="_blank" rel="noopener noreferrer">Vue, KeepAlive</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Có thể vẽ một hộp cho mỗi instance và ghi các effect thuộc hộp đó. Trong Vue, scope quản lý effect, còn hook được đăng ký lên instance đang hoạt động. Một callback chạy muộn có thể đã ra khỏi ngữ cảnh đó. Trường hợp top-level <code>await</code> trong <code>&lt;script setup&gt;</code> có chuyển đổi riêng để giữ ngữ cảnh sau <code>await</code>. Khác biệt này đến từ SFC compiler, còn phép destructuring của JavaScript thông thường vẫn lấy giá trị ở thời điểm đánh giá. <a href="https://vuejs.org/api/sfc-script-setup.html#top-level-await" target="_blank" rel="noopener noreferrer">Vue, script setup</a>, <a href="https://vuejs.org/api/reactivity-advanced.html#effectscope" target="_blank" rel="noopener noreferrer">Vue, Effect Scope</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-seq" data-diagram="seq"><figcaption class="diagram-title">Lưu bản nháp qua hợp đồng cha con</figcaption><div class="diagram-scroll"><svg role="img" aria-labelledby="diag-title-seq-7" viewBox="0 0 607 424" width="607" height="424" class="diagram-svg diagram-seq"><title id="diag-title-seq-7">Lưu bản nháp qua hợp đồng cha con</title><defs><marker id="seq-arrow-7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="diag-arrowhead"/></marker></defs><line x1="82" y1="54" x2="82" y2="370" class="diag-lifeline"/><line x1="295" y1="54" x2="295" y2="370" class="diag-lifeline"/><line x1="525" y1="54" x2="525" y2="370" class="diag-lifeline"/><g class="seq-actor"><rect x="28" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="40" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Parent</tspan></text></g><g class="seq-actor"><rect x="241" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="295" y="40" text-anchor="middle" class="diag-node-text"><tspan x="295" dy="0">Editor</tspan></text></g><g class="seq-actor"><rect x="471" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="525" y="40" text-anchor="middle" class="diag-node-text"><tspan x="525" dy="0">Preview</tspan></text></g><g class="seq-msg"><line x1="82" y1="118" x2="291" y2="118" class="diag-arrow" marker-end="url(#seq-arrow-7)"/><rect x="99" y="76" width="179" height="36" rx="4" class="diag-label-bg"/><text x="188.5" y="89" text-anchor="middle" class="diag-edge-text"><tspan x="188.5" dy="0">truyền bản ghi hiện tại</tspan><tspan x="188.5" dy="16">qua prop</tspan></text></g><g class="seq-msg"><line x1="295" y1="166" x2="521" y2="166" class="diag-arrow" marker-end="url(#seq-arrow-7)"/><rect x="312" y="140" width="196" height="20" rx="4" class="diag-label-bg"/><text x="410" y="153" text-anchor="middle" class="diag-edge-text"><tspan x="410" dy="0">truyền bản nháp đang sửa</tspan></text></g><g class="seq-msg"><line x1="295" y1="214" x2="86" y2="214" class="diag-arrow" marker-end="url(#seq-arrow-7)"/><rect x="105" y="188" width="167" height="20" rx="4" class="diag-label-bg"/><text x="188.5" y="201" text-anchor="middle" class="diag-edge-text"><tspan x="188.5" dy="0">emit save kèm payload</tspan></text></g><g class="seq-msg"><path d="M 82 244 L 120 244 L 120 282 L 85 282" fill="none" class="diag-arrow" marker-end="url(#seq-arrow-7)"/><rect x="126" y="242" width="179" height="38" rx="4" class="diag-label-bg"/><text x="132" y="257" text-anchor="start" class="diag-edge-text"><tspan x="132" dy="0">lưu và xác nhận dữ liệu</tspan><tspan x="132" dy="16">mới</tspan></text></g><g class="seq-msg"><line x1="82" y1="342" x2="291" y2="342" class="diag-arrow" marker-end="url(#seq-arrow-7)"/><rect x="103" y="300" width="171" height="36" rx="4" class="diag-label-bg"/><text x="188.5" y="313" text-anchor="middle" class="diag-edge-text"><tspan x="188.5" dy="0">truyền bản ghi đã xác</tspan><tspan x="188.5" dy="16">nhận khi có phản hồi</tspan></text></g><g class="seq-actor"><rect x="28" y="370" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="394" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Parent</tspan></text></g><g class="seq-actor"><rect x="241" y="370" width="108" height="38" rx="8" class="diag-node-box"/><text x="295" y="394" text-anchor="middle" class="diag-node-text"><tspan x="295" dy="0">Editor</tspan></text></g><g class="seq-actor"><rect x="471" y="370" width="108" height="38" rx="8" class="diag-node-box"/><text x="525" y="394" text-anchor="middle" class="diag-node-text"><tspan x="525" dy="0">Preview</tspan></text></g></svg></div></figure>
+<p>Đọc theo thứ tự thời gian. Editor giữ draft riêng cho đến khi bấm Lưu. Preview chỉ đọc draft để hiển thị. Nếu API báo lỗi, cha có thể đưa trạng thái lỗi xuống và Editor vẫn giữ draft để thử lại. Nếu người dùng đổi ID bản ghi lúc còn draft chưa lưu, cần chọn chính sách xác nhận bỏ thay đổi hoặc giữ draft theo ID.</p>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-cha-cung-cap-template-con-cung-cap-slot-prop">Ví dụ 1: Cha cung cấp template, con cung cấp slot prop</h3>
+<p>Đặt file sau làm <code>App.vue</code> trong app Vue 3. Callback slot do cha khai báo có thể dùng cả giá trị của cha lẫn ID do con đưa vào.</p>
+<div class="code"><div class="code-head"><span class="code-lang">vue</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-vue">&lt;script setup&gt;
+<span class="tk-kw">import</span> { defineComponent, h } <span class="tk-kw">from</span> <span class="tk-str">&quot;vue&quot;</span>;
+
+<span class="tk-kw">const</span> prefix = <span class="tk-str">&quot;Bản ghi&quot;</span>;
+<span class="tk-kw">const</span> <span class="tk-type">ResultRow</span> = <span class="tk-fn">defineComponent</span>({
+  props: { rowId: { <span class="tk-kw">type</span>: <span class="tk-type">String</span>, required: <span class="tk-kw">true</span> } },
+  <span class="tk-fn">setup</span>(props, { slots }) {
+    <span class="tk-kw">return</span> () =&gt; <span class="tk-fn">h</span>(<span class="tk-str">&quot;li&quot;</span>, slots.<span class="tk-kw">default</span>?.({ id: props.rowId }) ?? props.rowId);
+  },
+});
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;ul&gt;
+    &lt;<span class="tk-type">ResultRow</span> row-id=<span class="tk-str">&quot;A7&quot;</span> v-slot=<span class="tk-str">&quot;{ id }&quot;</span>&gt;{{ prefix }} {{ id }}&lt;/<span class="tk-type">ResultRow</span>&gt;
+    &lt;<span class="tk-type">ResultRow</span> row-id=<span class="tk-str">&quot;B2&quot;</span> /&gt;
+  &lt;/ul&gt;
+&lt;/template&gt;</code></pre></div>
+<p>Màn hình hiển thị hai dòng <code>Bản ghi A7</code> và <code>B2</code>. Lần đầu <code>ResultRow</code> gọi slot với <code>{ id: &#39;A7&#39; }</code>. Lần sau không có slot nên nó hiển thị ID trực tiếp.</p>
+<p><strong>Lỗi thường gặp</strong> Đọc <code>rowId</code> trực tiếp trong nội dung slot của cha. Cha chỉ nhận tên <code>id</code> qua slot props trong ví dụ này.</p>
+<p><strong>Ứng dụng production</strong> Dùng slot cho vùng hiển thị tùy màn hình mà vẫn giữ một component kiểm soát cấu trúc hàng.</p>
+<h3 id="vi-du-2-observer-song-cung-phan-tu-cua-panel">Ví dụ 2: Observer sống cùng phần tử của panel</h3>
+<p>Trong app Vue 3, mount SFC sau ở nhánh <code>v-if</code> của một component cha. Mỗi lần mount tạo một observer cho node của instance đó.</p>
+<div class="code"><div class="code-head"><span class="code-lang">vue</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-vue">&lt;script setup&gt;
+<span class="tk-kw">import</span> { onMounted, onUnmounted, ref } <span class="tk-kw">from</span> <span class="tk-str">&quot;vue&quot;</span>;
+
+<span class="tk-kw">const</span> panel = <span class="tk-fn">ref</span>(<span class="tk-kw">null</span>);
+<span class="tk-kw">const</span> width = <span class="tk-fn">ref</span>(<span class="tk-num">0</span>);
+<span class="tk-kw">let</span> observer;
+
+<span class="tk-fn">onMounted</span>(() =&gt; {
+  observer = <span class="tk-kw">new</span> <span class="tk-fn">ResizeObserver</span>(([entry]) =&gt; {
+    width.value = <span class="tk-type">Math</span>.<span class="tk-fn">round</span>(entry.contentRect.width);
+  });
+  observer.<span class="tk-fn">observe</span>(panel.value);
+});
+
+<span class="tk-fn">onUnmounted</span>(() =&gt; observer?.<span class="tk-fn">disconnect</span>());
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;section ref=<span class="tk-str">&quot;panel&quot;</span> style=<span class="tk-str">&quot;width: 240px&quot;</span>&gt;
+    {{ width }} px
+  &lt;/section&gt;
+&lt;/template&gt;</code></pre></div>
+<p>Nhãn bắt đầu ở <code>0 px</code> và thành <code>240 px</code> khi observer báo kích thước. <code>onMounted</code> chạy sau khi ref được gắn. Khi cha tắt <code>v-if</code>, hook unmount ngắt observer. Nếu chính node <code>section</code> có thể bị thay trong khi instance còn sống, cần quản lý đăng ký theo node hiện thời.</p>
+<p><strong>Lỗi thường gặp</strong> Gọi <code>observe(panel.value)</code> ngay trong setup, khi ref chưa trỏ vào DOM.</p>
+<p><strong>Ứng dụng production</strong> Đo container chart khi kích thước panel thay đổi và ngắt theo vòng đời của view.</p>
+<h3 id="vi-du-3-hop-dong-nguon-doc-va-hop-dong-gia-tri-khoi-tao">Ví dụ 3: Hợp đồng nguồn đọc và hợp đồng giá trị khởi tạo</h3>
+<p>Block sau chạy bằng JavaScript thuần để tách việc truyền đối số khỏi cách Vue phát hiện thay đổi.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">makeRequestKey</span>(readId) {
+  <span class="tk-kw">return</span> () =&gt; <span class="tk-str">&quot;preview/&quot;</span> + <span class="tk-fn">readId</span>();
+}
+
+<span class="tk-kw">const</span> view = { currentId: <span class="tk-str">&quot;a7&quot;</span> };
+<span class="tk-kw">const</span> originalId = view.currentId;
+<span class="tk-kw">const</span> fromCurrent = <span class="tk-fn">makeRequestKey</span>(() =&gt; view.currentId);
+<span class="tk-kw">const</span> fromInitial = <span class="tk-fn">makeRequestKey</span>(() =&gt; originalId);
+
+view.currentId = <span class="tk-str">&quot;b2&quot;</span>;
+console.<span class="tk-fn">log</span>(<span class="tk-fn">fromCurrent</span>());
+console.<span class="tk-fn">log</span>(<span class="tk-fn">fromInitial</span>());</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">preview/b2
+preview/a7</code></pre></div>
+<p>Hai hàm đều gọi getter ở thời điểm dùng. Getter đầu đọc property hiện tại. Getter sau đọc tên chứa chuỗi đã lấy trước đó. Trong Vue, nếu getter đầu đọc prop trong <code>watch</code>, Vue theo dõi lần đọc đó.</p>
+<p><strong>Lỗi thường gặp</strong> Bọc snapshot trong arrow rồi nghĩ việc thêm arrow đã khôi phục liên kết với nguồn.</p>
+<p><strong>Ứng dụng production</strong> Khi dùng lại composable cho cả ID cố định lẫn ID thay đổi, nhận getter hoặc chuẩn hóa <code>MaybeRefOrGetter</code> bằng <code>toValue</code> từ Vue 3.3. Đặt lần đọc trong ngữ cảnh cần theo dõi. <a href="https://vuejs.org/api/reactivity-utilities.html#tovalue" target="_blank" rel="noopener noreferrer">Vue, toValue</a></p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Kênh</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Props và emits</td><td>Input và ý định ghi thấy ngay ở nơi dùng. Dễ test theo từng component</td><td>Wrapper sâu có thể phải lặp tham số và event</td><td>Hai tầng trao đổi hoặc component có API công khai</td></tr><tr><td>Component <code>v-model</code></td><td>Mẫu đồng bộ giá trị chuẩn và ngắn</td><td>Hai phía cần thống nhất thời điểm phát, giá trị rỗng và mặc định</td><td>Input tái sử dụng có giá trị do cha giữ</td></tr><tr><td>Scoped slot</td><td>Caller kiểm soát markup, component vẫn giữ logic</td><td>Cần định nghĩa dữ liệu slot ổn định. Một số hành vi UI dễ bị phân tán vào caller</td><td>Bảng hoặc list cho tùy biến cách vẽ từng hàng</td></tr><tr><td>Provide / inject</td><td>Truyền ngữ cảnh tới nhiều cấp con và cho phép provider gần hơn ghi đè</td><td>Nguồn giá trị ít rõ ở call site. Test cần cấp provider hoặc fallback</td><td>Một bộ field dùng chung form context trong subtree</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Composition API là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vue3</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Đây là nhóm API của Vue để khai báo state, effect và hook bằng các hàm. Tôi có thể gom mọi thứ liên quan đến cùng một nghiệp vụ trong setup, rồi trích thành composable khi chỗ khác cần dùng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>ref</code>, <code>computed</code>, <code>watch</code> và hook như <code>onMounted</code> có thể nằm trong cùng khối logic. Options API vẫn dùng được trong Vue 3. <strong>Bẫy follow-up.</strong> <code>&lt;script setup&gt;</code> là một cách viết được compiler xử lý. Composition API cũng chạy trong <code>setup()</code> thông thường.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Composable là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vue3</span><span class="chip chip-sm">component-design</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi dùng composable để đóng gói logic có trạng thái dùng lại, ví dụ nạp dữ liệu theo một ID và cung cấp trạng thái loading. Component gọi hàm rồi dùng refs và các thao tác mà nó trả về.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Trả một object thường chứa refs giúp caller destructure mà vẫn giữ được ref. Nếu trả <code>reactive({ loading: false })</code> và caller tách <code>loading</code>, caller lấy boolean hiện tại. <strong>Bẫy follow-up.</strong> State đặt ngoài hàm có thể được chia sẻ giữa nhiều lần gọi. Quyết định đó phải thuộc hợp đồng của composable.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Các lifecycle hook chính trong Vue là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vue3</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi khởi tạo logic trong setup, dùng mounted để làm việc với DOM đã gắn, updated để quan sát DOM đã cập nhật và unmounted để dọn tài nguyên còn giữ. Vue có các hook before tương ứng khi cần chạy trước mỗi mốc.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu chỉ cần đọc DOM sau một lần đổi cụ thể, chờ <code>nextTick</code> từ nơi ghi hoặc dùng post watcher cho nguồn đó. <code>onUpdated</code> có thể chạy vì nhiều nguồn khác nhau và ghi state ở đó có thể tạo chu kỳ cập nhật. <strong>Bẫy follow-up.</strong> Mounted và updated không chạy trong SSR.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Props và emits trong Vue dùng để làm gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vue3</span><span class="chip chip-sm">component-design</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Cha dùng props để đưa dữ liệu xuống. Con phát event để báo thao tác như chọn một dòng hay lưu bản nháp. Tôi để cha xử lý ý định đó nếu cha đang sở hữu dữ liệu.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>defineEmits</code> mô tả tên và payload của event. Với wrapper, listener cho event đã khai báo cần được gọi bằng emit của wrapper nếu muốn cha nhận. <strong>Bẫy follow-up.</strong> DOM event có cơ chế bubbling riêng. Component event đi tới listener của component phát ra nó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Khi nào dùng provide/inject?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vue3</span><span class="chip chip-sm">component-design</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi dùng khi nhiều component ở sâu trong cùng cây cần chung ngữ cảnh, chẳng hạn form và các field. Tôi để provider giữ quyền cập nhật và dùng một key riêng để tránh đụng tên.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Vue lấy provider gần nhất có key tương ứng. Nếu cung cấp ref, consumer nhận chính ref đó và đọc <code>.value</code> trong script. Nếu cung cấp <code>ref.value</code> đang là số, consumer chỉ nhận số ở thời điểm cung cấp. <strong>Bẫy follow-up.</strong> Test riêng consumer cần dựng provider phù hợp hoặc cung cấp fallback qua <code>inject</code>.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Vì sao biến destructure từ defineProps vẫn cập nhật trong Vue 3.5?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vue3</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Từ Vue 3.5, compiler của SFC viết lại lần đọc biến đó trong cùng block thành lần đọc property của props. Nếu tôi truyền biến thẳng vào hàm khác, hàm vẫn nhận giá trị đã đánh giá lúc gọi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>usePreview(() =&gt; docId)</code> giữ một đường đọc mà compiler có thể chuyển thành <code>() =&gt; props.docId</code>. <code>watch(docId, cb)</code> với prop đã destructure bị compiler báo lỗi. Dùng <code>watch(() =&gt; docId, cb)</code>. <strong>Bẫy follow-up.</strong> Cùng cú pháp tách từ <code>reactive()</code> hoặc từ tham số <code>setup(props)</code> không được biến đổi như macro trực tiếp trong <code>&lt;script setup&gt;</code>.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Vì sao lần gọi usePreview thứ hai có thể thấy dữ liệu của lần đầu?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vue3</span><span class="chip chip-sm">component-design</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ mở composable và xem ref được tạo bên trong hàm hay bên ngoài. Nếu ref nằm ở module scope, hai panel có thể đang dùng chung một ref. Nếu mỗi panel cần preview riêng, tôi khởi tạo nó trong từng lần gọi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>So hai ref bằng <code>===</code> và đổi ID ở một panel. Nếu chia sẻ có chủ ý, cần quyết định tuổi thọ và key của cache. <strong>Bẫy follow-up.</strong> Với SSR, singleton theo module có thể sống qua nhiều request, nên state theo người dùng phải theo instance ứng dụng hay request thích hợp.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Vì sao watcher tạo sau khi nạp cấu hình còn chạy sau khi đóng màn hình?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vue3</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Watcher được tạo trong callback async có thể nằm ngoài scope của component, nên unmount không dừng nó. Tôi sẽ tạo watcher đồng bộ trong setup rồi để callback bỏ qua khi cấu hình chưa sẵn sàng, hoặc quản lý hàm stop rõ ràng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Thử đóng view trước và sau lúc cấu hình về. Nếu giữ cách tạo muộn, cần tránh tạo watcher khi owner đã ngừng và thu hồi watcher được tạo trước đó. <strong>Bẫy follow-up.</strong> <code>await</code> cấp cao nhất trong <code>&lt;script setup&gt;</code> là trường hợp compiler có xử lý ngữ cảnh riêng.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Vì sao component có defineModel default có thể khác giá trị của cha?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vue3</span><span class="chip chip-sm">component-design</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu ref của cha đang là undefined và con có default, con có thể hiển thị default trong khi ref của cha vẫn là undefined. Nếu cả hai cần cùng giá trị ngay từ đầu, tôi khởi tạo giá trị ở cha.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Prop default được giải quyết ở phía con. Bước đó không phát <code>update:modelValue</code> để ghi vào cha. <strong>Bẫy follow-up.</strong> Prop mặc định có thể vẫn được dùng khi cha có truyền binding nhưng giá trị binding là <code>undefined</code>. <a href="https://vuejs.org/api/sfc-script-setup.html#definemodel" target="_blank" rel="noopener noreferrer">Vue, defineModel</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Khi component nằm trong KeepAlive, đóng tab có dừng công việc của tab không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vue3</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu tab chỉ bị vô hiệu hóa và vẫn nằm trong cache, tôi không dựa vào unmounted để dừng polling. Tôi dùng deactivated để tạm dừng và activated để chạy lại nếu tab cần dữ liệu mới.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>onActivated</code> cũng được gọi ở lần mount đầu của instance được cache. <code>onDeactivated</code> cũng được gọi khi instance bị unmount. Giữ một handle cho tác vụ đang sống để tránh mở hai lần. <strong>Bẫy follow-up.</strong> <code>v-show</code> chỉ đổi hiển thị, nên cần cơ chế điều khiển khác nếu trạng thái cần bám visibility.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Panel giữ khóa tài liệu cũ sau khi cha chuyển mục</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">state</span>
+              
+              <span class="chip chip-sm">vue3</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Cha giữ một panel mounted khi chuyển giữa hai tài liệu. Panel dùng composable nhận giá trị, ref hoặc getter để dựng khóa preview.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Cha chuyển từ <code>A7</code> sang <code>B2</code>, nhưng panel tiếp tục hiển thị <code>preview/A7</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Vue 3.5 biên dịch lần đọc <code>docId</code> thành lần đọc prop. Ở bản lỗi, lần đọc làm đối số xảy ra lúc setup. Composable giữ chuỗi thu được. <code>computed</code> bên trong gọi <code>toValue</code> trên chuỗi đó và không đọc prop.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Dùng Vue 3.5+. Lưu từng bản làm <code>PreviewPanel.vue</code>. Trong cha, khai báo <code>const id = ref(&#39;A7&#39;)</code>, render <code>&lt;PreviewPanel :doc-id=&quot;id&quot; /&gt;</code> và thêm nút <code>@click=&quot;id = &#39;B2&#39;&quot;</code>. Bấm nút một lần, giữ nguyên instance panel.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So prop trong Vue Devtools với nhãn hiển thị. Dừng ở lần gọi composable và kiểm đối số là chuỗi hay hàm. Sau khi đổi prop, kiểm getter của computed có chạy lại không.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Vue Devtools, breakpoint trong <code>usePreviewKey</code> và phép kiểm văn bản sau khi đổi prop.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Truyền getter đọc <code>docId</code> để <code>toValue</code> đọc prop khi computed được đánh giá.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">vue</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-vue">&lt;script setup&gt;
+<span class="tk-kw">import</span> { computed, toValue } <span class="tk-kw">from</span> <span class="tk-str">&quot;vue&quot;</span>;
+
+<span class="tk-kw">const</span> { docId } = <span class="tk-fn">defineProps</span>({ docId: { <span class="tk-kw">type</span>: <span class="tk-type">String</span>, required: <span class="tk-kw">true</span> } });
+
+<span class="tk-kw">function</span> <span class="tk-fn">usePreviewKey</span>(source) {
+  <span class="tk-kw">return</span> <span class="tk-fn">computed</span>(() =&gt; <span class="tk-str">&quot;preview/&quot;</span> + <span class="tk-fn">toValue</span>(source));
+}
+
+<span class="tk-kw">const</span> previewKey = <span class="tk-fn">usePreviewKey</span>(docId);
+&lt;/script&gt;
+
+&lt;template&gt;&lt;output&gt;{{ previewKey }}&lt;/output&gt;&lt;/template&gt;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">vue</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-vue">&lt;script setup&gt;
+<span class="tk-kw">import</span> { computed, toValue } <span class="tk-kw">from</span> <span class="tk-str">&quot;vue&quot;</span>;
+
+<span class="tk-kw">const</span> { docId } = <span class="tk-fn">defineProps</span>({ docId: { <span class="tk-kw">type</span>: <span class="tk-type">String</span>, required: <span class="tk-kw">true</span> } });
+
+<span class="tk-kw">function</span> <span class="tk-fn">usePreviewKey</span>(source) {
+  <span class="tk-kw">return</span> <span class="tk-fn">computed</span>(() =&gt; <span class="tk-str">&quot;preview/&quot;</span> + <span class="tk-fn">toValue</span>(source));
+}
+
+<span class="tk-kw">const</span> previewKey = <span class="tk-fn">usePreviewKey</span>(() =&gt; docId);
+&lt;/script&gt;
+
+&lt;template&gt;&lt;output&gt;{{ previewKey }}&lt;/output&gt;&lt;/template&gt;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Getter giữ liên kết với prop hiện thời. Nếu người dùng đã bắt đầu xuất bản cho tài liệu A7, bước xuất bản có thể cần snapshot A7 tại lúc bấm để mọi bước của tác vụ dùng cùng một ID.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm thử cập nhật props trên cùng instance. Nếu hỗ trợ Vue 3.4 theo cấu hình mặc định, dùng <code>const props = defineProps(...)</code> và <code>() =&gt; props.docId</code>.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ đổi ID ở cha mà không remount panel. Nếu prop mới đã tới con nhưng khóa vẫn cũ, tôi xem composable đang giữ chuỗi hay đang đọc prop qua getter. Ở đây đổi sang getter là đủ để computed nhận được ID mới.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Theo dõi tín hiệu refresh vẫn ghi log sau khi màn hình đóng</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">memory</span>
+              
+              <span class="chip chip-sm">vue3</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một màn hình tạo watcher sau bước khởi tạo bất đồng bộ. Tín hiệu refresh ở bên ngoài màn hình và tiếp tục sống khi màn hình đóng.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Tăng tín hiệu sau khi đóng vẫn in <code>refresh 2</code>. Mount lại có thể tạo thêm một watcher xử lý cùng tín hiệu.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Scope hoạt động chỉ trong lượt gọi đồng bộ của <code>owner.run</code>. Tiếp tục sau <code>await</code> đã ra khỏi lượt đó, nên watcher không thuộc scope cần dừng.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block như file ESM trong một thư mục có package <code>vue</code>. <code>owner.stop()</code> mô phỏng tháo chủ sở hữu. Bản lỗi in <code>refresh 1</code> và <code>refresh 2</code>. Bản sửa chỉ in <code>refresh 1</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Thêm log tại nơi tạo watcher, nơi đóng màn hình và callback refresh. Nếu callback chạy sau stop, kiểm nơi tạo còn có scope hay không bằng <code>getCurrentScope()</code>.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js với Vue 3, console và breakpoint trước lúc gọi <code>watch</code>.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Vào lại scope bằng <code>owner.run</code> ngay tại nơi tạo watcher sau <code>await</code>. Trong component có thể chọn khai báo watcher đồng bộ và mở điều kiện xử lý khi dữ liệu đã nạp.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { effectScope, nextTick, ref, watch } <span class="tk-kw">from</span> <span class="tk-str">&quot;vue&quot;</span>;
+
+<span class="tk-kw">const</span> epoch = <span class="tk-fn">ref</span>(<span class="tk-num">0</span>);
+<span class="tk-kw">const</span> owner = <span class="tk-fn">effectScope</span>();
+<span class="tk-kw">await</span> owner.<span class="tk-fn">run</span>(<span class="tk-kw">async</span> () =&gt; {
+  <span class="tk-kw">await</span> <span class="tk-type">Promise</span>.<span class="tk-fn">resolve</span>();
+  <span class="tk-fn">watch</span>(epoch, (n) =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;refresh&quot;</span>, n));
+});
+
+epoch.value++;
+<span class="tk-kw">await</span> <span class="tk-fn">nextTick</span>();
+owner.<span class="tk-fn">stop</span>();
+epoch.value++;
+<span class="tk-kw">await</span> <span class="tk-fn">nextTick</span>();</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { effectScope, nextTick, ref, watch } <span class="tk-kw">from</span> <span class="tk-str">&quot;vue&quot;</span>;
+
+<span class="tk-kw">const</span> epoch = <span class="tk-fn">ref</span>(<span class="tk-num">0</span>);
+<span class="tk-kw">const</span> owner = <span class="tk-fn">effectScope</span>();
+<span class="tk-kw">await</span> owner.<span class="tk-fn">run</span>(<span class="tk-kw">async</span> () =&gt; {
+  <span class="tk-kw">await</span> <span class="tk-type">Promise</span>.<span class="tk-fn">resolve</span>();
+  owner.<span class="tk-fn">run</span>(() =&gt; <span class="tk-fn">watch</span>(epoch, (n) =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;refresh&quot;</span>, n)));
+});
+
+epoch.value++;
+<span class="tk-kw">await</span> <span class="tk-fn">nextTick</span>();
+owner.<span class="tk-fn">stop</span>();
+epoch.value++;
+<span class="tk-kw">await</span> <span class="tk-fn">nextTick</span>();</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Scope tường minh hợp với nhóm effect khởi tạo ngoài component. Với tác vụ thật có thể hoàn tất sau lúc đóng, kiểm <code>owner.active</code> trước khi gọi <code>run</code> để tránh gọi scope đã dừng. Việc dừng scope chỉ thu hồi tài nguyên bên ngoài nếu có cleanup đăng ký cho tài nguyên đó.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Phát tín hiệu sau khi đóng và sau khi mở lại. Đếm số callback thực chạy cho mỗi tín hiệu.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ tạo một tín hiệu refresh bên ngoài view rồi phát nó sau khi đóng. Nếu nó vẫn được xử lý, tôi kiểm watcher được tạo lúc nào. Trong ví dụ này, watcher được tạo sau await và đã ra khỏi scope, nên tôi gắn nó lại với scope lúc đăng ký.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Nút xác nhận ở con bấm được nhưng cha không lưu</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">state</span>
+              
+              <span class="chip chip-sm">vue3</span><span class="chip chip-sm">component-design</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Cha nghe event <code>confirm</code> từ wrapper. Nút thật nằm trong một component con của wrapper.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Nhấn nút có phát event ở con nhưng log của cha vẫn trống.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Wrapper đã khai báo event <code>confirm</code>, nên listener của cha gắn vào event của wrapper. Event từ con chỉ đến listener trên chính thẻ con. Wrapper chưa nghe và phát lại.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Lưu từng bản thành <code>ConfirmBox.vue</code>. Dùng <code>&lt;ConfirmBox @confirm=&quot;save&quot; /&gt;</code> ở cha, với <code>save = id =&gt; console.log(&#39;saved&#39;, id)</code> trong script. Bấm Xác nhận. Bản sửa in đúng một dòng <code>saved A7</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đặt breakpoint ở listener click và callback <code>save</code>. Nếu chỉ tới điểm đầu, kiểm thẻ con trong wrapper có <code>@confirm</code> hay chưa.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Vue Devtools để xem cây component, trình gỡ lỗi browser và phép kiểm payload cha nhận.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Wrapper nghe event của con rồi emit lại cùng payload qua API công khai.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">vue</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-vue">&lt;script setup&gt;
+<span class="tk-kw">import</span> { defineComponent, h } <span class="tk-kw">from</span> <span class="tk-str">&quot;vue&quot;</span>;
+
+<span class="tk-kw">const</span> emit = <span class="tk-fn">defineEmits</span>([<span class="tk-str">&quot;confirm&quot;</span>]);
+<span class="tk-kw">const</span> <span class="tk-type">ConfirmButton</span> = <span class="tk-fn">defineComponent</span>({
+  emits: [<span class="tk-str">&quot;confirm&quot;</span>],
+  <span class="tk-fn">setup</span>(_, { emit }) {
+    <span class="tk-kw">return</span> () =&gt; <span class="tk-fn">h</span>(<span class="tk-str">&quot;button&quot;</span>, { onClick: () =&gt; <span class="tk-fn">emit</span>(<span class="tk-str">&quot;confirm&quot;</span>, <span class="tk-str">&quot;A7&quot;</span>) }, <span class="tk-str">&quot;Xác nhận&quot;</span>);
+  },
+});
+&lt;/script&gt;
+
+&lt;template&gt;&lt;<span class="tk-type">ConfirmButton</span> /&gt;&lt;/template&gt;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">vue</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-vue">&lt;script setup&gt;
+<span class="tk-kw">import</span> { defineComponent, h } <span class="tk-kw">from</span> <span class="tk-str">&quot;vue&quot;</span>;
+
+<span class="tk-kw">const</span> emit = <span class="tk-fn">defineEmits</span>([<span class="tk-str">&quot;confirm&quot;</span>]);
+<span class="tk-kw">const</span> <span class="tk-type">ConfirmButton</span> = <span class="tk-fn">defineComponent</span>({
+  emits: [<span class="tk-str">&quot;confirm&quot;</span>],
+  <span class="tk-fn">setup</span>(_, { emit }) {
+    <span class="tk-kw">return</span> () =&gt; <span class="tk-fn">h</span>(<span class="tk-str">&quot;button&quot;</span>, { onClick: () =&gt; <span class="tk-fn">emit</span>(<span class="tk-str">&quot;confirm&quot;</span>, <span class="tk-str">&quot;A7&quot;</span>) }, <span class="tk-str">&quot;Xác nhận&quot;</span>);
+  },
+});
+&lt;/script&gt;
+
+&lt;template&gt;&lt;<span class="tk-type">ConfirmButton</span> <span class="tk-prop">@confirm</span>=<span class="tk-str">&quot;emit(&#39;confirm&#39;, $event)&quot;</span> /&gt;&lt;/template&gt;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Chuyển tiếp tường minh thêm một dòng code và giữ được hợp đồng khi wrapper đổi root. Nếu wrapper không khai báo event, listener có thể đi qua fallthrough attrs với root phù hợp. Khi ấy hành vi phụ thuộc cấu trúc root và việc chuyển attrs. <a href="https://vuejs.org/guide/components/attrs.html" target="_blank" rel="noopener noreferrer">Vue, Fallthrough Attributes</a></p></div>
+<div class="case-field"><h4>Prevention</h4><p>Mount wrapper qua API công khai, bấm nút và kiểm cha nhận đúng một event cùng ID mong đợi.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ theo event từ nút đến đúng thẻ component mà cha đang nghe. Ở đây cha nghe wrapper, trong khi nút phát event từ component con. Tôi nối hai tầng bằng một listener chuyển tiếp rồi kiểm lại payload.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Bấm Hủy mà tùy chọn hiển thị vẫn bị đổi</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">vue3</span><span class="chip chip-sm">component-design</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Editor nhận object cấu hình từ cha và tạo draft bằng spread. Nút Hủy chỉ đóng editor, vì dữ liệu gốc được kỳ vọng chưa bị ghi.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Tắt hiển thị ngay trong draft rồi bấm Hủy. Màn hình cha cũng đã tắt hiển thị.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Spread sao chép object ngoài. <code>draft.display</code> và <code>settings.display</code> trỏ cùng object. Phép ghi trường <code>showTotals</code> tác động lên dữ liệu cha đang giữ.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Hai block mô phỏng dữ liệu của cha và bản nháp bằng JavaScript thuần. Chạy từng block. <code>closeEditor()</code> chỉ đóng editor. Bản lỗi in <code>false false</code>, còn bản sửa in <code>false true</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So <code>draft.display === settings.display</code> trước lần ghi. Đặt breakpoint ngay trước bước đóng để xác nhận dữ liệu gốc đã đổi từ lúc sửa, trước thao tác Hủy.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js để kiểm alias, breakpoint hoặc Vue Devtools để kiểm thời điểm giá trị nguồn đổi.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Sao chép thêm đúng nhánh <code>display</code> mà editor sửa. Chỉ chuyển draft về cha qua thao tác lưu.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> settings = { display: { showTotals: <span class="tk-kw">true</span> } };
+<span class="tk-kw">const</span> draft = { ...settings };
+<span class="tk-kw">let</span> editorOpen = <span class="tk-kw">true</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">closeEditor</span>() {
+  editorOpen = <span class="tk-kw">false</span>;
+}
+
+draft.display.showTotals = <span class="tk-kw">false</span>;
+<span class="tk-fn">closeEditor</span>();
+console.<span class="tk-fn">log</span>(editorOpen, settings.display.showTotals);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">false false</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> settings = { display: { showTotals: <span class="tk-kw">true</span> } };
+<span class="tk-kw">const</span> draft = { ...settings, display: { ...settings.display } };
+<span class="tk-kw">let</span> editorOpen = <span class="tk-kw">true</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">closeEditor</span>() {
+  editorOpen = <span class="tk-kw">false</span>;
+}
+
+draft.display.showTotals = <span class="tk-kw">false</span>;
+<span class="tk-fn">closeEditor</span>();
+console.<span class="tk-fn">log</span>(editorOpen, settings.display.showTotals);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">false true</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Copy một nhánh có chi phí nhỏ và hợp với schema đã biết. Nếu editor sửa nhiều tầng, cần chuẩn hóa dữ liệu draft hoặc tạo snapshot đúng theo schema. <code>structuredClone</code> chạy với dữ liệu có thể clone, còn Vue proxy truyền trực tiếp vào đó sẽ gây lỗi.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm cả hai đường Hủy và Lưu, mỗi đường sửa ít nhất một trường lồng. Xác nhận lúc chưa lưu thì dữ liệu cha giữ nguyên.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm dữ liệu cha ngay lúc sửa, trước khi bấm Hủy. Nếu trường bên cha đã đổi, tôi so reference của nhánh bị sửa. Spread ở đây chỉ copy lớp ngoài, nên tôi tách thêm nhánh <code>display</code> và chỉ ghi lại khi người dùng lưu.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Vue 3</td><td>Technical Skills + Experience</td><td>Smart Exchange</td><td>Phát triển frontend Vue 3 và TypeScript, gồm dashboard amCharts và thiết lập lưu theo cặp tiền.</td><td>Có minh chứng dự án</td><td>Dùng phần việc này để mô tả đầu vào và quyền sở hữu thiết lập. Hook, composable và cơ chế cụ thể dùng kiến thức bổ trợ phỏng vấn khi CV chưa ghi.</td></tr><tr><td>Component-based Design</td><td>Technical Skills + Experience</td><td>Smart Hub</td><td>Thiết lập cấu trúc frontend Next.js với shared components được dùng lại qua nhiều tính năng.</td><td>Có minh chứng dự án</td><td>Dẫn chứng về ranh giới và hợp đồng component dùng chung. Chuyển nguyên tắc sang Vue là kiến thức bổ trợ phỏng vấn.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">What would you put in a Vue composable?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ đặt phần nào trong một Vue composable?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would put reusable state and logic there. The component can use the refs and actions that the composable returns.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ đặt state và logic dùng lại ở đó. Component có thể dùng các ref và thao tác mà composable trả về.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>reusable /riˈjuzəbəl/ dùng lại được, action /ˈækʃən/ thao tác</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>That the composable returns</code> bổ nghĩa cho <code>the refs and actions</code>.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">When is a template ref ready to use?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào có thể dùng template ref?</p></div><div class="en-field"><strong>Answer:</strong> <p>I can read the element after the component mounts if the element is present. If Vue removes the element, the ref can become null again.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi có thể đọc phần tử sau khi component mount nếu phần tử có mặt. Nếu Vue gỡ phần tử, ref có thể trở lại null.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>template /ˈtɛmplət/ mẫu, present /ˈprɛzənt/ có mặt</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>If + hiện tại đơn</code> đặt điều kiện để đọc được phần tử.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">How does a wrapper pass a child event to its parent?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Wrapper truyền event của con lên cha như thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>The wrapper listens for the event on its child. It then emits its own event with the same data.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Wrapper nghe event trên component con. Sau đó nó phát event của mình với cùng dữ liệu.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>wrapper /ˈræpɚ/ thành phần bọc, emit /ɪˈmɪt/ phát</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Its own</code> nhấn mạnh event thuộc chính wrapper.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">Why pass a getter to a composable instead of a string?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao truyền getter cho composable thay vì truyền chuỗi?</p></div><div class="en-field"><strong>Answer:</strong> <p>A getter can read the current prop each time it runs. A string gives the composable the value from the time of the call.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Getter có thể đọc prop hiện thời mỗi lần chạy. Chuỗi cung cấp cho composable giá trị tại lúc gọi.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>getter /ˈɡɛtɚ/ hàm đọc giá trị, current /ˈkɝənt/ hiện thời</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Each time + mệnh đề</code> diễn tả việc lặp lại qua mỗi lần gọi.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">Who should own the draft of an edit form?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Ai nên sở hữu bản nháp của form chỉnh sửa?</p></div><div class="en-field"><strong>Answer:</strong> <p>The editor can keep a local draft until the user saves it. On save, it sends the changes to the parent.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Editor có thể giữ bản nháp cục bộ đến khi người dùng lưu. Khi lưu, nó gửi thay đổi lên cha.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>draft /dræft/ bản nháp, local /ˈloʊkəl/ cục bộ</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Until + mệnh đề</code> chỉ mốc kết thúc việc giữ draft.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">What happens to a cached tab when it becomes inactive?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Điều gì xảy ra khi tab trong cache trở thành inactive?</p></div><div class="en-field"><strong>Answer:</strong> <p>Vue can keep its component instance in memory. I can pause polling when the tab becomes inactive and resume it when it is active again.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Vue có thể giữ instance của component trong bộ nhớ. Tôi có thể tạm dừng polling khi tab inactive và chạy tiếp khi tab active lại.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>cached /kæʃt/ được lưu trong cache, resume /rɪˈzum/ tiếp tục</p></div><div class="en-field"><strong>Grammar:</strong> <p>Hai mệnh đề với <code>when</code> chỉ thời điểm dừng và chạy lại.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Composition API nhóm logic theo phần việc. Mỗi lượt gọi composable có thể tạo state riêng, còn state cấp module có thể dùng chung.</li><li>Props là dữ liệu vào, emits là ý định hoặc kết quả gửi đến listener của component đó. Slot chuyển quyền vẽ nội dung cho cha.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Setup đồng bộ đăng ký hook và watcher theo owner. Mount mở cửa cho side effect cần DOM. Unmount dừng effect gắn với owner và gọi hook dọn tài nguyên.</li><li>Vue 3.5 viết lại lần đọc prop destructure từ macro trong cùng block. Getter giữ đường đọc khi chuyển qua ranh giới hàm.</li><li>Model mặc định là prop <code>modelValue</code> và event <code>update:modelValue</code>. Inject tra provider gần nhất có cùng key.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Bọc một chuỗi đã tách sẵn trong getter rồi tưởng nó sẽ thấy prop mới.</li><li>Sửa object lồng nằm trong prop hoặc draft copy nông. Cha có thể đổi trước cả khi con emit save.</li><li>Chờ event từ component cháu tự tới cha, hoặc chờ unmount khi tab vẫn ở trong <code>KeepAlive</code>.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Đổi prop trên cùng instance để kiểm nguồn đọc. Dùng getter hoặc ref cho đầu vào biến đổi.</li><li>Theo dấu tạo và dừng effect. Kiểm một lần đóng trước khi async hoàn tất và một lần đóng sau đó.</li><li>Test wrapper qua props, event và slot công khai. Với form sửa dữ liệu lồng, kiểm cả bỏ thay đổi lẫn gửi payload mới.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Component ownership, reactive props destructure, effect scope, forward event, scoped slot, <code>onDeactivated</code>.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu lưu theo bản ghi A7 vẫn đang chạy lúc panel chuyển sang B2, phần nào cần giữ ID snapshot?</li><li>Nếu provider chứa state dùng chung trong subtree, nơi nào cập nhật state khi hai consumer cùng phát ý định ghi?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 3.2:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="3.2" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 3: Vue &amp; Angular</span>
+              <span data-part-progress-text="3">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="3" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">3.1 — Vue 3 Reactivity System</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">3.3 — Vuex, Vuetify và Vue Performance</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

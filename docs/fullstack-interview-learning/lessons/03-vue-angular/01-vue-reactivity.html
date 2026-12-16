@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>3.1 Vue 3 Reactivity System — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="3.1" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson is-current" data-lesson-link="3.1" aria-current="page"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 3: Vue &amp; Angular</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 3.1</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 3.1</span>
+        <span class="badge badge-p1">P1</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">45 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="3.1" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Vue 3 Reactivity System</h1>
+      <div class="lesson-summary"><p>Một ô hiển thị tổng tiền vẫn đứng yên dù bạn thấy giá đã đổi trong DevTools. Bài này giúp lần từ dòng ghi dữ liệu đến dependency, lần tính lại và lượt cập nhật DOM. Với Vue 3 và TypeScript ở Smart Exchange trong CV, bạn có thể dùng cách phân tích này khi được hỏi sâu về một dashboard có nhiều nguồn cập nhật.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Mô tả được Vue 2 và Vue 3 bắt phép ghi thuộc tính ở đâu, kể cả khi thêm khóa mới.</li><li>Chọn được <code>ref</code> hay <code>reactive</code> dựa trên cách cập nhật nguồn và sửa lỗi destructuring.</li><li>Dự đoán được số lượt gọi getter khi đọc <code>computed</code> nhiều lần và khi đổi dependency.</li><li>Chọn được nguồn theo dõi và thời điểm chạy phù hợp cho <code>watch</code> hoặc <code>watchEffect</code>.</li><li>Dùng log dependency và kiểm tra DOM sau một lượt flush để khoanh vùng lỗi.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=vue3" class="chip chip-link">Vue 3</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="chip chip-link">1.4 Object Reference, Prototype và Copy</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-reactivity"><td>reactivity</td><td>/ˌriækˈtɪvəti/</td><td>tính phản ứng</td><td>Nối lần đọc dữ liệu với việc cập nhật phần phụ thuộc</td></tr><tr id="term-proxy"><td>proxy</td><td>/ˈprɑksi/</td><td>đối tượng trung gian</td><td>Chặn các thao tác như đọc, ghi và xóa thuộc tính</td></tr><tr id="term-trap"><td>trap</td><td>/træp/</td><td>hàm chặn</td><td>Phương thức handler được Proxy gọi cho một loại thao tác</td></tr><tr id="term-dependency"><td>dependency</td><td>/dɪˈpɛndənsi/</td><td>dữ liệu phụ thuộc</td><td>Nguồn mà một phép tính hoặc một effect đã đọc</td></tr><tr id="term-effect"><td>effect</td><td>/ɪˈfɛkt/</td><td>tác vụ phản ứng</td><td>Công việc chạy trong ngữ cảnh có thu thập dependency</td></tr><tr id="term-ref"><td>ref</td><td>/rɛf/</td><td>hộp chứa reactive</td><td>Cho phép theo dõi lần đọc và ghi qua <code>.value</code></td></tr><tr id="term-cache"><td>cache</td><td>/kæʃ/</td><td>bộ nhớ đệm</td><td>Giữ kết quả của getter để tái sử dụng</td></tr><tr id="term-invalidate"><td>invalidate</td><td>/ɪnˈvæləˌdeɪt/</td><td>đánh dấu hết hiệu lực</td><td>Buộc kiểm tra lại kết quả đã lưu khi có dependency đổi</td></tr><tr id="term-flush"><td>flush</td><td>/flʌʃ/</td><td>xử lý lượt công việc</td><td>Thời điểm scheduler cho watcher chạy so với cập nhật DOM</td></tr><tr id="term-destructure"><td>destructure</td><td>/diˈstrʌktʃɚ/</td><td>tách thuộc tính</td><td>Lấy giá trị từ object và đặt vào các binding riêng</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-theo-doi-noi-doc-gia-tri">WHAT: Theo dõi nơi đọc giá trị</h3>
+<p>Vue 3 dùng <code>Proxy</code> cho object reactive và dùng getter/setter ở <code>.value</code> của <code>ref</code>. <code>ref</code> nhận cả primitive lẫn object. Object trong <code>ref</code> thông thường được chuyển sang reactive sâu. Khi render hay getter đọc một giá trị trong ngữ cảnh theo dõi, Vue ghi lại quan hệ. Một phép ghi được Vue nhận diện sẽ thông báo cho các phần phụ thuộc liên quan. <a href="https://vuejs.org/guide/extras/reactivity-in-depth.html" target="_blank" rel="noopener noreferrer">Vue, Reactivity in Depth</a></p>
+<h3 id="why-cung-mot-object-co-the-co-hai-duong-ghi">WHY: Cùng một object có thể có hai đường ghi</h3>
+<p>Vue 2 dùng <code>Object.defineProperty</code> để chuyển các thuộc tính đã biết thành getter và setter. Gán thuộc tính mới hoặc xóa khóa bằng toán tử <code>delete</code> không đi qua các accessor đó. Với object lồng đã được quan sát, dùng <code>Vue.set</code> hoặc <code>Vue.delete</code> cho các thay đổi này. Đổi index hoặc <code>length</code> của mảng trực tiếp cũng là giới hạn của Vue 2. Với Vue 3, phép thêm hoặc xóa qua proxy có thể báo thay đổi cả cho consumer duyệt tập khóa. Ghi trực tiếp lên raw object vẫn bỏ qua proxy. <a href="https://v2.vuejs.org/v2/guide/reactivity.html" target="_blank" rel="noopener noreferrer">Vue 2, Reactivity in Depth</a>, <a href="https://vuejs.org/guide/essentials/reactivity-fundamentals.html" target="_blank" rel="noopener noreferrer">Vue 3, Reactivity Fundamentals</a></p>
+<h3 id="how-tach-nguon-gia-tri-dan-xuat-va-side-effect">HOW: Tách nguồn, giá trị dẫn xuất và side effect</h3>
+<p>Chọn <code>ref</code> khi thay cả snapshot, chẳng hạn <code>rows.value = response.rows</code>. Chọn <code>reactive</code> khi nhiều trường cùng thuộc một object ổn định và được cập nhật qua chính object đó. Gán một proxy mới vào biến cục bộ thông thường sẽ bỏ liên kết theo dõi trước đó với proxy cũ. Tách <code>const { price } = state</code> lấy giá trị ngay lúc tách. Nếu giá là số, giữ đường đọc bằng <code>state.price</code>, getter <code>() =&gt; state.price</code> hoặc <code>toRef(state, &#39;price&#39;)</code>. Nếu trường được tách đang là object reactive, các phép đọc thuộc tính trên object đó vẫn có thể được theo dõi. Binding đã tách sẽ không trỏ sang object mới khi trường bị thay. Trường hợp compiler xử lý <code>defineProps</code> từ Vue 3.5 xem bài 3.2.</p>
+<p>Dùng <code>computed</code> cho phép tính thuần. Getter thu thập dependency lúc chạy và lưu kết quả. Đọc lại khi dependency còn hợp lệ dùng kết quả đã lưu. Dùng <code>watch</code> khi side effect có nguồn tường minh hoặc cần so giá trị cũ và mới. <code>watchEffect</code> chạy lần đầu tự động và thu thập các lần đọc đồng bộ. Với callback async, các lần đọc sau <code>await</code> đầu tiên nằm ngoài lượt thu thập đó. <a href="https://vuejs.org/guide/essentials/computed.html" target="_blank" rel="noopener noreferrer">Vue, Computed Properties</a>, <a href="https://vuejs.org/guide/essentials/watchers.html" target="_blank" rel="noopener noreferrer">Vue, Watchers</a></p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Tính tổng từ số lượng và đơn giá bằng <code>computed</code>. Gọi phương thức trực tiếp nếu caller cần đối số động hoặc cần lấy giá trị mới ở mỗi lời gọi.</li><li>Dùng <code>watch</code> với getter của một trường nếu muốn tải dữ liệu theo trường đó. Mặc định callback chờ nguồn đổi. Thêm <code>immediate: true</code> nếu cần chạy ngay khi đăng ký.</li><li>Dùng <code>flush: &#39;post&#39;</code> khi callback phải đo DOM của chính component sau cập nhật. Giữ flush mặc định cho side effect độc lập với DOM. Chỉ cân nhắc <code>sync</code> khi phải phản ứng ngay trên một nguồn nhỏ.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Ghi state có hiệu lực ngay. DOM thường được Vue gom cập nhật vào lượt flush tiếp theo.</li><li>Ref trong thuộc tính của một object <code>reactive</code> sâu được tự mở hộp khi đọc. Phần tử mảng reactive và giá trị trong collection như <code>Map</code> vẫn cần <code>.value</code>.</li><li>Deep watcher quan sát mutation lồng. Khi vẫn dùng cùng object, <code>oldValue</code> và <code>newValue</code> có thể cùng một reference.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Theo dõi một template dùng <code>total</code> với getter <code>() =&gt; state.price * state.qty</code>. Giả sử <code>price</code> và <code>qty</code> đổi liên tiếp trong cùng handler.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Vue xử lý</th><th>Điều có thể kiểm tra</th></tr></thead><tbody><tr><td>1. Render đọc total</td><td>Lượt render đăng ký phụ thuộc vào computed. Getter chạy để lấy kết quả ban đầu</td><td>Đọc total hai lần liên tiếp dùng cùng kết quả</td></tr><tr><td>2. Getter đọc nguồn</td><td>Proxy bắt hai phép đọc. Computed phụ thuộc vào hai khóa trên object</td><td>Một trường khác như note không thuộc phép tính</td></tr><tr><td>3. Handler ghi hai trường</td><td>Proxy chuyển phép ghi tới target. Dependency liên quan được thông báo và scheduler có thể gom việc</td><td>JS đọc state ngay sẽ thấy hai giá trị mới</td></tr><tr><td>4. Vue xử lý việc đã xếp</td><td>Watcher mặc định chạy sau cập nhật của component cha nếu có, trước khi DOM của component sở hữu watcher được cập nhật</td><td>Callback có thể thấy state mới và DOM cũ</td></tr><tr><td>5. Render và patch</td><td>Khi cần giá trị, computed kiểm tra dependency để lấy kết quả mới. Vue dùng kết quả render để cập nhật DOM</td><td>Watcher post đã xếp hàng chạy sau cập nhật DOM của component</td></tr></tbody></table></div>
+<p><code>watch(() =&gt; state.filter, cb)</code> theo dõi kết quả getter. Nếu getter trả object, mặc định callback chạy khi reference đổi. <code>watch(state.filter, cb)</code> với một object reactive theo dõi sâu object được truyền tại lúc đăng ký, kể cả khi sau đó khóa <code>filter</code> trỏ sang object khác. Chọn getter với <code>deep: true</code> nếu cần thấy cả thay reference lẫn thay trường lồng. Trong Vue 3.5+, <code>deep</code> có thể là độ sâu tối đa. Traversal rộng có chi phí đọc và thu thập nhiều property. <a href="https://vuejs.org/guide/essentials/watchers.html#deep-watchers" target="_blank" rel="noopener noreferrer">Vue, Deep Watchers</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Có thể vẽ <code>WeakMap&lt;target, Map&lt;key, subscribers&gt;&gt;</code> để nhớ dữ liệu nào được đọc và ai quan tâm. ECMAScript định nghĩa các thao tác của Proxy và Reflect. Vue định nghĩa việc theo dõi đọc, thông báo, so giá trị và xếp lịch. Runtime Vue còn dọn dependency của nhánh đã bỏ, xử lý khác nhau cho thao tác thêm, xóa và duyệt tập khóa, và có instrumentation riêng cho collection. Từ Vue 3.4, một computed giữ nguyên kết quả có thể tránh chạy lại effect chỉ phụ thuộc vào giá trị đó. Getter vẫn có thể phải tính để biết kết quả có đổi. <a href="https://vuejs.org/guide/extras/reactivity-in-depth.html" target="_blank" rel="noopener noreferrer">Vue, Reactivity in Depth</a>, <a href="https://vuejs.org/guide/best-practices/performance.html#computed-stability" target="_blank" rel="noopener noreferrer">Vue, Computed Stability</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="5"><div class="diagram-head"><figcaption class="diagram-title">Từ giá vừa đổi tới nhãn tổng tiền</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 5</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Đọc hai trường</span></button><p class="flow-step-desc">Getter total đọc price và qty trong cùng một lượt tính.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Ghi giá mới</span></button><p class="flow-step-desc">Setter qua proxy thông báo dependency của price.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Gom việc</span></button><p class="flow-step-desc">Vue gom job render và watcher mặc định khi có nhiều lần ghi liên tiếp.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Đọc total</span></button><p class="flow-step-desc">Getter xác nhận kết quả còn dùng được hoặc tính lại từ nguồn mới.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Patch DOM</span></button><p class="flow-step-desc">Template nhận tổng mới trước khi watcher post đọc DOM đã cập nhật.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Đọc hai trường</div><p class="flow-active-desc" data-flow-active-desc>Getter total đọc price và qty trong cùng một lượt tính.</p></div></figure>
+<p>Đọc từ trên xuống. Nếu nhãn đứng yên, xác nhận lần đọc và lần ghi đi qua cùng một nguồn trước khi nghi ngờ scheduler. Nếu nhãn cập nhật nhưng hàm đo kích thước đọc sai, kiểm tra flush của watcher.</p>
+<p>Trong simulator <strong>Vue 3 Proxy Reactivity</strong>, bấm <strong>Đọc total.value (computed)</strong> hai lần và so <code>computedRuns</code>. Tăng <code>state.price</code>, quan sát cờ dirty rồi đọc total lại. Tạo effect dùng bản copy của <code>price</code> và tăng giá một lần nữa để so hai bộ đếm. Simulator chạy effect đồng bộ và giản lược việc dọn dependency. Dùng ví dụ 3 để kiểm thứ tự scheduler thật.</p>
+      <div class="sim-stack"><div class="sim" data-sim="vue-reactivity"></div></div>
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-cung-nhin-thay-gia-moi-chi-mot-duong-di-qua-trap">Ví dụ 1: Cùng nhìn thấy giá mới, chỉ một đường đi qua trap</h3>
+<p>Mô hình JavaScript tối giản dùng bộ đếm để chứng minh phép ghi nào Proxy nhìn thấy.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> raw = { amount: <span class="tk-num">10</span> };
+<span class="tk-kw">const</span> state = <span class="tk-kw">new</span> <span class="tk-fn">Proxy</span>(raw, {
+  <span class="tk-kw">set</span>(target, key, value, receiver) {
+    console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;set&quot;</span>, key, value);
+    <span class="tk-kw">return</span> <span class="tk-type">Reflect</span>.<span class="tk-kw">set</span>(target, key, value, receiver);
+  },
+});
+
+raw.amount = <span class="tk-num">11</span>;
+console.<span class="tk-fn">log</span>(state.amount);
+state.amount = <span class="tk-num">12</span>;
+console.<span class="tk-fn">log</span>(raw.amount);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">11
+set amount 12
+12</code></pre></div>
+<p>Phép ghi raw sửa dữ liệu mà cả hai cùng nhìn thấy. Phép ghi qua state mới chạy trap. Vue chỉ có thể thông báo thay đổi qua những thao tác mà cơ chế reactive quan sát được.</p>
+<p><strong>Lỗi thường gặp</strong> Thấy phép đọc qua proxy trả giá trị mới rồi suy ra các effect đã được thông báo.</p>
+<p><strong>Ứng dụng production</strong> Adapter nhận dữ liệu SDK có thể đưa snapshot mới vào một ref khi nhận callback. Làm vậy giữ đường cập nhật rõ ràng ngay cả khi SDK tự sửa object của nó.</p>
+<h3 id="vi-du-2-dem-so-lan-computed-tinh-lai">Ví dụ 2: Đếm số lần computed tính lại</h3>
+<p>Chạy file module trong một project có Vue 3. Log chỉ dùng để quan sát getter trong ví dụ.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { computed, ref } <span class="tk-kw">from</span> <span class="tk-str">&#39;vue&#39;</span>;
+
+<span class="tk-kw">const</span> seats = <span class="tk-fn">ref</span>(<span class="tk-num">2</span>);
+<span class="tk-kw">const</span> note = <span class="tk-fn">ref</span>(<span class="tk-str">&#39;&#39;</span>);
+<span class="tk-kw">const</span> cost = <span class="tk-fn">computed</span>(() =&gt; {
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&#39;calculate&#39;</span>);
+  <span class="tk-kw">return</span> seats.value * <span class="tk-num">15</span>;
+});
+
+console.<span class="tk-fn">log</span>(cost.value, cost.value);
+note.value = <span class="tk-str">&#39;confirmed&#39;</span>;
+console.<span class="tk-fn">log</span>(cost.value);
+seats.value = <span class="tk-num">3</span>;
+console.<span class="tk-fn">log</span>(cost.value);</code></pre></div>
+<p>Log lần lượt là <code>calculate</code>, <code>30 30</code>, <code>30</code>, <code>calculate</code> và <code>45</code>. Lượt đọc đầu chạy getter. Đổi <code>note</code> không thay dependency của nó. Sau khi đổi <code>seats</code>, lượt đọc dùng giá trị mới.</p>
+<p><strong>Lỗi thường gặp</strong> Đọc <code>Date.now()</code> trong getter rồi kỳ vọng kết quả tự đổi theo đồng hồ. Cần một nguồn reactive được cập nhật theo thời gian.</p>
+<p><strong>Ứng dụng production</strong> Đưa phép tổng hợp danh sách dùng ở nhiều binding vào computed. Giữ các thao tác ghi log nghiệp vụ hoặc gọi API bên ngoài getter.</p>
+<h3 id="vi-du-3-hai-lan-ghi-trong-cung-mot-luot">Ví dụ 3: Hai lần ghi trong cùng một lượt</h3>
+<p>Chạy trong project Vue 3. Ví dụ chỉ dùng runtime nên chạy được cả khi chưa mount component.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { nextTick, ref, watch, watchEffect } <span class="tk-kw">from</span> <span class="tk-str">&#39;vue&#39;</span>;
+
+<span class="tk-kw">const</span> page = <span class="tk-fn">ref</span>(<span class="tk-num">1</span>);
+<span class="tk-fn">watchEffect</span>(() =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&#39;effect&#39;</span>, page.value));
+<span class="tk-fn">watch</span>(page, (current, previous) =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&#39;pre&#39;</span>, previous, current));
+<span class="tk-fn">watch</span>(page, (current) =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&#39;post&#39;</span>, current), { flush: <span class="tk-str">&#39;post&#39;</span> });
+<span class="tk-fn">watch</span>(page, (current) =&gt; console.<span class="tk-fn">log</span>(<span class="tk-str">&#39;sync&#39;</span>, current), { flush: <span class="tk-str">&#39;sync&#39;</span> });
+
+page.value = <span class="tk-num">2</span>;
+page.value = <span class="tk-num">3</span>;
+console.<span class="tk-fn">log</span>(<span class="tk-str">&#39;handler done&#39;</span>);
+<span class="tk-kw">await</span> <span class="tk-fn">nextTick</span>();
+console.<span class="tk-fn">log</span>(<span class="tk-str">&#39;flush done&#39;</span>);</code></pre></div>
+<p>Kỳ vọng <code>effect 1</code> lúc đăng ký, rồi <code>sync 2</code> và <code>sync 3</code> trước <code>handler done</code>. Lượt flush in <code>effect 3</code>, <code>pre 1 3</code>, <code>post 3</code>, cuối cùng là <code>flush done</code>. Trên component thật, dùng watcher post để đọc DOM đã cập nhật và dùng <code>await nextTick()</code> khi chính handler cần đợi patch sau phép ghi.</p>
+<p><strong>Lỗi thường gặp</strong> Đổi mọi watcher sang sync để sửa một phép đo DOM. Sync chạy trước khi Vue kịp patch và có thể lặp theo từng lần ghi.</p>
+<p><strong>Ứng dụng production</strong> Khi đồng bộ bộ lọc sang URL, chọn một watcher mặc định với nguồn cụ thể để xử lý kết quả cuối của chuỗi cập nhật đồng bộ.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Công cụ</th><th>Ưu điểm</th><th>Chi phí hoặc giới hạn</th><th>Khi dùng</th></tr></thead><tbody><tr><td><code>ref</code></td><td>Giữ một hộp ổn định, thay cả snapshot dễ dàng</td><td>Cần <code>.value</code> ở JavaScript, có quy tắc unwrap theo ngữ cảnh</td><td>Số, cờ hoặc danh sách được thay từ API</td></tr><tr><td><code>reactive</code></td><td>Truy cập trường tự nhiên và theo dõi từng khóa</td><td>Phải giữ đường truy cập qua proxy, dễ tách nhầm primitive</td><td>Object draft có nhiều trường sửa tại chỗ</td></tr><tr><td><code>computed</code></td><td>Lưu kết quả theo dependency, consumer đọc như state</td><td>Getter cần thuần, tạo object mới có thể làm mất tính ổn định của kết quả</td><td>Giá trị dẫn xuất được đọc nhiều lần</td></tr><tr><td><code>watch</code></td><td>Nguồn rõ ràng, có cặp mới/cũ và cleanup</td><td>Phải chọn nguồn đúng, theo dõi sâu có thể tốn traversal</td><td>Tải dữ liệu khi ID đổi</td></tr><tr><td><code>watchEffect</code></td><td>Thu thập những gì callback thực sự đọc đồng bộ</td><td>Dễ theo dõi thừa nếu vô tình đọc thêm dữ liệu</td><td>Đồng bộ một side effect với nhiều nguồn đồng bộ</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Reactivity trong Vue là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vue3</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Vue ghi nhận phần nào của UI đã đọc dữ liệu nào. Khi dữ liệu đó đổi qua một đường ghi reactive, Vue biết phải cập nhật phần phụ thuộc. Ví dụ tổng tiền đọc số lượng và giá, nên đổi ghi chú không làm tổng thay đổi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Đồ thị phụ thuộc xuất phát từ các lần đọc trong lúc render, trong computed hoặc trong effect đang theo dõi. <strong>Bẫy follow-up.</strong> Log một property trong handler thông thường có thể thấy giá trị mới nhưng chính lần đọc đó không đăng ký render effect.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">ref và reactive khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vue3</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Ref là một hộp có <code>.value</code>, dùng được cả cho số và object. Reactive nhận object và trả proxy cho object đó. Nếu mỗi response thay cả danh sách, tôi dùng ref để lần thay vẫn đi qua cùng hộp.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>ref(object)</code> thường chuyển object bên trong thành reactive sâu. Với <code>reactive</code>, consumer cần tiếp tục truy cập qua proxy. <strong>Bẫy follow-up.</strong> Gán lại một biến <code>let state</code> sang proxy mới không tự thông báo từ binding <code>state</code> cho consumer đã theo dõi proxy cũ.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">computed khác method thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vue3</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Computed lưu kết quả dựa trên các dependency reactive đã đọc. Đọc hai lần khi nguồn chưa đổi thường chỉ tính một lần. Method tính mỗi khi tôi gọi nó, nên hợp hơn nếu cần nhận đối số hoặc đọc giá trị tức thời.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Template gọi method mỗi lần thực thi biểu thức chứa lời gọi. Computed chỉ có thể tự cập nhật từ dependency reactive. <strong>Bẫy follow-up.</strong> Một getter chỉ đọc giờ hệ thống có thể giữ giá trị lần đầu. Đồng hồ cần cung cấp tick thông qua nguồn Vue theo dõi.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">watch và watchEffect khác gì nhau?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vue3</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Với watch tôi khai báo nguồn, rồi xử lý khi nguồn đổi. Với watchEffect tôi viết việc cần làm, Vue theo dõi các nguồn reactive mà nó đọc đồng bộ. Nếu đang tải lại theo đúng một ID thì tôi chọn watch để hợp đồng rõ.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>watch</code> mặc định chờ thay đổi, còn <code>watchEffect</code> có lượt chạy đầu tự động. Flush là lựa chọn riêng của cả hai API. <strong>Bẫy follow-up.</strong> Đọc ID lần đầu sau <code>await</code> trong <code>watchEffect</code> sẽ không đăng ký ID cho lượt chạy đó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Vue 3 dùng Proxy để giải quyết giới hạn nào của Vue 2?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vue3</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Vue 2 cài accessor trên từng thuộc tính đã biết nên phép gán khóa mới đi ngoài accessor. Vue 3 nhận phép gán qua Proxy, nhận ra thao tác thêm khóa và có thể báo cả cho lượt render đang duyệt danh sách khóa.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Proxy hỗ trợ các trap cho phép đọc, ghi, duyệt và xóa. Vue còn phân biệt thêm khóa với đổi khóa có sẵn. <strong>Bẫy follow-up.</strong> Nếu mã giữ raw object và ghi thẳng vào đó, dùng Vue 3 vẫn không nhận được thông báo từ proxy.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Vì sao tách address vẫn thấy street đổi nhưng bỏ lỡ lần thay address?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vue3</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Biến đã tách có thể giữ proxy của address hiện tại. Sửa street trên proxy đó vẫn reactive. Khi gán object khác cho <code>state.address</code>, biến cũ vẫn trỏ về address trước đó, nên tôi sẽ đọc qua <code>state.address</code> ở nơi dùng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Có hai dependency khác nhau, khóa <code>address</code> trên state và khóa <code>street</code> trên giá trị con. Đọc <code>state.address.street</code> trong effect đăng ký cả hai. <strong>Bẫy follow-up.</strong> <code>toRef(state.address, &#39;street&#39;)</code> vẫn ghim vào object con hiện tại. Getter <code>() =&gt; state.address.street</code> đọc lại cả đường dẫn.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Vì sao deep watch nhận hai đối số cùng một object?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vue3</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Theo dõi sâu cho watcher biết có mutation bên trong. Vue vẫn truyền cùng reference nếu tôi sửa ngay trên object đó. Nếu cần so địa chỉ cũ và mới, tôi theo dõi từng trường cần thiết hoặc lưu snapshot có chủ đích.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Traversal đăng ký dependency ở các tầng đọc được. Nó không tạo bản sao dữ liệu trước mỗi phép ghi. <strong>Bẫy follow-up.</strong> Gán object mới cho một property được theo dõi bằng getter có thể cho hai reference khác nhau ngay cả khi nội dung trông giống nhau.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Khi đổi bộ lọc, lúc nào watcher đo được chiều cao hàng mới?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vue3</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi đặt callback đo DOM ở <code>flush: &#39;post&#39;</code> để nó chạy sau khi Vue cập nhật DOM của component. Nếu phép đo nằm ngay trong handler vừa đổi bộ lọc, tôi chờ <code>nextTick</code> rồi mới đọc.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Default watcher chạy trước patch DOM của component chứa nó. <code>sync</code> còn chạy sớm hơn và không batch callback. <strong>Bẫy follow-up.</strong> DOM đã patch vẫn có thể đổi kích thước về sau khi font hoặc ảnh tải xong. Trường hợp đó cần quan sát kích thước thực, chẳng hạn bằng <code>ResizeObserver</code>.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Dữ liệu thay hai lần trong một handler thì watch có lưu được cả hai trạng thái?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vue3</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Với watcher mặc định, tôi kỳ vọng một lượt xử lý sau khi Vue gom việc, nên có thể chỉ nhận giá trị cuối. Nếu cần lịch sử từng thao tác, tôi ghi ở nơi thực hiện thao tác để còn giữ cả thông tin ai đã làm gì.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với một primitive trở lại giá trị ban đầu trước khi watcher chạy, callback thông thường có thể không chạy. <code>flush: &#39;sync&#39;</code> quan sát từng lần đổi nhưng có chi phí, và nó thấy cả trạng thái trung gian. <strong>Bẫy follow-up.</strong> Watcher sâu có điều kiện kích hoạt khác với watcher trả một primitive.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Khi nhánh trong computed đổi, dependency của nhánh cũ còn ảnh hưởng không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">vue3</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Sau khi tính lại, tập dependency phản ánh nhánh vừa chạy. Ví dụ tổng dùng giá mặc định khi chưa áp mã. Khi đã chọn nhánh dùng giá khuyến mại, nó chỉ còn theo dõi các nguồn thật sự được đọc trong nhánh đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Getter kiểu <code>usePromo.value ? promo.value : standard.value</code> luôn đọc <code>usePromo</code>. Lượt chạy mới giữ các dependency được dùng và bỏ quan hệ của nhánh cũ. <strong>Bẫy follow-up.</strong> Thoát sớm vì tự so giá trị trước khi đọc đủ các nguồn cần thiết có thể làm lần theo dõi tiếp theo thiếu dependency.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Cột phụ phí giữ số cũ sau khi chọn mức phí khác</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">state</span>
+              
+              <span class="chip chip-sm">vue3</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Bộ tính phụ phí lấy đơn giá từ object reactive khi khởi tạo màn hình.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Sau khi nhập phí <code>7</code>, tổng vẫn bằng <code>12</code>. Tổng mong đợi là <code>17</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Destructuring đã lấy số <code>2</code>. Getter chỉ đọc biến số này nên Vue không ghi nhận dependency với khóa <code>fee</code>.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block độc lập trong project Vue 3. Đọc tổng trước và sau phép gán giống nhau.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đặt breakpoint tại getter và kiểm tra giá trị <code>fee</code> mà nó thực sự đọc. Bản lỗi chỉ chạy getter một lần ở hai lần đọc đã cho.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Console và tùy chọn debug <code>onTrack</code> của computed trong môi trường development.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Giữ phép đọc <code>state.fee</code> ngay trong getter.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { computed, reactive } <span class="tk-kw">from</span> <span class="tk-str">&#39;vue&#39;</span>;
+<span class="tk-kw">const</span> state = <span class="tk-fn">reactive</span>({ fee: <span class="tk-num">2</span> });
+<span class="tk-kw">const</span> { fee } = state;
+<span class="tk-kw">const</span> total = <span class="tk-fn">computed</span>(() =&gt; <span class="tk-num">10</span> + fee);
+console.<span class="tk-fn">log</span>(total.value);
+state.fee = <span class="tk-num">7</span>;
+console.<span class="tk-fn">log</span>(total.value);</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { computed, reactive } <span class="tk-kw">from</span> <span class="tk-str">&#39;vue&#39;</span>;
+<span class="tk-kw">const</span> state = <span class="tk-fn">reactive</span>({ fee: <span class="tk-num">2</span> });
+<span class="tk-kw">const</span> total = <span class="tk-fn">computed</span>(() =&gt; <span class="tk-num">10</span> + state.fee);
+console.<span class="tk-fn">log</span>(total.value);
+state.fee = <span class="tk-num">7</span>;
+console.<span class="tk-fn">log</span>(total.value);</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Đọc qua state giữ quan hệ cập nhật. Nếu API con cần nhận một nguồn độc lập, truyền getter hoặc dùng <code>toRef</code> để giữ hợp đồng đọc.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm thử giá trị tính ra sau khi cập nhật chính nguồn ban đầu, với ít nhất hai mức phí.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm tra getter còn đọc property trên proxy không. Ở đây nó giữ số lấy lúc destructuring. Đọc qua <code>state.fee</code> làm tổng theo phí hiện tại, và lần đọc thứ hai phải ra <code>17</code>.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Số trường có lỗi không tăng khi validator thêm khóa</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">vue3</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một validator ghi lỗi vào object rỗng. Huy hiệu hiển thị số trường có lỗi.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Object đã có khóa <code>email</code> nhưng huy hiệu vẫn báo <code>0</code> sau một lượt flush.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Validator ghi lên object gốc. Computed đang theo dõi việc duyệt khóa qua proxy, nên lần thêm khóa không thông báo được cho nó.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Trong project Vue 3, chạy mỗi block như module riêng. Log lần lượt phải là <code>0, 0</code> ở bản lỗi và <code>0, 1</code> ở bản sửa, mỗi giá trị một dòng.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đặt breakpoint tại dòng thêm khóa và so reference được ghi với object reactive mà computed đang dùng.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Console, <code>isReactive</code> và hook <code>onTrigger</code> của computed trong development để dò phép thêm khóa.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đưa phép ghi khóa qua proxy <code>errors</code>.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { computed, nextTick, reactive } <span class="tk-kw">from</span> <span class="tk-str">&#39;vue&#39;</span>;
+<span class="tk-kw">const</span> raw = {};
+<span class="tk-kw">const</span> errors = <span class="tk-fn">reactive</span>(raw);
+<span class="tk-kw">const</span> count = <span class="tk-fn">computed</span>(() =&gt; <span class="tk-type">Object</span>.<span class="tk-fn">keys</span>(errors).length);
+console.<span class="tk-fn">log</span>(count.value);
+raw.email = <span class="tk-str">&#39;Required&#39;</span>;
+<span class="tk-kw">await</span> <span class="tk-fn">nextTick</span>();
+console.<span class="tk-fn">log</span>(count.value);</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { computed, nextTick, reactive } <span class="tk-kw">from</span> <span class="tk-str">&#39;vue&#39;</span>;
+<span class="tk-kw">const</span> raw = {};
+<span class="tk-kw">const</span> errors = <span class="tk-fn">reactive</span>(raw);
+<span class="tk-kw">const</span> count = <span class="tk-fn">computed</span>(() =&gt; <span class="tk-type">Object</span>.<span class="tk-fn">keys</span>(errors).length);
+console.<span class="tk-fn">log</span>(count.value);
+errors.email = <span class="tk-str">&#39;Required&#39;</span>;
+<span class="tk-kw">await</span> <span class="tk-fn">nextTick</span>();
+console.<span class="tk-fn">log</span>(count.value);</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Thư viện ngoài có thể cần object riêng. Khi thư viện tự mutation, có thể chuyển kết quả tại callback thành snapshot mới trong ref.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm tra cả thêm lẫn xóa khóa trong bản tái hiện, giữ cùng đường cập nhật mà validator thật dùng.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem validator ghi vào proxy hay object gốc. Trong ví dụ này, chờ thêm một tick không giúp vì Vue chưa hề nhận phép ghi. Chuyển phép ghi qua proxy thì bộ đếm nhận lần thêm khóa.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Cuộn tới hàng mới thất bại dù danh sách đã có dữ liệu</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">rendering</span>
+              
+              <span class="chip chip-sm">vue3</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Sau khi nối thêm một hàng, component muốn tìm hàng cuối trong DOM để cuộn tới đó.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Bấm thêm hàng lần đầu, danh sách hiện A2 nhưng kết quả tìm hàng cuối tại watcher là A1.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Watcher mặc định chạy trước bản patch DOM của chính component. Dữ liệu đã có A2 và DOM mà ref trỏ tới vẫn chứa A1.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Mount từng SFC trong app Vue 3, bấm <strong>Thêm</strong> một lần và so log. Bản lỗi ra <code>A1</code>. Bản sửa ra <code>A2</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Log cả <code>rows.value.at(-1)</code> và text của node cuối bên trong callback để thấy hai thời điểm đọc lệch nhau.</p></div>
+<div class="case-field"><h4>Tools</h4><p>DevTools Console, Elements và breakpoint tại callback của watcher.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Chuyển watcher sang <code>flush: &#39;post&#39;</code>.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">vue</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-vue">&lt;script setup&gt;
+<span class="tk-kw">import</span> { ref, watch } <span class="tk-kw">from</span> <span class="tk-str">&#39;vue&#39;</span>;
+<span class="tk-kw">const</span> rows = <span class="tk-fn">ref</span>([<span class="tk-str">&#39;A1&#39;</span>]);
+<span class="tk-kw">const</span> list = <span class="tk-fn">ref</span>(<span class="tk-kw">null</span>);
+<span class="tk-fn">watch</span>(() =&gt; rows.value.length, () =&gt; {
+  console.<span class="tk-fn">log</span>(list.value.lastElementChild.textContent);
+});
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;button <span class="tk-prop">@click</span>=<span class="tk-str">&quot;rows.push(&#39;A&#39; + (rows.length + 1))&quot;</span>&gt;<span class="tk-type">Th</span>êm&lt;/button&gt;
+  &lt;ul ref=<span class="tk-str">&quot;list&quot;</span>&gt;&lt;li v-<span class="tk-kw">for</span>=<span class="tk-str">&quot;row in rows&quot;</span> :key=<span class="tk-str">&quot;row&quot;</span>&gt;{{ row }}&lt;/li&gt;&lt;/ul&gt;
+&lt;/template&gt;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">vue</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-vue">&lt;script setup&gt;
+<span class="tk-kw">import</span> { ref, watch } <span class="tk-kw">from</span> <span class="tk-str">&#39;vue&#39;</span>;
+<span class="tk-kw">const</span> rows = <span class="tk-fn">ref</span>([<span class="tk-str">&#39;A1&#39;</span>]);
+<span class="tk-kw">const</span> list = <span class="tk-fn">ref</span>(<span class="tk-kw">null</span>);
+<span class="tk-fn">watch</span>(() =&gt; rows.value.length, () =&gt; {
+  console.<span class="tk-fn">log</span>(list.value.lastElementChild.textContent);
+}, { flush: <span class="tk-str">&#39;post&#39;</span> });
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;button <span class="tk-prop">@click</span>=<span class="tk-str">&quot;rows.push(&#39;A&#39; + (rows.length + 1))&quot;</span>&gt;<span class="tk-type">Th</span>êm&lt;/button&gt;
+  &lt;ul ref=<span class="tk-str">&quot;list&quot;</span>&gt;&lt;li v-<span class="tk-kw">for</span>=<span class="tk-str">&quot;row in rows&quot;</span> :key=<span class="tk-str">&quot;row&quot;</span>&gt;{{ row }}&lt;/li&gt;&lt;/ul&gt;
+&lt;/template&gt;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Callback quan sát hàng cuối sau cả batch. Nếu yêu cầu cuộn tới một hàng cụ thể, giữ ID đích và tìm đúng hàng đó sau patch.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Trong test UI, xác nhận node đích là hàng vừa thêm. Kiểm tra cả trường hợp nối nhiều hàng cùng lượt.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ so ID cuối trong state với ID cuối trong DOM ngay tại watcher. Nếu state đã đúng, tôi để watcher chạy sau patch rồi kiểm lại node mà thao tác cuộn nhắm tới.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Tác vụ đồng bộ tỷ giá chỉ chạy đúng lần đầu</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">vue3</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một effect chuẩn bị xong adapter bất đồng bộ rồi đồng bộ bộ lọc tiền tệ hiện tại.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Sau lượt đồng bộ USD đầu tiên, đổi sang EUR không tạo lượt đồng bộ thứ hai.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Lần đọc duy nhất của <code>currency.value</code> nằm sau <code>await</code> đầu tiên. Vue đã kết thúc thu thập dependency của effect.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai module riêng trong project Vue 3. Bản lỗi in <code>sync USD</code> một lần. Bản sửa in thêm <code>sync EUR</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Tìm lần đọc đầu tiên của ref trong callback. Dùng hook <code>onTrack</code> trong development để xác nhận nguồn có được đăng ký hay không.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Console và debugger đặt điểm dừng hai bên của <code>await</code>.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đọc ref trước <code>await</code> và giữ giá trị của lượt chạy vào biến cục bộ.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { nextTick, ref, watchEffect } <span class="tk-kw">from</span> <span class="tk-str">&#39;vue&#39;</span>;
+<span class="tk-kw">const</span> currency = <span class="tk-fn">ref</span>(<span class="tk-str">&#39;USD&#39;</span>);
+<span class="tk-kw">const</span> ready = <span class="tk-type">Promise</span>.<span class="tk-fn">resolve</span>();
+<span class="tk-fn">watchEffect</span>(<span class="tk-kw">async</span> () =&gt; {
+  <span class="tk-kw">await</span> ready;
+  <span class="tk-kw">const</span> selected = currency.value;
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&#39;sync&#39;</span>, selected);
+});
+<span class="tk-kw">await</span> <span class="tk-fn">nextTick</span>();
+currency.value = <span class="tk-str">&#39;EUR&#39;</span>;
+<span class="tk-kw">await</span> <span class="tk-fn">nextTick</span>();</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { nextTick, ref, watchEffect } <span class="tk-kw">from</span> <span class="tk-str">&#39;vue&#39;</span>;
+<span class="tk-kw">const</span> currency = <span class="tk-fn">ref</span>(<span class="tk-str">&#39;USD&#39;</span>);
+<span class="tk-kw">const</span> ready = <span class="tk-type">Promise</span>.<span class="tk-fn">resolve</span>();
+<span class="tk-fn">watchEffect</span>(<span class="tk-kw">async</span> () =&gt; {
+  <span class="tk-kw">const</span> selected = currency.value;
+  <span class="tk-kw">await</span> ready;
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&#39;sync&#39;</span>, selected);
+});
+<span class="tk-kw">await</span> <span class="tk-fn">nextTick</span>();
+currency.value = <span class="tk-str">&#39;EUR&#39;</span>;
+<span class="tk-kw">await</span> <span class="tk-fn">nextTick</span>();</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Mỗi lượt chạy giữ snapshot của nó. Với adapter có thể chậm hoặc có nhiều lượt chạy chồng nhau, đăng ký cleanup để vô hiệu hóa kết quả của lượt cũ.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Trong test, chờ lần đồng bộ đầu hoàn tất rồi đổi nguồn. Kiểm thêm trường hợp hai lượt trả kết quả ngược thứ tự nếu có I/O thật.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi tìm chỗ ref được đọc. Nếu đọc lần đầu sau await, watchEffect không biết cần chạy lại khi ref đổi. Tôi đọc nguồn trước await hoặc khai báo nguồn bằng watch nếu chỉ có một ID.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Vue 3</td><td>Technical Skills + Experience</td><td>Smart Exchange, Attainia</td><td>CV ghi Vue 3 và TypeScript cho frontend Smart Exchange, gồm dashboard và thiết lập lưu theo cặp tiền tệ. Attainia ghi Vue và Vuex, phiên bản Vue chưa được nêu.</td><td>Có minh chứng dự án</td><td>Dùng Smart Exchange để mở phần hỏi về Vue 3. Kiến thức bổ trợ phỏng vấn về dependency và lịch watcher.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">How does Vue know which view uses a field?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vue biết view nào dùng một trường bằng cách nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>Vue tracks the field when the view reads it. A write through the proxy can notify the view that uses that field.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Vue theo dõi trường khi view đọc nó. Ghi qua proxy có thể thông báo cho view đang dùng trường đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>field /fild/ trường, notify /ˈnoʊtəˌfaɪ/ thông báo</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>That uses that field</code> bổ nghĩa cho <code>the view</code>.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">Can I put a number in reactive?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Tôi có thể đưa một số vào reactive không?</p></div><div class="en-field"><strong>Answer:</strong> <p>I use a ref for a number. I read or change the number through its value property in JavaScript.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi dùng ref cho một số. Tôi đọc hoặc sửa số qua thuộc tính value trong JavaScript.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>number /ˈnʌmbɚ/ số, property /ˈprɑpɚti/ thuộc tính</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Through</code> chỉ đường truy cập trong <code>through its value property</code>.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">When can a computed value use its cache?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào computed có thể dùng cache của nó?</p></div><div class="en-field"><strong>Answer:</strong> <p>It can use its cache while its reactive inputs stay the same. If an input changes, Vue checks the result again when it needs the value.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó có thể dùng cache khi các đầu vào reactive vẫn giữ nguyên. Nếu một đầu vào đổi, Vue kiểm tra lại kết quả lúc cần giá trị.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>cache /kæʃ/ bộ nhớ đệm, input /ˈɪnˌpʊt/ đầu vào</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>While</code> nối điều kiện đang kéo dài với hành động có thể xảy ra trong khoảng đó.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">Which watcher can read the updated owner DOM?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Watcher nào có thể đọc DOM đã cập nhật của component sở hữu nó?</p></div><div class="en-field"><strong>Answer:</strong> <p>I use a post watcher. It runs after Vue updates the DOM of that component.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi dùng watcher post. Nó chạy sau khi Vue cập nhật DOM của component đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>owner /ˈoʊnɚ/ bên sở hữu, after /ˈæftɚ/ sau khi</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>After</code> đi với mệnh đề ở hiện tại đơn trong câu này.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">Why does a local copy of a price stay the same?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao bản sao cục bộ của giá vẫn giữ nguyên?</p></div><div class="en-field"><strong>Answer:</strong> <p>The copy holds the number from the first read. I read the price from the reactive object again to get the new number.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Bản sao giữ số ở lần đọc đầu. Tôi đọc lại giá từ object reactive để lấy số mới.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>copy /ˈkɑpi/ bản sao, price /praɪs/ giá</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>To get</code> chỉ mục đích của lần đọc lại.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">When does watchEffect track reads in an async function?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>WatchEffect theo dõi lần đọc ở thời điểm nào trong hàm async?</p></div><div class="en-field"><strong>Answer:</strong> <p>It tracks reactive reads during the first synchronous part of the function. I read the fields I need before the first await.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó theo dõi các lần đọc reactive ở phần đồng bộ đầu của hàm. Tôi đọc các trường cần dùng trước await đầu tiên.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>synchronous /ˈsɪŋkrənəs/ đồng bộ, await /əˈweɪt/ chờ</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>I need</code> bổ nghĩa cho <code>the fields</code>. Có thể viết đầy đủ là <code>the fields that I need</code>.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Vue 2 cài getter/setter trên property đã biết. Với Vue 3, mutate qua proxy để Vue biết cả việc thêm hoặc xóa khóa.</li><li>Ref theo dõi qua <code>.value</code>. Reactive theo dõi các thuộc tính qua proxy. Computed lưu kết quả một hàm dẫn xuất từ nguồn reactive.</li><li>Việc ghi state và việc DOM được patch có thể nằm ở hai thời điểm trong cùng một lượt cập nhật của Vue.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Consumer đang chạy đọc nguồn → Vue ghi dependency. Ghi nguồn qua proxy hoặc ref → runtime thông báo và scheduler xử lý consumer liên quan.</li><li><code>watch</code> khai báo nguồn. <code>watchEffect</code> theo dõi các lần đọc đồng bộ. Getter computed chạy theo nhu cầu và cập nhật dependency theo nhánh thực tế.</li><li>Watcher mặc định đứng trước patch DOM của component sở hữu nó. Post đứng sau patch. Sync chạy ngay với từng thay đổi liên quan.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Ghi qua raw object. Tách một primitive rồi kỳ vọng consumer còn đọc qua proxy. Dùng <code>watch(state.count, ...)</code> khi <code>state.count</code> chỉ là số.</li><li>Đọc dependency duy nhất sau await. Dùng đồng hồ thường trong computed rồi chờ kết quả đổi. So hai đối số deep watch như hai bản sao độc lập.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Dùng getter hoặc <code>toRef</code> theo đúng cấp object cần giữ. Thay snapshot qua một ref khi nhận dữ liệu mới từ bên ngoài.</li><li>Đo DOM trong watcher post hoặc sau <code>nextTick</code>. Thử hai lần ghi trong cùng handler để xác nhận có cần quan sát trạng thái trung gian không.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Proxy trap, dependency tracking, lazy evaluation, cached result, deep traversal, batched updates, flush timing.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu effect có hai nhánh và một điều kiện reactive, lần đổi nhánh nào thay tập dependency đã thu thập?</li><li>Nếu console thấy state mới nhưng computed và DOM đều cũ, probe nào phân biệt lỗi ghi raw với lỗi đọc một bản copy?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 3.1:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="3.1" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 3: Vue &amp; Angular</span>
+              <span data-part-progress-text="3">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="3" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">2.7 — Next.js Routing, Hydration, Caching và Data Fetching</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">3.2 — Vue Composition API, Lifecycle và Composables</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+  <script defer src="../../assets/js/simulators.js"></script>
+  <script defer src="../../assets/js/simulators/vue-reactivity.js"></script>
+</body>
+</html>

@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1.1 Execution Context, Call Stack, Hoisting và TDZ — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="1.1" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson is-current" data-lesson-link="1.1" aria-current="page"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (15)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (7)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 1: JavaScript &amp; TypeScript</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 1.1</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 1.1</span>
+        <span class="badge badge-p0">P0</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">45 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="1.1" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Execution Context, Call Stack, Hoisting và TDZ</h1>
+      <div class="lesson-summary"><p>Khi JavaScript gặp một lệnh gọi hoặc đọc một tên trước dòng khai báo, nó đã chuẩn bị gì và còn phải chạy gì? Bài này giúp bạn dự đoán kết quả từ trạng thái binding và lần ngược call stack khi có lỗi. Với kinh nghiệm frontend và phần việc backend ghi trong CV, bạn có thể dùng cùng cách phân tích để giải thích lỗi khởi tạo trên UI và lỗi đồng bộ trong một API.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Vẽ được stack cho ba lời gọi đồng bộ, kể cả khi hàm trong cùng ném lỗi và hàm ngoài bắt lỗi.</li><li>Dự đoán được kết quả đọc sớm của <code>var</code>, <code>let</code>, <code>const</code>, <code>class</code> và function declaration.</li><li>Phân biệt được binding chưa khởi tạo, binding có giá trị <code>undefined</code> và tên không tìm thấy.</li><li>Xác định được lúc lỗi phát sinh trong default parameter, nhánh <code>switch</code> và module ESM.</li><li>Dùng breakpoint hoặc stack trace để kiểm chứng thứ tự khởi tạo và nguyên nhân đệ quy.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=javascript" class="chip chip-link">JavaScript</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><span class="muted">Không có bài tiên quyết</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-execution-context"><td>execution context</td><td>/ˌɛksəˈkjuʃən ˈkɑntɛkst/</td><td>ngữ cảnh thực thi</td><td>Trạng thái trừu tượng đặc tả dùng để theo dõi việc chạy code</td></tr><tr id="term-call-stack"><td>call stack</td><td>/ˈkɔl ˌstæk/</td><td>ngăn xếp lời gọi</td><td>Mô hình theo dõi các lời gọi đang hoạt động</td></tr><tr id="term-stack-frame"><td>stack frame</td><td>/ˈstæk ˌfreɪm/</td><td>khung ngăn xếp</td><td>Mục hiển thị cho một lời gọi trong debugger, hoặc khung thực thi tùy ngữ cảnh</td></tr><tr id="term-binding"><td>binding</td><td>/ˈbaɪndɪŋ/</td><td>liên kết tên</td><td>Mục gắn identifier với trạng thái và giá trị trong môi trường</td></tr><tr id="term-declaration"><td>declaration</td><td>/ˌdɛkləˈreɪʃən/</td><td>khai báo</td><td>Cú pháp đưa tên vào phạm vi tương ứng</td></tr><tr id="term-instantiation"><td>instantiation</td><td>/ɪnˌstænʃiˈeɪʃən/</td><td>thiết lập khai báo</td><td>Bước tạo và, tùy loại khai báo, khởi tạo các binding</td></tr><tr id="term-initialization"><td>initialization</td><td>/ɪˌnɪʃələˈzeɪʃən/</td><td>khởi tạo</td><td>Chuyển binding sang trạng thái có thể đọc</td></tr><tr id="term-hoisting"><td>hoisting</td><td>/ˈhɔɪstɪŋ/</td><td>hoisting</td><td>Cách gọi thông dụng cho hành vi truy cập tên trước vị trí khai báo</td></tr><tr id="term-temporal-dead-zone"><td>temporal dead zone</td><td>/ˈtɛmpərəl ˈdɛd ˌzoʊn/</td><td>vùng chết tạm thời</td><td>Khoảng thực thi khi binding lexical đã tồn tại nhưng chưa khởi tạo</td></tr><tr id="term-stack-unwinding"><td>stack unwinding</td><td>/ˈstæk ʌnˌwaɪndɪŋ/</td><td>tháo ngăn xếp</td><td>Quay về các lời gọi bên ngoài khi lỗi truyền ra</td></tr><tr id="term-abrupt-completion"><td>abrupt completion</td><td>/əˈbrʌpt kəmˈpliʃən/</td><td>kết thúc đột ngột</td><td>Trạng thái điều khiển của <code>throw</code>, <code>return</code>, <code>break</code> hoặc <code>continue</code> trong đặc tả</td></tr><tr id="term-recursion"><td>recursion</td><td>/rɪˈkɝʒən/</td><td>đệ quy</td><td>Hàm gọi lại chính nó, trực tiếp hoặc qua hàm khác</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-theo-doi-luot-chay-va-trang-thai-cua-ten">WHAT: Theo dõi lượt chạy và trạng thái của tên</h3>
+<p>Execution context là cơ chế của ECMAScript để mô tả trạng thái thực thi. Khi gọi một hàm JavaScript thông thường, lời gọi có context riêng. Một block <code>{ ... }</code> có thể thay đổi môi trường lexical của context đang chạy. Cách tìm tên qua các môi trường được giải thích ở bài 1.2.</p>
+<p>Với chuỗi gọi đồng bộ thông thường, context gọi tạm dừng và context được gọi lên đỉnh execution context stack. Khi lời gọi kết thúc, context gọi tiếp tục xử lý kết quả hoặc lỗi. Trong debugger, Call Stack cho biết đường gọi tại điểm dừng.</p>
+<h3 id="why-cung-mot-dong-doc-som-co-the-lo-loi-theo-ba-cach">WHY: Cùng một dòng đọc sớm có thể lộ lỗi theo ba cách</h3>
+<ul><li>Đọc <code>var</code> cục bộ mới trước phép gán thường nhận <code>undefined</code>. Code có thể đi tiếp với giá trị mặc định và tạo kết quả sai mà không ném lỗi.</li><li>Đọc <code>let</code>, <code>const</code> hoặc <code>class</code> trước khi binding được khởi tạo ném <code>ReferenceError</code>. Nếu initializer gọi một hàm, lỗi có thể nằm bên trong hàm đó trong khi dòng khai báo vẫn đang chạy.</li><li>Function declaration thông thường đã có giá trị hàm khi phần thân tương ứng bắt đầu chạy. Gọi sớm có thể hợp lệ, nhưng các binding mà hàm đọc vẫn có thời điểm khởi tạo riêng.</li></ul>
+<h3 id="how-xac-dinh-loai-khai-bao-roi-theo-tung-phep-danh-gia">HOW: Xác định loại khai báo, rồi theo từng phép đánh giá</h3>
+<p>Ở đầu lượt đánh giá script, lời gọi hàm hoặc block, đặc tả có các bước thiết lập tương ứng. Trong thân hàm thông thường, function declaration ở cấp thân đã được khởi tạo bằng function object. Một <code>var</code> cục bộ mới, không trùng tên tham số hay hàm, đã được khởi tạo bằng <code>undefined</code>. Initializer của <code>var</code> chạy khi đến câu khai báo. <code>let</code> có thể được khởi tạo thành <code>undefined</code> nếu không có initializer. Với <code>let</code> hoặc <code>const</code> có initializer, phải đánh giá vế phải xong mới khởi tạo binding.</p>
+<p>Tên lexical ở gần hơn có thể che tên bên ngoài ngay từ lúc vào phạm vi. Nếu lần đọc chọn binding bên trong đang ở TDZ, thao tác đó ném lỗi tại chỗ. Trong một block, function declaration của code strict có phạm vi block và sẵn sàng khi các câu lệnh của block bắt đầu chạy.</p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng function declaration khi muốn đặt hàm hỗ trợ dưới luồng chính mà vẫn gọi được từ trên. Nếu hàm phụ thuộc vào cấu hình, đặt lời gọi sau khi cấu hình đã sẵn sàng hoặc truyền cấu hình vào.</li><li>Dùng <code>const</code> cho binding không cần gán lại và <code>let</code> cho binding cần cập nhật. Đặt khởi tạo trước lần đọc đầu tiên, nhất là lúc dựng config, đăng ký handler hoặc khởi động module.</li><li>Dùng đệ quy khi đầu vào có độ sâu giới hạn và quan hệ cha con giúp code dễ đọc. Với độ sâu đến từ dữ liệu bên ngoài, kiểm tra giới hạn hoặc cân nhắc stack tường minh.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Hoisting mô tả hành vi quan sát được. Đặc tả đạt hành vi đó qua các thuật toán thiết lập binding và đánh giá code theo thứ tự.</li><li><code>typeof missing</code> trả <code>&quot;undefined&quot;</code> khi tên thực sự không phân giải được. <code>typeof value</code> ném <code>ReferenceError</code> nếu tên phân giải được vào một binding trong TDZ.</li><li>Stack trace trả lời «đã đi qua các lời gọi nào?». Vị trí khai báo trong mã nguồn mới cho biết nên tìm tên ở đâu. Xem bài 1.2 để theo chuỗi môi trường và bài 1.3 để phân tích lịch chạy bất đồng bộ.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Với <code>function format(input) { return &quot;[&quot; + normalize(input) + &quot;]&quot;; }</code> và lời gọi <code>format(row)</code>, lần theo trình tự sau. Giả sử <code>row</code> đã khởi tạo và cả hai hàm là hàm JavaScript thông thường.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Cơ chế đặc tả</th><th>Hệ quả quan sát được</th></tr></thead><tbody><tr><td>1. Chuẩn bị lời gọi</td><td>Đánh giá biểu thức callee và lấy giá trị của các đối số</td><td>Nếu đọc <code>row</code> trong TDZ, <code>format</code> chưa được gọi</td></tr><tr><td>2. Vào <code>format</code></td><td><code>PrepareForOrdinaryCall</code> đẩy context của callee lên stack</td><td>Lời gọi bên ngoài chờ <code>format</code></td></tr><tr><td>3. Thiết lập thân hàm</td><td><code>FunctionDeclarationInstantiation</code> xử lý tham số và khai báo cục bộ</td><td>Default parameter có thể ném lỗi trước câu đầu của thân hàm</td></tr><tr><td>4. Gọi <code>normalize</code></td><td>Lời gọi tạo một context khác và chạy thân hàm tương ứng</td><td>Có thể chọn từng lời gọi đang hoạt động trong debugger</td></tr><tr><td>5. Kết thúc <code>normalize</code></td><td>Gỡ context của callee và chuyển kết quả hoặc lỗi về <code>format</code></td><td><code>format</code> trả giá trị, bắt lỗi hoặc để lỗi truyền ra</td></tr></tbody></table></div>
+<p>Hai thành phần của context thực thi mã ECMAScript là <code>LexicalEnvironment</code> và <code>VariableEnvironment</code>. Chúng trỏ tới Environment Record. Tra tên bắt đầu từ môi trường lexical hiện tại. Khi vào block thông thường, đặc tả lưu môi trường lexical cũ, thiết lập môi trường block và khôi phục môi trường cũ khi rời block, kể cả khi có <code>throw</code>. <code>var</code> trong block vẫn thuộc phạm vi <code>var</code> bao quanh. Chi tiết về môi trường nối tới đâu xem bài 1.2.</p>
+<p>Ở cấp script, <code>GlobalDeclarationInstantiation</code> chuẩn bị khai báo trước khi đánh giá thân script. Module ESM có môi trường module riêng. Trong quá trình liên kết, <code>InitializeEnvironment</code> thiết lập các binding của module, gồm cả liên kết tới export ở module khác. Khi đánh giá module, initializer của <code>const</code> mới chạy. Vì vậy, import đã phân giải thành công vẫn có thể đọc trúng export chưa khởi tạo. <a href="https://tc39.es/ecma262/multipage/ecmascript-language-scripts-and-modules.html" target="_blank" rel="noopener noreferrer">ECMAScript, Scripts and Modules</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Có thể ghi «chuẩn bị tên → chạy lệnh» khi phân tích một thân hàm nhỏ. Với chương trình lớn hơn, bước chuẩn bị có thể diễn ra lúc vào từng block, từng lời gọi hoặc khi liên kết module. Execution context và completion record là khái niệm đặc tả. V8 có bytecode, nhiều tầng biên dịch và có thể inline lời gọi khi tối ưu. Stack trace do V8 hiển thị phục vụ chẩn đoán, có thể rút gọn theo giới hạn số frame. <a href="https://tc39.es/ecma262/multipage/executable-code-and-execution-contexts.html#sec-execution-contexts" target="_blank" rel="noopener noreferrer">ECMAScript, Execution Contexts</a>, <a href="https://tc39.es/ecma262/multipage/ordinary-and-exotic-objects-behaviours.html#sec-ecmascript-function-objects-call-thisargument-argumentslist" target="_blank" rel="noopener noreferrer">ECMAScript, OrdinaryCall</a>, <a href="https://v8.dev/blog/maglev" target="_blank" rel="noopener noreferrer">V8, Maglev</a>, <a href="https://v8.dev/docs/stack-trace-api" target="_blank" rel="noopener noreferrer">V8, Stack trace API</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="5"><div class="diagram-head"><figcaption class="diagram-title">Lần đường truyền lỗi trong chuỗi gọi đồng bộ</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 5</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Vào submit</span></button><p class="flow-step-desc">Hàm submit chạy và đặt điểm bắt lỗi quanh lời gọi buildPayload.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Vào buildPayload</span></button><p class="flow-step-desc">Hàm buildPayload tạm dừng tại lời gọi validateRow.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Vào validateRow</span></button><p class="flow-step-desc">Hàm validateRow ném lỗi vì thiếu mã dòng dữ liệu.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Rời validateRow</span></button><p class="flow-step-desc">Hàm buildPayload nhận lỗi, bỏ qua phần còn lại và truyền lỗi lên.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Vào catch của submit</span></button><p class="flow-step-desc">Hàm submit tiếp tục ở catch và xử lý lỗi từ buildPayload.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Vào submit</div><p class="flow-active-desc" data-flow-active-desc>Hàm submit chạy và đặt điểm bắt lỗi quanh lời gọi buildPayload.</p></div></figure>
+<p>Đọc sơ đồ từ trên xuống. Ngay trước <code>throw</code>, vẽ <code>submit → buildPayload → validateRow</code> từ đáy lên đỉnh. Tại <code>catch</code>, chỉ còn <code>submit</code> trong ba hàm đó. Một khối <code>finally</code> trên đường truyền sẽ chạy trước khi lỗi đi tiếp.</p>
+<p>Trong simulator Call Stack, chọn <strong>Nested Calls + Hoisting/TDZ</strong>. Bấm <strong>Step</strong> cho đến khi vào <code>greet</code>, rồi so <code>msg</code> đã có <code>undefined</code> với <code>tag</code> còn trong TDZ khi mới vào <code>format</code>. Trước khi <code>format</code> trả về, đoán frame nào rời stack và frame nào tiếp tục. Với <strong>Throw / Catch Unwinding</strong>, so stack ngay trước <code>check</code> ném lỗi với lúc <code>main</code> vào <code>catch</code>. Chế độ <strong>Recursion</strong> dùng giới hạn mô phỏng năm frame gồm cả frame Global. Với Node.js thật, dùng ví dụ 1 để đối chiếu đường truyền lỗi và case đếm dòng để thử tràn stack.</p>
+      <div class="sim-stack"><div class="sim" data-sim="call-stack"></div></div>
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-tu-dong-validate-den-diem-catch-cua-ui">Ví dụ 1: Từ dòng validate đến điểm catch của UI</h3>
+<p>Đoán dòng nào được in khi một tầng trung gian gọi hàm validate và truyền lỗi lên.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">validateRow</span>(row) {
+  <span class="tk-kw">if</span> (!row.code) <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;missing row code&quot;</span>);
+}
+
+<span class="tk-kw">function</span> <span class="tk-fn">buildPayload</span>(row) {
+  <span class="tk-fn">validateRow</span>(row);
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;payload built&quot;</span>);
+  <span class="tk-kw">return</span> { code: row.code };
+}
+
+<span class="tk-kw">function</span> <span class="tk-fn">submit</span>(row) {
+  <span class="tk-kw">try</span> {
+    <span class="tk-fn">buildPayload</span>(row);
+  } <span class="tk-kw">catch</span> (error) {
+    console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;submit:&quot;</span>, error.message);
+  }
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;submit finished&quot;</span>);
+}
+
+<span class="tk-fn">submit</span>({ code: <span class="tk-str">&quot;&quot;</span> });</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">submit: missing row code
+submit finished</code></pre></div>
+<p><code>submit</code> gọi <code>buildPayload</code>, rồi <code>buildPayload</code> gọi <code>validateRow</code>. <code>throw</code> dừng phần thân của <code>validateRow</code>. <code>buildPayload</code> bỏ qua lệnh log còn lại và truyền lỗi tiếp. <code>submit</code> chạy <code>catch</code> rồi đi tiếp sau khối <code>try/catch</code>.</p>
+<p><strong>Lỗi thường gặp</strong> Đặt breakpoint sau <code>validateRow()</code> rồi đợi nó dừng trên đường lỗi. Đặt breakpoint ở <code>throw</code> hoặc <code>catch</code> để kiểm tra đường điều khiển đó.</p>
+<p><strong>Ứng dụng production</strong> Khi UI chỉ báo «không lưu được», dừng tại lỗi gốc để xem dòng dữ liệu mà hàm validate đã nhận.</p>
+<h3 id="vi-du-2-doc-ten-truoc-dong-khai-bao-voi-nam-loai-khai-bao">Ví dụ 2: Đọc tên trước dòng khai báo với năm loại khai báo</h3>
+<p>Chạy các phép đọc trong cùng một thân hàm. Mỗi lần đọc có thể được bắt riêng để cả phép thử chạy hết.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">inspect</span>() {
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;var:&quot;</span>, retries);
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;function:&quot;</span>, <span class="tk-fn">formatCode</span>(<span class="tk-str">&quot;A7&quot;</span>));
+
+  <span class="tk-kw">for</span> (<span class="tk-kw">const</span> [label, read] <span class="tk-kw">of</span> [
+    [<span class="tk-str">&quot;let&quot;</span>, () =&gt; region],
+    [<span class="tk-str">&quot;const&quot;</span>, () =&gt; threshold],
+    [<span class="tk-str">&quot;class&quot;</span>, () =&gt; <span class="tk-type">Encoder</span>],
+  ]) {
+    <span class="tk-kw">try</span> {
+      console.<span class="tk-fn">log</span>(label, <span class="tk-fn">read</span>());
+    } <span class="tk-kw">catch</span> (error) {
+      console.<span class="tk-fn">log</span>(label + <span class="tk-str">&quot;:&quot;</span>, error.name);
+    }
+  }
+
+  <span class="tk-kw">var</span> retries = <span class="tk-num">2</span>;
+  <span class="tk-kw">let</span> region = <span class="tk-str">&quot;APAC&quot;</span>;
+  <span class="tk-kw">const</span> threshold = <span class="tk-num">5</span>;
+  <span class="tk-kw">class</span> <span class="tk-type">Encoder</span> {}
+
+  <span class="tk-kw">function</span> <span class="tk-fn">formatCode</span>(code) {
+    <span class="tk-kw">return</span> <span class="tk-str">&quot;row-&quot;</span> + code;
+  }
+
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;ready:&quot;</span>, retries, region, threshold, <span class="tk-type">Encoder</span>.name);
+}
+
+<span class="tk-fn">inspect</span>();</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">var: undefined
+function: row-A7
+let: ReferenceError
+const: ReferenceError
+class: ReferenceError
+ready: 2 APAC 5 Encoder</code></pre></div>
+<p>Khi <code>inspect</code> bắt đầu chạy thân, <code>retries</code> đã có <code>undefined</code> và <code>formatCode</code> đã có giá trị hàm. Tạo các arrow trong mảng chưa đọc ba tên lexical. Mỗi lần gọi <code>read()</code> mới đọc tên tương ứng, lúc đó cả ba vẫn chưa được khởi tạo. Dòng cuối chạy sau các khai báo và đọc được giá trị đã thiết lập.</p>
+<p><strong>Lỗi thường gặp</strong> Thử <code>console.log(x)</code> một lần rồi kết luận mọi kiểu khai báo đều cho <code>undefined</code>.</p>
+<p><strong>Ứng dụng production</strong> Khi chuyển từ <code>var</code> sang <code>const</code>, kiểm tra chỗ đọc sớm từng vô tình đi tiếp nhờ fallback.</p>
+<h3 id="vi-du-3-typeof-truoc-khai-bao-va-typeof-cua-ten-vang-mat">Ví dụ 3: <code>typeof</code> trước khai báo và <code>typeof</code> của tên vắng mặt</h3>
+<p>Một probe kiểm tra biến tùy chọn cần phân biệt tên vắng mặt với tên đã được khai báo bên trong block.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> region = <span class="tk-str">&quot;global&quot;</span>;
+
+{
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;missing:&quot;</span>, <span class="tk-kw">typeof</span> absentRegion);
+  <span class="tk-kw">try</span> {
+    console.<span class="tk-fn">log</span>(<span class="tk-kw">typeof</span> region);
+  } <span class="tk-kw">catch</span> (error) {
+    console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;inner:&quot;</span>, error.name);
+  }
+  <span class="tk-kw">let</span> region;
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;initialized:&quot;</span>, <span class="tk-kw">typeof</span> region, region === <span class="tk-kw">undefined</span>);
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;outer:&quot;</span>, region);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">missing: undefined
+inner: ReferenceError
+initialized: undefined true
+outer: global</code></pre></div>
+<p><code>absentRegion</code> không có binding nên <code>typeof</code> trả chuỗi <code>&quot;undefined&quot;</code>. <code>region</code> bên trong đã che tên bên ngoài trước lần đọc. Đến <code>let region;</code>, binding bên trong mới được khởi tạo thành <code>undefined</code>. Ra khỏi block, lần đọc <code>region</code> lại chọn tên bên ngoài.</p>
+<p><strong>Lỗi thường gặp</strong> Thêm <code>typeof</code> quanh mọi tên để chữa <code>ReferenceError</code>. Guard đó vẫn ném lỗi với binding trong TDZ.</p>
+<p><strong>Ứng dụng production</strong> Khi feature có cấu hình tùy chọn, truyền config đã khởi tạo hoặc đọc một property tường minh trên object cấu hình đã có giá trị.</p>
+<h3 id="vi-du-4-default-parameter-doc-tham-so-ben-phai">Ví dụ 4: Default parameter đọc tham số bên phải</h3>
+<p>Lời gọi có thể thất bại trước dòng đầu của thân hàm, ngay cả khi tham số ở bên phải đã có đối số tương ứng.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">range</span>(start = end, end = <span class="tk-num">10</span>) {
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;body:&quot;</span>, start, end);
+}
+
+<span class="tk-kw">try</span> {
+  <span class="tk-fn">range</span>(<span class="tk-kw">undefined</span>, <span class="tk-num">25</span>);
+} <span class="tk-kw">catch</span> (error) {
+  console.<span class="tk-fn">log</span>(error.name);
+}
+<span class="tk-fn">range</span>(<span class="tk-num">5</span>, <span class="tk-num">25</span>);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">ReferenceError
+body: 5 25</code></pre></div>
+<p>Đối số <code>undefined</code> kích hoạt default cho <code>start</code>. Tại thời điểm đánh giá <code>end</code> trong initializer đó, binding của tham số <code>end</code> chưa được khởi tạo. Lần gọi sau bỏ qua default của <code>start</code>, khởi tạo cả hai tham số theo thứ tự rồi vào thân hàm.</p>
+<p><strong>Lỗi thường gặp</strong> Thấy <code>25</code> ở call site và cho rằng binding <code>end</code> đã nhận giá trị trước khi đánh giá default của <code>start</code>.</p>
+<p><strong>Ứng dụng production</strong> Nếu default cần đọc tham số bên phải, có thể tính giá trị thực trong thân hàm. Nếu đổi thứ tự tham số của API đã công bố, rà lại mọi caller.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cách khai báo trong thân hàm thông thường</th><th>Khi bắt đầu chạy thân</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td><code>function helper() {}</code> ở cấp thân</td><td>Giá trị hàm đã sẵn</td><td>Đặt phần phụ trợ sau luồng chính</td><td>Gọi sớm vẫn có thể đọc dependency chưa sẵn sàng</td><td>Hàm hỗ trợ đặt tên rõ trong cùng phạm vi</td></tr><tr><td><code>var retries = 2</code> với tên cục bộ mới</td><td><code>undefined</code>, phép gán chạy sau</td><td>Giữ nguyên hành vi khi bảo trì mã cũ</td><td>Đọc sớm có thể dùng nhầm fallback và phạm vi rộng hơn block</td><td>Bảo trì mã cũ cần giữ semantics</td></tr><tr><td><code>let retries = 2</code> hoặc <code>const retries = 2</code></td><td>Binding chưa khởi tạo</td><td>Phạm vi block, báo lỗi khi đọc quá sớm</td><td>Cần sắp thứ tự phụ thuộc trước lần đọc</td><td>Biến cục bộ và cấu hình, dùng <code>let</code> khi cần gán lại</td></tr><tr><td><code>class Encoder {}</code></td><td>Binding chưa khởi tạo</td><td>Khai báo kiểu đối tượng có tên rõ ràng</td><td>Lần tạo instance phải sau khi class đã sẵn sàng</td><td>Kiểu có constructor và method</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (15)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Hoisting là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Hoisting mô tả việc JavaScript thiết lập các binding trước khi chạy các câu lệnh trong scope. Ví dụ, trong một hàm, nếu log <code>score</code> trước dòng <code>var score = 10</code>, log sẽ in <code>undefined</code>. Giá trị <code>10</code> chỉ được gán khi chạy tới dòng đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với tên cục bộ mới, <code>var</code> bắt đầu bằng <code>undefined</code>, còn function declaration ở cấp thân hàm đã có function object. <code>let</code> và <code>const</code> cũng có binding từ đầu block, nhưng phải chờ khởi tạo mới đọc được. <strong>Bẫy follow-up.</strong> Dòng <code>var score</code> xuất hiện lại sau khi <code>score</code> đã có giá trị sẽ giữ nguyên giá trị nếu dòng đó không có initializer.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">TDZ là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>TDZ là khoảng thời gian từ khi vào scope đến khi binding <code>let</code> hoặc <code>const</code> được khởi tạo. Nếu log <code>taxRate</code> trong block trước dòng <code>let taxRate = 0.1</code>, JavaScript ném <code>ReferenceError</code>. Sau khi dòng khai báo chạy xong, có thể đọc <code>taxRate</code> bình thường.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Phép tra tên có thể tìm thấy binding trong TDZ. Lỗi xảy ra ở bước lấy giá trị vì binding chưa được khởi tạo. <strong>Bẫy follow-up.</strong> Với <code>let taxRate</code> không có initializer, JavaScript khởi tạo binding thành <code>undefined</code> khi chạy tới câu khai báo, và TDZ kết thúc ở đó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">var, let và const khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Trong một hàm, <code>var</code> có scope của hàm, còn <code>let</code> và <code>const</code> có scope của block. <code>let</code> cho phép gán lại, còn <code>const</code> chỉ nhận giá trị khi khởi tạo. Ví dụ, trong block <code>if</code>, <code>let retries = 0</code> có thể tăng lên, còn <code>const limit = 3</code> giữ giá trị đó trong suốt block. Nếu khai báo <code>retries</code> bằng <code>var</code> trong block đó, bên ngoài block vẫn thấy tên này.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với tên cục bộ mới, đọc <code>var</code> trước câu khai báo cho <code>undefined</code>, còn đọc <code>let</code> hoặc <code>const</code> trước lúc khởi tạo ném <code>ReferenceError</code>. <strong>Bẫy follow-up.</strong> <code>const options = { retries: 0 }</code> vẫn cho phép cập nhật <code>options.retries</code> vì phép cập nhật thay đổi property của object.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Execution context và call stack là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Execution context là trạng thái JavaScript dùng để theo dõi phần code đang chạy, gồm môi trường để tra biến. Call stack xếp các context theo thứ tự gọi, với context đang chạy ở trên cùng. Ví dụ, khi <code>total()</code> gọi <code>tax()</code>, context của <code>tax()</code> nằm trên đỉnh cho đến khi hàm trả kết quả về cho <code>total()</code>.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Stack cho biết lời gọi nào cần tiếp tục khi lời gọi hiện tại kết thúc. Context lưu trạng thái của từng lần thực thi, gồm vị trí tiếp tục và môi trường dùng để phân giải tên. <strong>Bẫy follow-up.</strong> Trong đệ quy thông thường, nhiều lần gọi cùng một hàm có thể cùng nằm trên stack, mỗi lần có tham số và biến cục bộ riêng.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Khi handler đồng bộ gọi hàm dựng payload, execution context của handler thay đổi thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Context của handler tạm dừng ở lời gọi. Hàm dựng payload có context riêng và chạy trên đỉnh stack. Khi hàm đó kết thúc, handler tiếp tục với giá trị trả về, hoặc nhận lỗi tại lời gọi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với ordinary call, đặc tả chuẩn bị context và môi trường cho callee, rồi đánh giá thân hàm. Khi nhận kết quả từ thân hàm, nó gỡ context của callee và khôi phục context của caller. <strong>Bẫy follow-up.</strong> Một block <code>if</code> trong handler có thể thêm môi trường lexical mà vẫn dùng context hiện tại.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Vì sao breakpoint trong catch của submit không thấy frame validateRow?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Đến lúc vào <code>catch</code>, lỗi đã truyền ra khỏi <code>validateRow</code>, nên frame đó đã rời stack. Tôi sẽ bật dừng ở lỗi đã được bắt để xem đường gọi ngay lúc <code>throw</code>, khi frame validate vẫn còn.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu helper ở giữa không bắt lỗi, completion dạng <code>throw</code> đi qua helper rồi tới <code>catch</code> của caller. Debugger ở <code>catch</code> cho biết stack hiện tại. Trong V8, <code>error.stack</code> trên cùng đối tượng lỗi có thể cho xem thông tin thu thập khi tạo đối tượng. <strong>Bẫy follow-up.</strong> Một <code>Error</code> tạo sẵn rồi ném ở nơi khác có thể mang trace từ nơi nó được tạo.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Nếu helper tạo mã dòng dùng const chứa arrow, nó còn gọi sớm được như function declaration không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Với function declaration ở cấp thân hàm, tôi có thể gọi trước dòng khai báo vì binding đã chứa function object. Nếu viết <code>const makeCode = () =&gt; &quot;A7&quot;</code>, lời gọi sớm sẽ ném <code>ReferenceError</code> ngay khi đọc <code>makeCode</code>.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Giá trị arrow chỉ được tạo khi initializer của <code>const</code> chạy. Khi đổi sang <code>var makeCode = () =&gt; &quot;A7&quot;</code>, trong trường hợp tên cục bộ mới, thao tác đọc sớm lại thành công và lấy <code>undefined</code>. Lời gọi tiếp theo mới ném <code>TypeError</code> vì giá trị không callable. <strong>Bẫy follow-up.</strong> Hỏi trình tự cụ thể từ lấy giá trị của tên đến kiểm tra khả năng gọi.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Khi fallback kiểm tra region bằng typeof, trường hợp nào vẫn ném ReferenceError?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu <code>region</code> trỏ vào một binding lexical chưa khởi tạo, <code>typeof region</code> vẫn ném lỗi. Trường hợp tôi có thể dùng làm guard là tên không phân giải được, khi đó <code>typeof</code> trả chuỗi <code>&quot;undefined&quot;</code>.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Engine phân giải identifier trước. Với tên không phân giải được, <code>typeof</code> có nhánh đặc biệt trả chuỗi. Với tên đã phân giải, nó cần lấy giá trị, và bước đó thất bại với binding trong TDZ. <strong>Bẫy follow-up.</strong> Trên web có ngoại lệ tương thích cho <code>document.all</code>, nơi <code>typeof</code> trả <code>&quot;undefined&quot;</code> dù giá trị là một object đặc biệt. <a href="https://html.spec.whatwg.org/multipage/common-dom-interfaces.html#the-htmlallcollection-interface" target="_blank" rel="noopener noreferrer">HTML Standard, HTMLAllCollection</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Vì sao const policy = buildPolicy() có thể lỗi khi buildPolicy đọc policy?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Lúc đó JavaScript còn đang tính vế phải. <code>buildPolicy()</code> chạy trước khi kết quả được dùng để khởi tạo <code>policy</code>. Nếu hàm đọc lại đúng binding đó, nó gặp TDZ dù debugger đang đứng ở dòng khai báo.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Tách phụ thuộc để <code>buildPolicy</code> nhận input đã sẵn sàng, chẳng hạn truyền cấu hình mặc định vào hàm. Nếu nó chỉ trả về một callback có nhắc đến <code>policy</code>, tạo callback có thể hợp lệ vì lần đọc nằm trong thân callback. <strong>Bẫy follow-up.</strong> Nếu callback được gọi ngay trong initializer thì phép đọc vẫn lỗi.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Trong module strict, helper khai báo bằng function bên trong if dùng được ở đâu?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Khi vào block <code>if</code>, function declaration trong block đã sẵn cho các lệnh ở đó. Ra khỏi block thì tên đó không còn trong phạm vi. Tôi sẽ khai báo ở phạm vi hàm cha nếu cả hai nhánh đều cần gọi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Block tạo môi trường lexical và thiết lập function declaration trước khi đánh giá danh sách lệnh trong block. Với classic script không strict ở web, Annex B có quy tắc tương thích cho một số function declaration trong block. <strong>Bẫy follow-up.</strong> Khi kết quả khác giữa file cũ và ESM, hãy xác nhận code chạy theo mode nào trước. <a href="https://tc39.es/ecma262/multipage/additional-ecmascript-features-for-web-browsers.html#sec-block-level-function-declarations-web-legacy-compatibility-semantics" target="_blank" rel="noopener noreferrer">ECMAScript, Block-Level Function Declarations Web Legacy Compatibility Semantics</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q11" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q11</span>
+            <span class="qa-title">Vì sao thay var limit bằng let limit trong thân hàm nhận tham số limit có thể làm module không nạp được?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p><code>var limit</code> có thể dùng chung tên với tham số <code>limit</code> trong một hàm có danh sách tham số đơn giản. Đổi thành <code>let limit</code> ở cấp thân hàm tạo xung đột tên. Parser báo <code>SyntaxError</code> trước khi module chạy, dù chưa ai gọi hàm.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>function parse(limit) { var limit; return limit; }</code> trả đối số đã nhận. Bản có <code>let limit</code> ở đúng vị trí đó vi phạm quy tắc early error. Khi review, tôi sẽ xóa khai báo thừa hoặc đặt tên mới nếu cần một giá trị dẫn xuất. <strong>Bẫy follow-up.</strong> Một <code>let limit</code> trong block con riêng có thể hợp lệ và tạo một binding che tham số. Lần đọc sớm trong block con vẫn gặp TDZ.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q12" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q12</span>
+            <span class="qa-title">Khi hai module ESM import lẫn nhau, vì sao đọc const export ở cấp module có thể thất bại?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Import đã trỏ đúng sang binding bên kia, nhưng binding có thể vẫn đang chờ initializer. Tôi sẽ tìm lần đọc ở cấp module và tách dữ liệu dùng chung ra chỗ không phụ thuộc ngược.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Giả sử <code>a.mjs</code> là entry point, import <code>b.mjs</code> và có <code>export const prefix = &quot;A&quot;</code>. Nếu <code>b.mjs</code> import <code>prefix</code> rồi đọc nó ngay ở cấp module, lần đọc có thể đi trước khi thân của <code>a.mjs</code> khởi tạo <code>prefix</code>. <strong>Bẫy follow-up.</strong> Chu trình vẫn có thể chạy nếu lần đọc xảy ra muộn, sau khi export đã khởi tạo. Hãy trace lần đọc đầu tiên trước khi sửa đồ thị import.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q13" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q13</span>
+            <span class="qa-title">Khi gọi build(readConfig()), nếu readConfig ném lỗi thì stack có frame build không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Chưa có frame của lần gọi <code>build</code> đó. JavaScript lấy callee rồi đánh giá các đối số. Nếu <code>readConfig()</code> ném lỗi trong bước đánh giá đối số, lời gọi <code>build</code> chưa bắt đầu.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Đặt breakpoint ở dòng đầu của <code>build</code> và ở chỗ ném trong <code>readConfig</code>. Lần chạy lỗi chỉ dừng ở <code>readConfig</code>. <strong>Bẫy follow-up.</strong> Nếu <code>build</code> là callee đọc từ một binding đang ở TDZ, phép đọc callee thất bại trước cả lúc chạy <code>readConfig()</code>.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q14" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q14</span>
+            <span class="qa-title">Nếu khai báo cache ở đầu file, có luôn đọc được bằng globalThis.cache không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Còn tùy file chạy kiểu gì. Trong classic script của browser, <code>var</code> khai báo một tên global mới có thể tạo property trên global object, còn top-level <code>let</code> và <code>const</code> tạo binding lexical. Trong ESM, các khai báo cấp module có môi trường module riêng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Global Environment Record của script kết hợp phần dựa trên object và phần declarative. Với Node.js CommonJS, host bọc file trong hàm nên <code>var</code> ở đầu file thuộc phạm vi hàm bọc. <strong>Bẫy follow-up.</strong> DevTools console có thể áp dụng quy tắc riêng cho các lần nhập, nên hãy thử bằng file classic script, <code>.mjs</code> hoặc <code>.cjs</code> tương ứng. <a href="https://nodejs.org/docs/latest-v22.x/api/modules.html#the-module-wrapper" target="_blank" rel="noopener noreferrer">Node.js, The module wrapper</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q15" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q15</span>
+            <span class="qa-title">Vì sao log stack của Node.js chỉ hiện vài frame dù hàm duyệt cây gọi rất sâu?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>V8 giới hạn số frame ghi vào stack trace. Tôi dùng trace để tìm mẫu lời gọi lặp lại, rồi tái hiện trên input nhỏ và xem độ sâu hoặc tham số ở breakpoint. Số dòng log không đo giới hạn stack của runtime.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Khi cần thêm ngữ cảnh trong bản tái hiện trên V8, có thể điều chỉnh <code>Error.stackTraceLimit</code> trước lúc lỗi được tạo. Kiểm tra cả logger vì nó cũng có thể cắt chuỗi trước khi ghi. <strong>Bẫy follow-up.</strong> Tăng <code>Error.stackTraceLimit</code> thay lượng thông tin thu thập cho trace, không tăng số lời gọi mà engine có thể thực thi. <a href="https://v8.dev/docs/stack-trace-api" target="_blank" rel="noopener noreferrer">V8, Stack trace API</a></p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: API dựng trang dùng page size mặc định dù cấu hình đã nạp</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">state</span>
+              
+              <span class="chip chip-sm">javascript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Khi khởi động, API truyền cấu hình đã nạp vào hàm dựng thông số phân trang. Hàm tính page size trước khi lấy giá trị từ object cấu hình.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Page size trả ra là <code>25</code> dù cấu hình giả định đặt <code>50</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>configuredSize</code> là binding <code>var</code> cục bộ mới. Lần đọc đầu tiên xảy ra khi giá trị còn là <code>undefined</code>. Toán tử <code>??</code> dùng <code>25</code> và giá trị gán vào <code>pageSize</code> không tự cập nhật.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block như file <code>.mjs</code> riêng trên Node.js 22. Giữ giá trị cấu hình là <code>50</code> và so output trước và sau khi dời phép gán.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đặt breakpoint ở dòng tính <code>pageSize</code>. Quan sát <code>configuredSize</code> ở thời điểm đó, rồi Step Over qua dòng gán cấu hình và kiểm tra <code>pageSize</code>.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js và debugger hỗ trợ breakpoint cùng bảng Scope. Có thể kiểm tra nhanh bằng output cố định bên dưới.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đưa câu gán cấu hình lên trước lần dựng thông số trang. Giữ nguyên chính sách fallback.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">buildPage</span>(settings) {
+  <span class="tk-kw">const</span> pageSize = configuredSize ?? <span class="tk-num">25</span>;
+  <span class="tk-kw">var</span> configuredSize = settings.pageSize;
+  <span class="tk-kw">return</span> { pageSize };
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">buildPage</span>({ pageSize: <span class="tk-num">50</span> }).pageSize);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">25</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">buildPage</span>(settings) {
+  <span class="tk-kw">var</span> configuredSize = settings.pageSize;
+  <span class="tk-kw">const</span> pageSize = configuredSize ?? <span class="tk-num">25</span>;
+  <span class="tk-kw">return</span> { pageSize };
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">buildPage</span>({ pageSize: <span class="tk-num">50</span> }).pageSize);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">50</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Đổi thứ tự hai lệnh giữ nguyên fallback và sửa lần đọc sớm. Nếu <code>configuredSize</code> chỉ được dùng ở đây, có thể đọc thẳng <code>settings.pageSize ?? 25</code> để bỏ biến trung gian. Nếu lấy config qua một lời gọi có side effect, cần kiểm tra thứ tự chạy khi dời nó.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm thử đường khởi tạo với một cấu hình khác mặc định và một cấu hình vắng mặt. Review điểm đọc cấu hình đầu tiên.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu API ra đúng giá trị fallback nhưng sai cấu hình, tôi sẽ dừng ở dòng tính page size. Trong ví dụ này, <code>var</code> đã có binding và giá trị vẫn là <code>undefined</code>, nên <code>??</code> đi vào mặc định. Tôi sẽ dời phép gán lên trước rồi thử lại với giá trị <code>50</code>.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Preview lỗi khi nhánh import thêm hạn mức riêng</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">javascript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một công cụ nhập dữ liệu dùng hạn mức cao hơn khi import. Chế độ preview chỉ lấy số dòng theo hạn mức mặc định.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Import vẫn trả <code>100</code>. Preview ném <code>ReferenceError</code> thay vì trả <code>10</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Khai báo <code>const limit</code> trực tiếp dưới nhãn import thuộc toàn bộ <code>CaseBlock</code>. Khi chọn preview, binding đó che tên bên ngoài và chưa được khởi tạo.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block độc lập. Gọi cả import lẫn preview theo thứ tự trong ví dụ. Mỗi lượt gọi có môi trường riêng nên lần import trước đó không khởi tạo hộ lần preview.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Bật dừng ở lỗi đã được bắt và xem phép đọc <code>limit</code> trong preview. Kiểm lại phạm vi của <code>const limit</code> bằng vị trí cặp dấu ngoặc quanh nhánh import.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js, debugger và lint rule <code>no-case-declarations</code> cho mã có dùng ESLint.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Bọc riêng thân nhánh import trong <code>{ ... }</code>. Lần đọc ở preview sẽ tìm thấy <code>limit</code> bên ngoài.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> limit = <span class="tk-num">10</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">getLimit</span>(mode) {
+  <span class="tk-kw">switch</span> (mode) {
+    <span class="tk-kw">case</span> <span class="tk-str">&quot;import&quot;</span>:
+      <span class="tk-kw">const</span> limit = <span class="tk-num">100</span>;
+      <span class="tk-kw">return</span> limit;
+    <span class="tk-kw">case</span> <span class="tk-str">&quot;preview&quot;</span>:
+      <span class="tk-kw">return</span> limit;
+  }
+}
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> mode <span class="tk-kw">of</span> [<span class="tk-str">&quot;import&quot;</span>, <span class="tk-str">&quot;preview&quot;</span>]) {
+  <span class="tk-kw">try</span> {
+    console.<span class="tk-fn">log</span>(mode, <span class="tk-fn">getLimit</span>(mode));
+  } <span class="tk-kw">catch</span> (error) {
+    console.<span class="tk-fn">log</span>(mode, error.name);
+  }
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">import 100
+preview ReferenceError</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> limit = <span class="tk-num">10</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">getLimit</span>(mode) {
+  <span class="tk-kw">switch</span> (mode) {
+    <span class="tk-kw">case</span> <span class="tk-str">&quot;import&quot;</span>: {
+      <span class="tk-kw">const</span> limit = <span class="tk-num">100</span>;
+      <span class="tk-kw">return</span> limit;
+    }
+    <span class="tk-kw">case</span> <span class="tk-str">&quot;preview&quot;</span>:
+      <span class="tk-kw">return</span> limit;
+  }
+}
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> mode <span class="tk-kw">of</span> [<span class="tk-str">&quot;import&quot;</span>, <span class="tk-str">&quot;preview&quot;</span>]) {
+  <span class="tk-kw">try</span> {
+    console.<span class="tk-fn">log</span>(mode, <span class="tk-fn">getLimit</span>(mode));
+  } <span class="tk-kw">catch</span> (error) {
+    console.<span class="tk-fn">log</span>(mode, error.name);
+  }
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">import 100
+preview 10</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Block riêng giữ phạm vi nhỏ. Nếu hai nhánh chủ ý chia sẻ một giá trị qua fall-through, đưa dữ liệu dùng chung ra phạm vi thích hợp và khởi tạo rõ ràng.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm thử độc lập từng nhánh và bật rule cho khai báo lexical trong <code>case</code> nếu dự án dùng ESLint.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu lỗi chỉ xảy ra ở preview, tôi sẽ thử gọi thẳng nhánh đó. Trong ví dụ này, <code>const</code> bên import chiếm tên trong cả <code>switch</code> nhưng preview không chạy dòng khởi tạo. Bọc nhánh import trong block riêng giữ được cả hai hạn mức.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Tác vụ đếm dòng tràn stack ngay với tệp một dòng</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">javascript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một tác vụ đếm dòng bằng hàm đệ quy có điều kiện dừng khi cursor đến cuối mảng.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Mảng rỗng trả <code>0</code>. Mảng chỉ có một dòng đã ném <code>RangeError</code> trên Node.js.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Lần gọi tiếp tục truyền nguyên <code>cursor</code>. Với mảng một dòng, <code>cursor</code> luôn bằng <code>0</code> nên nhánh trả về ở cuối mảng không bao giờ chạy.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy trên Node.js 22. Bản trước sửa in kết quả của mảng rỗng rồi in tên lỗi với mảng một phần tử. Bản sau sửa in <code>0</code> và <code>1</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đặt breakpoint ở lời gọi đệ quy. So <code>cursor</code> của hai frame liên tiếp trước khi stack đầy. Cả hai cùng bằng <code>0</code>.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node debugger, bảng Call Stack và Scope. Dùng tên lỗi làm output kiểm tra để tránh phụ thuộc định dạng stack trace.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Truyền <code>cursor + 1</code> vào lần gọi kế tiếp để mỗi bước tiêu thụ một dòng.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">countRows</span>(rows, cursor = <span class="tk-num">0</span>) {
+  <span class="tk-kw">if</span> (cursor === rows.length) <span class="tk-kw">return</span> <span class="tk-num">0</span>;
+  <span class="tk-kw">return</span> <span class="tk-num">1</span> + <span class="tk-fn">countRows</span>(rows, cursor);
+}
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> rows <span class="tk-kw">of</span> [[], [<span class="tk-str">&quot;A7&quot;</span>]]) {
+  <span class="tk-kw">try</span> {
+    console.<span class="tk-fn">log</span>(<span class="tk-fn">countRows</span>(rows));
+  } <span class="tk-kw">catch</span> (error) {
+    console.<span class="tk-fn">log</span>(error.name);
+  }
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">0
+RangeError</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">countRows</span>(rows, cursor = <span class="tk-num">0</span>) {
+  <span class="tk-kw">if</span> (cursor === rows.length) <span class="tk-kw">return</span> <span class="tk-num">0</span>;
+  <span class="tk-kw">return</span> <span class="tk-num">1</span> + <span class="tk-fn">countRows</span>(rows, cursor + <span class="tk-num">1</span>);
+}
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> rows <span class="tk-kw">of</span> [[], [<span class="tk-str">&quot;A7&quot;</span>]]) {
+  <span class="tk-kw">try</span> {
+    console.<span class="tk-fn">log</span>(<span class="tk-fn">countRows</span>(rows));
+  } <span class="tk-kw">catch</span> (error) {
+    console.<span class="tk-fn">log</span>(error.name);
+  }
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">0
+1</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Bản sửa đảm bảo tiến tới điều kiện dừng từ cursor mặc định. Mảng lớn vẫn có thể làm đầy stack trước khi đến cuối. Trong sản phẩm, nếu chỉ cần đếm số phần tử theo hợp đồng này thì dùng <code>rows.length</code>.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm thử mảng rỗng, một phần tử và vài phần tử. Với hàm duyệt sâu hơn, kiểm tra giới hạn đầu vào và điều kiện tiến qua mỗi bước.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Với input chỉ một dòng mà đã tràn stack, tôi sẽ so cursor ở hai lần gọi trước. Ở đây cursor đứng yên nên điều kiện dừng không thể đạt. Tôi sửa bước chuyển rồi kiểm lại đầu vào nhỏ. Nếu tác vụ thật chỉ cần số phần tử, tôi sẽ đọc trực tiếp <code>length</code>.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Hàm lưu báo thành công vì finally nuốt lỗi kiểm tra</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">javascript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Hàm lưu giữ một cờ trong lúc chạy kiểm tra đồng bộ. Một lần chỉnh helper thêm <code>return</code> vào <code>finally</code> sau dòng hạ cờ.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Dữ liệu sai vẫn đi vào nhánh báo <code>saved</code>. Cờ được hạ như dự kiến nên kiểm tra cờ riêng không phát hiện lỗi.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Khối <code>try</code> đang truyền completion dạng <code>throw</code>. <code>finally</code> chạy trước khi rời hàm và lệnh <code>return</code> ở đó thay completion đang chờ bằng kết quả trả về <code>undefined</code>.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block độc lập. So kết quả báo lưu và giá trị cờ sau khi truyền mã rỗng. Bản sau sửa phải giữ cả thông báo lỗi lẫn việc hạ cờ.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Dừng ở <code>throw</code> để xác nhận lỗi tồn tại. Step qua <code>finally</code> rồi dừng ở caller để xem đường chạy đi đến lệnh log nào.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js và breakpoint ở <code>throw</code>, <code>finally</code>, <code>catch</code> của caller. Nếu dùng ESLint, rule <code>no-unsafe-finally</code> bắt trực tiếp mẫu <code>return</code> này.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Xóa riêng <code>return</code> trong <code>finally</code>. Dòng hạ cờ vẫn chạy, rồi lỗi tiếp tục truyền về caller.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">let</span> saving = <span class="tk-kw">false</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">save</span>(code) {
+  saving = <span class="tk-kw">true</span>;
+  <span class="tk-kw">try</span> {
+    <span class="tk-kw">if</span> (!code) <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;missing code&quot;</span>);
+  } <span class="tk-kw">finally</span> {
+    saving = <span class="tk-kw">false</span>;
+    <span class="tk-kw">return</span>;
+  }
+}
+
+<span class="tk-kw">try</span> {
+  <span class="tk-fn">save</span>(<span class="tk-str">&quot;&quot;</span>);
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;saved&quot;</span>);
+} <span class="tk-kw">catch</span> (error) {
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;failed:&quot;</span>, error.message);
+}
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;saving:&quot;</span>, saving);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">saved
+saving: false</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">let</span> saving = <span class="tk-kw">false</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">save</span>(code) {
+  saving = <span class="tk-kw">true</span>;
+  <span class="tk-kw">try</span> {
+    <span class="tk-kw">if</span> (!code) <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;missing code&quot;</span>);
+  } <span class="tk-kw">finally</span> {
+    saving = <span class="tk-kw">false</span>;
+  }
+}
+
+<span class="tk-kw">try</span> {
+  <span class="tk-fn">save</span>(<span class="tk-str">&quot;&quot;</span>);
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;saved&quot;</span>);
+} <span class="tk-kw">catch</span> (error) {
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;failed:&quot;</span>, error.message);
+}
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;saving:&quot;</span>, saving);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">failed: missing code
+saving: false</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Nếu cleanup cũng có thể ném lỗi, lỗi cleanup có thể thay lỗi đang truyền. Khi đó cần quyết định cách báo lỗi chính và lỗi cleanup để giữ được thông tin chẩn đoán.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Viết phép kiểm cho đường thất bại. Xác nhận caller nhận lỗi và tài nguyên hoặc cờ vẫn được giải phóng.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu dữ liệu sai vẫn báo lưu thành công, tôi sẽ kiểm tra lỗi đi tới caller hay bị đổi trên đường ra. Ở đây <code>return</code> trong <code>finally</code> chặn lỗi đang truyền. Tôi bỏ <code>return</code> rồi kiểm tra cả thông báo lỗi lẫn trạng thái cờ.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>JavaScript</td><td>Technical Skills + Engineering Productivity</td><td>Engineering Productivity</td><td>Viết agent skills và local rules dựa trên SonarQube và quy tắc phong cách JavaScript/TypeScript.</td><td>Có minh chứng dự án</td><td>Dẫn chứng cho việc viết rule. Kiến thức bổ trợ phỏng vấn về thứ tự khởi tạo, phân tích stack và review code.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (7)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">What is hoisting in JavaScript?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Hoisting trong JavaScript là gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>JavaScript sets up names before the code in their scope runs. For example, a function declaration lets you call the function before that line runs. If you read a new local <code>var</code> before its declaration, you get <code>undefined</code>.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>JavaScript thiết lập các tên trước khi code trong scope của chúng chạy. Ví dụ, với function declaration, bạn có thể gọi hàm trước khi luồng thực thi đến dòng khai báo. Nếu đọc một biến <code>var</code> cục bộ mới trước dòng khai báo, bạn nhận được <code>undefined</code>.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>scope /skoʊp/ phạm vi, declaration /ˌdɛkləˈreɪʃən/ khai báo</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Let + tân ngữ + động từ nguyên mẫu</code> trong <code>lets you call</code> diễn tả điều được phép làm.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">How are let, const, and var different?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p><code>let</code>, <code>const</code> và <code>var</code> khác nhau thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>Inside a function, <code>var</code> belongs to the function scope. <code>let</code> and <code>const</code> belong to the block where you declare them. You can assign a new value to a <code>let</code> variable. A <code>const</code> variable keeps its initial value.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Trong một hàm, <code>var</code> thuộc scope của hàm. <code>let</code> và <code>const</code> thuộc block nơi bạn khai báo chúng. Bạn có thể gán giá trị mới cho biến <code>let</code>. Biến <code>const</code> giữ giá trị ban đầu.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>declare /dɪˈklɛr/ khai báo, assign /əˈsaɪn/ gán</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Where you declare them</code> bổ nghĩa cho <code>the block</code>.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">What happens to the caller while a synchronous helper runs?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Caller đang làm gì trong khi helper đồng bộ chạy?</p></div><div class="en-field"><strong>Answer:</strong> <p>The caller pauses at the call. The helper runs with its own context. When the helper returns, the caller can use the result.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Caller tạm dừng tại lời gọi. Helper chạy với context riêng. Khi helper trả về, caller có thể dùng kết quả.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>caller /ˈkɔlɚ/ bên gọi, pause /pɔz/ tạm dừng</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>When + hiện tại đơn</code> nêu thời điểm caller tiếp tục.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">Why can an early var read return undefined?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao đọc <code>var</code> sớm có thể trả về <code>undefined</code>?</p></div><div class="en-field"><strong>Answer:</strong> <p>A new local <code>var</code> binding starts with <code>undefined</code>. Its initializer runs when execution reaches the declaration.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Binding <code>var</code> cục bộ mới bắt đầu với giá trị <code>undefined</code>. Initializer chạy khi luồng thực thi đến câu khai báo.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>local /ˈloʊkəl/ cục bộ, initializer /ɪˈnɪʃəˌlaɪzɚ/ biểu thức khởi tạo</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Its</code> chỉ initializer thuộc binding vừa được nhắc đến.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">Why can typeof throw when it reads a name inside a block?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao <code>typeof</code> có thể ném lỗi khi đọc một tên trong block?</p></div><div class="en-field"><strong>Answer:</strong> <p>The name can belong to a binding in the block. If that binding is still in the temporal dead zone, <code>typeof</code> throws a <code>ReferenceError</code>.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tên đó có thể thuộc binding trong block. Nếu binding vẫn ở TDZ, <code>typeof</code> ném <code>ReferenceError</code>.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>belong /bɪˈlɔŋ/ thuộc về, throw /θroʊ/ ném lỗi</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>If + hiện tại đơn</code> diễn tả điều kiện và hệ quả theo quy tắc của ngôn ngữ.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">Can an error in a default parameter stop the function body from running?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Lỗi trong default parameter có thể khiến thân hàm chưa chạy không?</p></div><div class="en-field"><strong>Answer:</strong> <p>Yes. JavaScript prepares the parameters before the body runs. If a default expression throws, the call ends with an error.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Có. JavaScript thiết lập các tham số trước khi thân hàm chạy. Nếu biểu thức default ném lỗi, lời gọi kết thúc bằng lỗi.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>parameter /pəˈræmətɚ/ tham số, expression /ɪkˈsprɛʃən/ biểu thức</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Before + chủ ngữ + động từ</code> diễn tả thứ tự của hai bước.</p></div></div>
+        </details>
+
+        <details id="en7" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 7</span>
+            <span class="en-title">How would you debug a stack overflow on a one-row input?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ gỡ lỗi stack overflow thế nào nếu đầu vào chỉ có một dòng?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would compare the cursor in two calls. If it stays the same, I would check why the call cannot reach the base case.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ so cursor trong hai lời gọi. Nếu nó giữ nguyên, tôi sẽ kiểm tra vì sao lời gọi không thể đến điều kiện dừng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>cursor /ˈkɝsɚ/ vị trí duyệt, base case /ˈbeɪs ˌkeɪs/ trường hợp dừng đệ quy</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>I would + động từ nguyên mẫu</code> diễn tả hành động trong tình huống giả định.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Execution context mô tả một lượt thực thi. Với chuỗi gọi đồng bộ, context trên đỉnh stack đang chạy.</li><li>Khi tra tên, có ba kết quả cần phân biệt. Tên không có binding, tên trỏ vào binding chưa khởi tạo, hoặc tên trỏ vào binding đã có giá trị.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Đọc callee → đánh giá đối số → vào callee → chuẩn bị tham số và khai báo → chạy thân.</li><li>Vào block, tạo môi trường lexical rồi khôi phục môi trường cũ khi rời block.</li><li><code>throw</code> đi qua các caller. <code>finally</code> có thể thay kết quả đang truyền nếu chính nó <code>return</code> hoặc <code>throw</code>.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Đánh đồng <code>undefined</code> của <code>var</code> với trạng thái TDZ của <code>let</code>, <code>const</code> và <code>class</code>.</li><li>Cho rằng tên đã import luôn đọc được ngay trong quá trình đánh giá một chu trình ESM.</li><li>Đếm frame trong một chuỗi <code>error.stack</code> rồi xem đó là giới hạn độ sâu của engine.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Kiểm tra cấu hình khác mặc định để bắt lỗi fallback do đọc trước lúc gán.</li><li>Cô lập khai báo chỉ dùng trong một nhánh <code>switch</code> bằng block riêng.</li><li>Với lỗi đệ quy, thử input tối thiểu và kiểm tra mỗi bước tiến về điều kiện dừng.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li><code>FunctionDeclarationInstantiation</code>, initialized binding, TDZ, abrupt completion, stack unwinding.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Lỗi xuất hiện khi lấy callee, khi tính đối số, khi chuẩn bị default parameter hay khi chạy thân hàm? Breakpoint nào phân biệt được bốn điểm đó?</li><li>Nếu chuyển một lần đọc export từ cấp module vào hàm, ai gọi hàm trước và lúc đó binding đã khởi tạo chưa?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 1.1:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="1.1" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 1: JavaScript &amp; TypeScript</span>
+              <span data-part-progress-text="1">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="1" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <span class="pager-card is-disabled"><span class="pager-dir">← Bài trước</span><span class="pager-title">Không có</span></span>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">1.2 — Scope, Closure và this Binding</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (15)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (7)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+  <script defer src="../../assets/js/simulators.js"></script>
+  <script defer src="../../assets/js/simulators/call-stack.js"></script>
+</body>
+</html>

@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>7.4 Data Visualization: amCharts 5 và ApexCharts — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="7.4" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson is-current" data-lesson-link="7.4" aria-current="page"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 7: Performance Optimization</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 7.4</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 7.4</span>
+        <span class="badge badge-p2">P2</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">45 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="7.4" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Data Visualization: amCharts 5 và ApexCharts</h1>
+      <div class="lesson-summary"><p>Với một biểu đồ chuỗi thời gian lớn, bạn giữ đúng ý nghĩa dữ liệu và duy trì tương tác mượt bằng cách nào? Bài này đi từ hợp đồng timestamp và forecast band tới grouping của amCharts 5, cập nhật series của ApexCharts và quản lý vòng đời chart. CV ghi nhận dashboard amCharts với forecast band và thiết lập theo cặp tiền. Các bài thực hành mở rộng từ bối cảnh đó bằng dữ liệu minh họa.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Vẽ được series thời gian và forecast band theo đúng đơn vị timestamp, khoảng trống và cặp tiền.</li><li>Chọn được giữa lọc viewport, gom bucket trên server, nhóm dữ liệu trong chart và lấy mẫu theo hình dạng.</li><li>Dùng được amCharts 5 <code>DateAxis</code>, <code>series.data.setAll()</code> và <code>root.dispose()</code> đúng vòng đời.</li><li>Dùng được ApexCharts <code>updateSeries()</code> để thay series hiện có và biết lúc nào cần <code>updateOptions()</code>.</li><li>Tái hiện được lỗi mất đỉnh, lỗi tạo hai root và lỗi response muộn ghi đè thiết lập.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=data-visualization" class="chip chip-link">Data Visualization</a><a href="../../cv-skill-mapping.html?skill=amcharts5" class="chip chip-link">amCharts 5</a><a href="../../cv-skill-mapping.html?skill=apexcharts" class="chip chip-link">ApexCharts</a><a href="../../cv-skill-mapping.html?skill=chart-settings" class="chip chip-link">Forecast bands, saved settings per currency pair</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="chip chip-link">7.1 Browser Rendering Pipeline</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-time-series"><td>time series</td><td>/ˈtaɪm ˌsɪriz/</td><td>chuỗi thời gian</td><td>Các quan sát được gắn vào mốc thời gian</td></tr><tr id="term-timestamp"><td>timestamp</td><td>/ˈtaɪmˌstæmp/</td><td>dấu thời gian</td><td>Giá trị thời gian tuyệt đối, ví dụ epoch milliseconds</td></tr><tr id="term-forecast-band"><td>forecast band</td><td>/ˈfɔrˌkæst bænd/</td><td>dải dự báo</td><td>Vùng kẹp giữa hai biên có định nghĩa nghiệp vụ</td></tr><tr id="term-aggregation"><td>aggregation</td><td>/ˌæɡrəˈɡeɪʃən/</td><td>tổng hợp</td><td>Tính giá trị đại diện cho nhiều điểm trong một khoảng</td></tr><tr id="term-bucket"><td>bucket</td><td>/ˈbʌkɪt/</td><td>nhóm điểm</td><td>Tập điểm cùng cửa sổ thời gian hoặc miền lấy mẫu</td></tr><tr id="term-downsampling"><td>downsampling</td><td>/ˈdaʊnˌsæmplɪŋ/</td><td>giảm mật độ mẫu</td><td>Giảm số điểm đưa lên đồ thị theo quy tắc cụ thể</td></tr><tr id="term-outlier"><td>outlier</td><td>/ˈaʊtˌlaɪɚ/</td><td>giá trị bất thường</td><td>Quan sát tách xa phần lớn điểm lân cận</td></tr><tr id="term-viewport"><td>viewport</td><td>/ˈvjuˌpɔrt/</td><td>vùng đang xem</td><td>Phần miền dữ liệu đang hiển thị ở mức zoom hiện tại</td></tr><tr id="term-tooltip"><td>tooltip</td><td>/ˈtulˌtɪp/</td><td>nhãn nổi</td><td>Hiện giá trị, khoảng thời gian hoặc chi tiết của điểm được trỏ</td></tr><tr id="term-dispose"><td>dispose</td><td>/dɪˈspoʊz/</td><td>giải phóng</td><td>Kết thúc vòng đời instance và tài nguyên thuộc về nó</td></tr><tr id="term-resolution"><td>resolution</td><td>/ˌrɛzəˈluʃən/</td><td>độ phân giải</td><td>Mức chi tiết của dữ liệu theo bước thời gian hoặc số điểm</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-hop-dong-du-lieu-dung-truoc-lua-chon-thu-vien">WHAT: Hợp đồng dữ liệu đứng trước lựa chọn thư viện</h3>
+<p>Line chart hợp với xu hướng theo thời gian, column chart hợp với tổng hoặc số đếm theo từng khoảng rời, còn range area biểu diễn biên trên và dưới. Một forecast band phải có mốc, đơn vị, hai biên và ý nghĩa rõ ràng. Chỉ gọi nó là khoảng tin cậy hoặc khoảng dự báo xác suất khi nguồn có định nghĩa đó. Đổi cặp tiền có thể đổi cả đơn vị, precision và miền giá trị. Đặt tên series và tooltip theo đúng đơn vị đang hiện.</p>
+<p>Với time series, chuẩn hóa timestamp và sắp xếp tăng dần trước khi gắn vào DateAxis của amCharts 5. Quy định bản ghi trùng mốc được giữ, thay hay gom theo nguồn. Ngày giờ hiển thị có thể theo múi giờ của người dùng. Bucket nghiệp vụ theo ngày giao dịch cần tính theo múi giờ đã thống nhất với server. Khi thiếu mốc hoặc biên, giữ khoảng trống hoặc thể hiện rõ chính sách nội suy. Giá trị 0 là một quan sát khác với dữ liệu thiếu.</p>
+<h3 id="why-diem-du-vua-ton-chi-phi-vua-co-the-giau-thong-tin">WHY: Điểm dư vừa tốn chi phí vừa có thể giấu thông tin</h3>
+<p>Một chart rộng 800 CSS pixel có ít cột hình ảnh hơn nhiều so với một chuỗi 100.000 điểm. Gửi mọi điểm làm tăng payload, parse, dữ liệu chart giữ trong bộ nhớ và chi phí vẽ hoặc hit test. Giảm điểm kiểu lấy mỗi điểm thứ n rất rẻ nhưng có thể bỏ đỉnh nằm giữa hai mốc. Min-max giữ điểm nhỏ nhất và lớn nhất của mỗi bucket. LTTB chọn một điểm trong bucket theo diện tích tam giác với điểm đã chọn trước đó và trung bình của bucket sau, nhằm giữ hình dạng thường thấy. Nó có thể bỏ một cực trị. <a href="https://github.com/sveinn-steinarsson/flot-downsample" target="_blank" rel="noopener noreferrer">Sveinn Steinarsson, LTTB</a></p>
+<h3 id="how-chon-do-phan-giai-giu-thong-tin-quan-trong-va-cap-nhat-instance">HOW: Chọn độ phân giải, giữ thông tin quan trọng và cập nhật instance</h3>
+<p>Với miền dài, API có thể trả các bucket theo khoảng nhìn thấy. Khi zoom gần, lấy độ phân giải cao hơn. Nếu dữ liệu thô đã nằm ở client trong giới hạn chấp nhận được, amCharts 5 có thể nhóm theo <code>DateAxis</code> bằng <code>groupData: true</code>. <code>baseInterval</code> mô tả granularity của dữ liệu, <code>groupCount</code> đặt ngưỡng số khoảng trong miền đang xem, <code>groupIntervals</code> chọn khoảng được phép gom, và series quyết định công thức như <code>valueYGrouped: &quot;average&quot;</code>. Mặc định cho trường giá trị Y thông thường là <code>&quot;close&quot;</code> khi nhóm. Dùng <code>groupDataDisabled</code> khi series cụ thể cần giữ chi tiết. <a href="https://docs.amcharts.com/v5/charts/xy-chart/axes/date-axis/" target="_blank" rel="noopener noreferrer">amCharts 5, Date axis</a></p>
+<p>Khi chỉ đổi dữ liệu của chart đã mount, dùng API cập nhật series. amCharts 5 có <code>series.data.setAll(rows)</code>. ApexCharts dùng <code>updateSeries(newSeries, animate)</code>, thay mảng series và trả Promise. Nếu thay cả options và series, ApexCharts khuyến nghị <code>updateOptions({ ..., series })</code>. Khi gỡ chart, gọi <code>root.dispose()</code> với amCharts hoặc <code>chart.destroy()</code> với ApexCharts. <a href="https://docs.amcharts.com/v5/getting-started/root-element/" target="_blank" rel="noopener noreferrer">amCharts 5, Root element</a>, <a href="https://apexcharts.com/docs/methods/" target="_blank" rel="noopener noreferrer">ApexCharts, Methods</a></p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng client grouping khi đã có dữ liệu thô và muốn zoom linh hoạt. Nếu lô điểm làm tải đầu nặng, cân nhắc API có <code>from</code>, <code>to</code> và độ phân giải phù hợp.</li><li>Dùng min/max theo bucket khi cực trị quan trọng. Với OHLC, giữ open đầu tiên, high cao nhất, low thấp nhất và close cuối cùng trong bucket theo thứ tự thời gian.</li><li>Nếu nghiệp vụ dùng trung bình, xác định cần trung bình theo mẫu hay theo thời gian. Mẫu không đều có thể làm hai phép tính cho kết quả rất khác nhau.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Grouping trong chart diễn ra sau khi client có dữ liệu. Bật grouping chưa giảm được payload hoặc phí parse ban đầu.</li><li>Dải gộp <code>min(lower)…max(upper)</code> là envelope của bucket. Tooltip phải ghi rõ khoảng thời gian của bucket và ý nghĩa hai biên.</li><li><code>updateSeries()</code> sửa dữ liệu hiển thị, còn cancellation và thứ tự response thuộc về app. Khi cần phân tích paint hoặc layout lúc kéo chart, xem bài 7.1.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <div class="table-wrap"><table><thead><tr><th>Bước</th><th>Việc xảy ra</th><th>Bất biến cần kiểm</th></tr></thead><tbody><tr><td>1. Chọn miền</td><td>UI xác định cặp tiền, thời gian và độ phân giải</td><td>Request key có cả pair, range và resolution nếu cache dữ liệu</td></tr><tr><td>2. Chuẩn hóa</td><td>Parse và sắp xếp timestamp, xử lý trùng và thiếu dữ liệu</td><td>Trục nhận epoch theo đúng đơn vị, biên dưới ≤ biên trên</td></tr><tr><td>3. Gom hoặc lấy mẫu</td><td>Chọn bucket theo thời gian hoặc chọn đại diện theo mật độ</td><td>Cực trị và khoảng trống giữ theo hợp đồng nghiệp vụ</td></tr><tr><td>4. Cập nhật chart</td><td>Series nhận bộ điểm mới rồi thư viện cập nhật scale, đường vẽ và hit test</td><td>Legend, tooltip, viewport và series còn cùng một ngữ cảnh</td></tr><tr><td>5. Tương tác và cleanup</td><td>Pan/zoom gửi yêu cầu mới, lifecycle gỡ listener và instance</td><td>Chỉ response hợp lệ mới được commit. Gỡ view thì giải phóng chart và việc app tự đăng ký</td></tr></tbody></table></div>
+<p>Khi zoom amCharts, DateAxis có thể chọn lại khoảng grouping theo số khoảng trong miền hiện tại. Ví dụ mỗi record là một phút. Khung vài giờ có thể dùng phút, còn khung dài chuyển qua khoảng lớn hơn nếu bật grouping và danh sách interval cho phép. Series line có thể lấy giá trị cuối của bucket để biểu diễn mốc đóng. Forecast band có thể gộp hai biên riêng nếu hợp đồng là envelope. Việc gom lại có chi phí CPU, nhất là khi chart có nhiều series hoặc dữ liệu được đẩy liên tục. <a href="https://docs.amcharts.com/v5/charts/xy-chart/axes/date-axis/#dynamic-data-item-grouping" target="_blank" rel="noopener noreferrer">amCharts 5, Date axis và data grouping</a></p>
+<p>Khi điểm đến theo luồng, đặt giới hạn cho cửa sổ dữ liệu và batch cập nhật theo nhịp phù hợp với nghiệp vụ. Nếu chỉ cần cập nhật vài lần một giây, gom các sự kiện trước khi đẩy vào chart thay vì yêu cầu redraw sau mỗi tick. Quan sát cả JSON parse, chuẩn hóa, cập nhật series, animation và cost của hover. Một chart có ít điểm vẫn có thể chậm nếu tooltip format hàng loạt mỗi lần rê chuột hoặc parent liên tục đổi kích thước container.</p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Ví dụ lấy mẫu dưới đây dùng bucket theo số điểm để thấy điểm nào được giữ. Với mẫu cách nhau không đều, bucket theo thời gian hoặc theo cột pixel trong viewport có thể phù hợp hơn. Grouping của amCharts 5 là implementation riêng theo trục thời gian, khác với thuật toán LTTB. ApexCharts core cung cấp API đổi series; ví dụ truyền dữ liệu đã chuẩn hóa vào đó. Mức zoom được giữ thế nào phụ thuộc tùy chọn, phiên bản và loại lần cập nhật. Lưu lại miền cần giữ nếu đó là hợp đồng sản phẩm và kiểm trên bản thư viện cài thật.</p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="5"><div class="diagram-head"><figcaption class="diagram-title">Giữ đúng dữ liệu khi pan hoặc đổi cặp tiền</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 5</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Chốt ngữ nghĩa</span></button><p class="flow-step-desc">Xác định đơn vị, ý nghĩa forecast band và cách hiện điểm thiếu.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Chọn độ phân giải</span></button><p class="flow-step-desc">Dựa trên miền thời gian và chiều rộng vùng vẽ để đặt ngân sách điểm.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Nạp và kiểm dữ liệu</span></button><p class="flow-step-desc">Chuẩn hóa mốc thời gian và chỉ nhận kết quả của yêu cầu còn hiệu lực.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Cập nhật chart</span></button><p class="flow-step-desc">Thay dữ liệu ở instance hiện tại và giữ đúng cặp tiền trên tooltip.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Đo lại</span></button><p class="flow-step-desc">So fidelity, thời gian tải, chi phí vẽ và heap sau nhiều lượt mount/unmount.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Chốt ngữ nghĩa</div><p class="flow-active-desc" data-flow-active-desc>Xác định đơn vị, ý nghĩa forecast band và cách hiện điểm thiếu.</p></div></figure>
+<p>Đọc sơ đồ theo một lần đổi cặp tiền. Khi trace chậm, xác định trước thời gian mất ở fetch, chuẩn hóa, grouping hay redraw. Trong simulator <strong>Downsampling chuỗi thời gian</strong>, đặt 10.000 điểm và đích 300. So <strong>Every-nth</strong>, <strong>Min-max theo bucket</strong> và <strong>LTTB</strong> trên cùng dữ liệu. Đổi đích về 50 rồi xem điểm bất thường nào còn được giữ. Vòng xanh hay đỏ chỉ cho biết điểm gốc có trong tập vẽ. Dùng cả hình đường và số điểm để chọn phương án.</p>
+      <div class="sim-stack"><div class="sim" data-sim="downsampling"></div></div>
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-giu-hai-cuc-tri-cua-moi-bucket-theo-dung-thu-tu">Ví dụ 1: Giữ hai cực trị của mỗi bucket theo đúng thứ tự</h3>
+<p>Fixture chia tám điểm đã sắp xếp thành hai bucket đều theo số phần tử. Các row có tọa độ thời gian là chỉ số của fixture.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> points = [<span class="tk-num">4</span>, <span class="tk-num">7</span>, <span class="tk-num">1</span>, <span class="tk-num">5</span>, <span class="tk-num">3</span>, -<span class="tk-num">4</span>, <span class="tk-num">2</span>, <span class="tk-num">8</span>].<span class="tk-fn">map</span>((y, x) =&gt; ({ x, y }));
+
+<span class="tk-kw">function</span> <span class="tk-fn">keepExtrema</span>(points, bucketSize) {
+  <span class="tk-kw">const</span> selected = [];
+  <span class="tk-kw">for</span> (<span class="tk-kw">let</span> start = <span class="tk-num">0</span>; start &lt; points.length; start += bucketSize) {
+    <span class="tk-kw">const</span> end = <span class="tk-type">Math</span>.<span class="tk-fn">min</span>(start + bucketSize, points.length);
+    <span class="tk-kw">let</span> low = start;
+    <span class="tk-kw">let</span> high = start;
+    <span class="tk-kw">for</span> (<span class="tk-kw">let</span> index = start + <span class="tk-num">1</span>; index &lt; end; index++) {
+      <span class="tk-kw">if</span> (points[index].y &lt; points[low].y) low = index;
+      <span class="tk-kw">if</span> (points[index].y &gt; points[high].y) high = index;
+    }
+    selected.<span class="tk-fn">push</span>(points[<span class="tk-type">Math</span>.<span class="tk-fn">min</span>(low, high)]);
+    <span class="tk-kw">if</span> (low !== high) selected.<span class="tk-fn">push</span>(points[<span class="tk-type">Math</span>.<span class="tk-fn">max</span>(low, high)]);
+  }
+  <span class="tk-kw">return</span> selected;
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">keepExtrema</span>(points, <span class="tk-num">4</span>).<span class="tk-fn">map</span>(({ x, y }) =&gt; x + <span class="tk-str">&quot;:&quot;</span> + y).<span class="tk-fn">join</span>(<span class="tk-str">&quot; &quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">1:7 2:1 5:-4 7:8</code></pre></div>
+<p>Mỗi bucket được duyệt một lượt. Sau khi tìm hai cực trị, chọn theo index tăng dần để đường không quay ngược thời gian. Với bucket có toàn giá trị bằng nhau, ví dụ lấy một điểm đầu tiên.</p>
+<p><strong>Lỗi thường gặp</strong> Luôn nối min trước max, làm đường đi ngược trong bucket có đỉnh xảy ra trước đáy.</p>
+<p><strong>Ứng dụng production</strong> Giữ thêm điểm biên nếu cần nối đầu cuối và xử lý từng đoạn có dữ liệu để khoảng trống không bị nối liền. <code>bucketSize</code> của hàm giả định số nguyên dương.</p>
+<h3 id="vi-du-2-dai-hai-bien-tren-dateaxis-voi-amcharts-5">Ví dụ 2: Dải hai biên trên DateAxis với amCharts 5</h3>
+<p>Trong các ví dụ amCharts, lưu bản phân phối cùng phiên bản amCharts 5 của <code>index.js</code> và <code>xy.js</code> cạnh HTML. Mã sau dùng global <code>am5</code> và <code>am5xy</code> do hai file đó cung cấp. Dữ liệu là các ngày UTC đã sắp theo thời gian. <a href="https://docs.amcharts.com/v5/getting-started/" target="_blank" rel="noopener noreferrer">amCharts 5, cài đặt và nạp thư viện</a></p>
+<div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;div</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;band&quot;</span> <span class="tk-prop">style</span>=<span class="tk-str">&quot;height:300px&quot;</span>&gt;<span class="tk-tag">&lt;/div</span>&gt;
+<span class="tk-tag">&lt;script</span> <span class="tk-prop">src</span>=<span class="tk-str">&quot;./index.js&quot;</span>&gt;<span class="tk-tag">&lt;/script</span>&gt;
+<span class="tk-tag">&lt;script</span> <span class="tk-prop">src</span>=<span class="tk-str">&quot;./xy.js&quot;</span>&gt;<span class="tk-tag">&lt;/script</span>&gt;
+<span class="tk-tag">&lt;script</span>&gt;
+  const <span class="tk-prop">root</span> = am5.Root.new(<span class="tk-str">&quot;band&quot;</span>);
+  <span class="tk-prop">root.utc</span> = true;
+  const <span class="tk-prop">chart</span> = root.container.children.push(am5xy.XYChart.new(root, {}));
+  const <span class="tk-prop">x</span> = chart.xAxes.push(am5xy.DateAxis.new(root, {
+    baseInterval: { timeUnit: <span class="tk-str">&quot;day&quot;</span>, count: 1 },
+    groupData: true,
+    groupCount: 60,
+    renderer: am5xy.AxisRendererX.new(root, {}),
+  }));
+  const <span class="tk-prop">y</span> = chart.yAxes.push(am5xy.ValueAxis.new(root, {
+    renderer: am5xy.AxisRendererY.new(root, {}),
+  }));
+  const <span class="tk-prop">band</span> = chart.series.push(am5xy.LineSeries.new(root, {
+    xAxis: x, yAxis: y,
+    valueXField: <span class="tk-str">&quot;date&quot;</span>,
+    openValueYField: <span class="tk-str">&quot;lower&quot;</span>,
+    valueYField: <span class="tk-str">&quot;upper&quot;</span>,
+    openValueYGrouped: <span class="tk-str">&quot;low&quot;</span>,
+    valueYGrouped: <span class="tk-str">&quot;high&quot;</span>,
+  }));
+  band.fills.template.setAll({ visible: true, fillOpacity: 0.25 });
+  band.data.setAll([
+    { date: Date.UTC(2026, 0, 1), lower: 96, upper: 101 },
+    { date: Date.UTC(2026, 0, 2), lower: 98, upper: 104 },
+    { date: Date.UTC(2026, 0, 3), lower: 97, upper: 106 },
+  ]);
+<span class="tk-tag">&lt;/script</span>&gt;</code></pre></div>
+<p>Trang hiện dải giữa <code>lower</code> và <code>upper</code>. Tập ba ngày nhỏ hơn ngưỡng, nên giữ ba mốc gốc ở zoom mặc định. Khi dữ liệu lớn và grouping xảy ra, các field grouped ở ví dụ cho envelope của bucket.</p>
+<p><strong>Lỗi thường gặp</strong> Đặt biên dưới thành zero baseline, làm vùng tô biểu diễn một lượng khác hẳn độ rộng dải.</p>
+<p><strong>Ứng dụng production</strong> Thêm nhãn đơn vị và giải thích cách gom khi zoom xa. Phần cập nhật view chỉ thay series data, còn cleanup của view phải giải phóng root.</p>
+<h3 id="vi-du-3-cap-nhat-line-series-cua-apexcharts">Ví dụ 3: Cập nhật line series của ApexCharts</h3>
+<p>Đặt bản phân phối <code>apexcharts.min.js</code> cạnh HTML. Dữ liệu biểu diễn cặp tọa độ <code>[epochMs, value]</code>. Bấm «Nạp mốc mới» sau khi chart hiện.</p>
+<div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;button</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;refresh&quot;</span> disabled&gt;Nạp mốc mới<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;div</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;chart&quot;</span>&gt;<span class="tk-tag">&lt;/div</span>&gt;
+<span class="tk-tag">&lt;script</span> <span class="tk-prop">src</span>=<span class="tk-str">&quot;./apexcharts.min.js&quot;</span>&gt;<span class="tk-tag">&lt;/script</span>&gt;
+<span class="tk-tag">&lt;script</span>&gt;
+  const <span class="tk-prop">name</span> = <span class="tk-str">&quot;Giá tham chiếu&quot;</span>;
+  const <span class="tk-prop">first</span> = Date.UTC(2026, 0, 1);
+  const <span class="tk-prop">day</span> = 86400000;
+  const <span class="tk-prop">chart</span> = new ApexCharts(document.querySelector(<span class="tk-str">&quot;#chart&quot;</span>), {
+    chart: { type: <span class="tk-str">&quot;line&quot;</span>, height: 260, animations: { enabled: false } },
+    xaxis: { type: <span class="tk-str">&quot;datetime&quot;</span> },
+    series: [{ name, data: [[first, 100], [first + day, 103]] }],
+  });
+  const <span class="tk-prop">button</span> = document.querySelector(<span class="tk-str">&quot;#refresh&quot;</span>);
+  chart.render().then(() =&gt; { <span class="tk-prop">button.disabled</span> = false; });
+  <span class="tk-prop">button.onclick</span> = async () =&gt; {
+    await chart.updateSeries(
+      [{ name, data: [[first, 100], [first + day, 103], [first + 2 * day, 102]] }],
+      false,
+    );
+  };
+<span class="tk-tag">&lt;/script</span>&gt;</code></pre></div>
+<p>Chart hiện hai điểm ban đầu. Sau khi bấm, series có thêm một mốc thông qua việc thay toàn bộ mảng series. <code>false</code> tắt animation của lượt cập nhật và <code>await</code> chờ Promise trả về.</p>
+<p><strong>Lỗi thường gặp</strong> Chỉ truyền series vừa đổi trong khi còn cần giữ các series cũ. <code>updateSeries()</code> thay cả mảng.</p>
+<p><strong>Ứng dụng production</strong> Tạo mảng đầu vào riêng cho mỗi lượt cập nhật. Nếu cần đổi formatter hoặc x-axis cùng dữ liệu, gộp một lần gọi <code>updateOptions</code> theo hợp đồng của API. <a href="https://apexcharts.com/docs/methods/" target="_blank" rel="noopener noreferrer">ApexCharts, Methods</a></p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cách xử lý</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Every-nth</td><td>Dễ chạy, chọn rất nhanh nếu đã có mảng</td><td>Có thể bỏ đỉnh và tạo hình dạng sai ở tín hiệu tuần hoàn</td><td>Preview đơn giản đã chấp nhận mất chi tiết</td></tr><tr><td>Min-max theo bucket</td><td>Giữ cực trị và mốc thật của chúng</td><td>Có tới hai điểm mỗi bucket, cần giữ thứ tự thời gian</td><td>Chuỗi quan sát cần thấy bất thường</td></tr><tr><td>LTTB</td><td>Thường tạo đường dễ đọc với số điểm đích cố định</td><td>Cực trị không được đảm bảo, chi phí vẫn quét dữ liệu đầu vào</td><td>Biểu đồ xu hướng xem tổng quan</td></tr><tr><td>Aggregation ở server</td><td>Giảm response và dữ liệu client cần giữ</td><td>Phải định nghĩa bucket, late arrival và dữ liệu đi kèm tooltip</td><td>Lịch sử dài hoặc nhiều series</td></tr><tr><td>amCharts 5 DateAxis grouping</td><td>Đổi granularity theo zoom, khai báo quy tắc theo field</td><td>Dữ liệu gốc vẫn tới client và grouping tiêu tốn CPU</td><td>Dataset vừa, cần xem tổng quan và zoom chi tiết</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Downsampling là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">data-visualization</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Là giảm số điểm để vẽ hoặc truyền nhẹ hơn. Tôi chọn cách giảm theo thông tin phải giữ. Nếu người dùng cần thấy đỉnh bất thường, tôi sẽ giữ cực trị theo từng bucket.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Downsampling có thể chọn điểm gốc, còn aggregation có thể sinh giá trị mới như trung bình. Cách chọn chi phối ý nghĩa tooltip. <strong>Bẫy follow-up.</strong> Chọn mỗi điểm thứ n có thể bỏ hết đỉnh nếu các đỉnh luôn rơi vào chỉ số bị bỏ.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Forecast band là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">chart-settings</span><span class="chip chip-sm">data-visualization</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Đó là dải giữa hai biên dự báo theo thời gian. Tôi sẽ hỏi nguồn định nghĩa hai biên thế nào rồi ghi ý nghĩa đó ở legend hoặc tooltip.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Chuẩn hóa timestamp và ghép biên theo cùng mốc. Khi thiếu một biên, hiện khoảng trống nếu chưa có quy tắc nội suy. <strong>Bẫy follow-up.</strong> Một dải giữa min và max của các dự báo không tự mang ý nghĩa khoảng tin cậy 95%.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">amCharts 5 data grouping hoạt động thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">amcharts5</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi bật <code>groupData</code> trên DateAxis và khai báo <code>baseInterval</code> theo dữ liệu. Khi nhìn miền rộng, trục có thể chọn bucket lớn hơn. Series quyết định lấy giá trị nào từ bucket đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>groupCount</code> áp theo số khoảng trong miền trục, <code>groupIntervals</code> cho các độ phân giải lựa chọn, và <code>groupInterval</code> có thể ép một độ phân giải được cấu hình. <strong>Bẫy follow-up.</strong> Nếu dữ liệu phút đã tải hết về client, grouping vẫn phải làm việc trên tập đó. Muốn giảm byte mạng cần thay dữ liệu API.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Cập nhật dữ liệu trong ApexCharts thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">apexcharts</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Với instance đã render, tôi gọi <code>updateSeries(newSeries, false)</code> nếu muốn thay dữ liệu và tắt animation của lần cập nhật. Nếu đổi cả series và option trục, tôi gộp vào <code>updateOptions</code>.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Cung cấp mảng đầy đủ các series cần giữ, chờ Promise nếu có việc phải tiếp tục sau redraw. Giữ giới hạn cửa sổ nếu chuỗi tăng liên tục. <strong>Bẫy follow-up.</strong> <code>appendSeries</code> thêm một series, còn <code>appendData</code> thêm data theo series đã có. Hai thao tác có hợp đồng khác nhau.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Khi unmount amCharts 5, cần dispose gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">amcharts5</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi gọi <code>root.dispose()</code> ở cleanup của view đã tạo root. Root giải phóng chart con của nó. Timer, listener hoặc request do app tự tạo cũng cần cleanup theo vòng đời app.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Khi host DOM còn dùng lại, root hiện tại phải được dispose trước khi tạo root mới trên cùng host. Giữ reference root thuộc đúng view để cleanup đúng đối tượng. <strong>Bẫy follow-up.</strong> Xóa phần tử canvas hoặc chỉ dispose chart con vẫn có thể để root cũ đăng ký với container.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Có 200.000 giá trị và cần zoom tới từng phút, bạn thiết kế ra sao?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">data-visualization</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi cho API nhận miền thời gian và độ phân giải. Khi xem xa lấy bucket gộp. Khi zoom gần lấy điểm chi tiết của vùng đang nhìn, rồi kiểm cả tải mạng và thời gian redraw.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Đặt giới hạn điểm theo số series và viewport. Request có thể mang pair, <code>from</code>, <code>to</code> và resolution. Hủy fetch cũ nếu có thể, đồng thời chặn response hết hiệu lực khi commit. <strong>Bẫy follow-up.</strong> Không suy ngược giá trị phút từ bucket tổng hợp. Muốn tooltip chi tiết cần request hoặc dữ liệu gốc đã sẵn.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Vì sao trung bình theo bucket làm mất đỉnh cảnh báo?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">data-visualization</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Một giá trị rất cao bị chia đều qua nhiều mẫu bình thường nên đường trung bình có thể vẫn dưới ngưỡng. Nếu đỉnh là tín hiệu nghiệp vụ, tôi sẽ giữ max hoặc min-max và ghi rõ cách đọc.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Chọn cùng một bucket để so dữ liệu thô, điểm vẽ và kết quả cảnh báo. Xử lý cảnh báo trên dữ liệu có granularity phù hợp. <strong>Bẫy follow-up.</strong> LTTB giữ hình dạng theo diện tích tam giác và vẫn có thể bỏ một đỉnh; dùng nó với ngưỡng cảnh báo cần kiểm riêng.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Làm sao lưu thiết lập theo từng cặp tiền?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Smart Exchange</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">chart-settings</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>CV có phần tôi làm dashboard amCharts với thiết lập theo từng cặp tiền. Nếu thiết kế cách lưu cho tình huống này, tôi sẽ dùng ID cặp tiền làm khóa và áp thiết lập sau khi chắc nó thuộc lựa chọn hiện tại.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Chọn khóa ổn định và chuẩn hóa, giữ rõ thứ tự base/quote. Lưu thêm phiên bản cấu trúc settings để đọc được bản cũ, và kiểm đơn vị trục trước khi khôi phục miền giá. <strong>Bẫy follow-up.</strong> So pair hiện tại chưa đủ khi người dùng đổi A → B → A. Một response A rất cũ vẫn có thể tới sau lượt A mới.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Hover chart giật dù thời gian tải dữ liệu đã giảm, bạn đo ở đâu?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">data-visualization</span><span class="chip chip-sm">amcharts5</span><span class="chip chip-sm">apexcharts</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi record riêng thao tác hover trên cùng viewport. Tôi kiểm chi phí tooltip, tìm điểm gần nhất, re-render và paint, rồi thử tắt từng phần để định vị chỗ nặng nhất.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Loại marker từng điểm hoặc tái dùng formatter khi trace cho thấy đúng chi phí đó. So lại với cùng số series và cùng tốc độ thao tác. <strong>Bẫy follow-up.</strong> Một chart vẽ bằng Canvas vẫn có thể chậm vì việc tìm điểm, tính label và dựng frame vẫn tốn CPU.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Dải thu hẹp sau khi zoom xa có phải do thư viện vẽ sai không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">amcharts5</span><span class="chip chip-sm">chart-settings</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi lấy một bucket và kiểm hai biên đang được tính thế nào. Nếu grouping lấy sát cuối bucket hoặc dùng trung bình, dải có thể hẹp hơn envelope. Tôi đối chiếu với định nghĩa nghiệp vụ trước khi đổi cấu hình.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Envelope có thể lấy min của lower và max của upper. Hai cực trị có thể xảy ra ở hai timestamp khác nhau, vì vậy tooltip phải nói rõ đây là dải của cả bucket. <strong>Bẫy follow-up.</strong> Nếu cần cặp biên cùng một forecast tại một thời điểm, dùng cùng mốc hoặc công thức được nghiệp vụ chọn.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Mở lại panel amCharts gặp lỗi vì root cũ còn trên host</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">memory</span>
+              
+              <span class="chip chip-sm">amcharts5</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Panel demo giữ container trong DOM để mở lại. Khi đóng, code chỉ dispose chart con rồi bỏ reference trong view.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Lần bấm dựng chart thứ hai báo lỗi tạo hai root trên cùng DOM node.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Root vẫn tồn tại dù chart con đã dispose. Container còn được root cũ dùng.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Mở từng block với <code>index.js</code> và <code>xy.js</code> amCharts 5 như ví dụ 2. Bấm «Dựng lại» đúng một lần. Bản sửa tạo lại chart mà không có lỗi lúc tạo root.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Kiểm <code>am5.registry.rootElements</code> trước và sau cleanup. Tìm root có <code>dom.id === &quot;panel&quot;</code> và xác nhận root cũ đã được gỡ trước khi tạo root mới.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Browser Console và DevTools Memory nếu kiểm nhiều lần dựng/gỡ.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dispose root đã tạo. Root sẽ dispose chart con cùng cây tài nguyên của nó.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;button</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;reopen&quot;</span>&gt;Dựng lại<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;div</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;panel&quot;</span> <span class="tk-prop">style</span>=<span class="tk-str">&quot;height:200px&quot;</span>&gt;<span class="tk-tag">&lt;/div</span>&gt;
+<span class="tk-tag">&lt;script</span> <span class="tk-prop">src</span>=<span class="tk-str">&quot;./index.js&quot;</span>&gt;<span class="tk-tag">&lt;/script</span>&gt;
+<span class="tk-tag">&lt;script</span> <span class="tk-prop">src</span>=<span class="tk-str">&quot;./xy.js&quot;</span>&gt;<span class="tk-tag">&lt;/script</span>&gt;
+<span class="tk-tag">&lt;script</span>&gt;
+  function mount() {
+    const <span class="tk-prop">root</span> = am5.Root.new(<span class="tk-str">&quot;panel&quot;</span>);
+    const <span class="tk-prop">chart</span> = root.container.children.push(am5xy.XYChart.new(root, {}));
+    chart.children.push(am5.Label.new(root, { text: <span class="tk-str">&quot;Panel đang mở&quot;</span> }));
+    return () =&gt; chart.dispose();
+  }
+  let <span class="tk-prop">unmount</span> = mount();
+  document.querySelector(<span class="tk-str">&quot;#reopen&quot;</span>).<span class="tk-prop">onclick</span> = () =&gt; {
+    unmount();
+    <span class="tk-prop">unmount</span> = mount();
+  };
+<span class="tk-tag">&lt;/script</span>&gt;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;button</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;reopen&quot;</span>&gt;Dựng lại<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;div</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;panel&quot;</span> <span class="tk-prop">style</span>=<span class="tk-str">&quot;height:200px&quot;</span>&gt;<span class="tk-tag">&lt;/div</span>&gt;
+<span class="tk-tag">&lt;script</span> <span class="tk-prop">src</span>=<span class="tk-str">&quot;./index.js&quot;</span>&gt;<span class="tk-tag">&lt;/script</span>&gt;
+<span class="tk-tag">&lt;script</span> <span class="tk-prop">src</span>=<span class="tk-str">&quot;./xy.js&quot;</span>&gt;<span class="tk-tag">&lt;/script</span>&gt;
+<span class="tk-tag">&lt;script</span>&gt;
+  function mount() {
+    const <span class="tk-prop">root</span> = am5.Root.new(<span class="tk-str">&quot;panel&quot;</span>);
+    const <span class="tk-prop">chart</span> = root.container.children.push(am5xy.XYChart.new(root, {}));
+    chart.children.push(am5.Label.new(root, { text: <span class="tk-str">&quot;Panel đang mở&quot;</span> }));
+    return () =&gt; root.dispose();
+  }
+  let <span class="tk-prop">unmount</span> = mount();
+  document.querySelector(<span class="tk-str">&quot;#reopen&quot;</span>).<span class="tk-prop">onclick</span> = () =&gt; {
+    unmount();
+    <span class="tk-prop">unmount</span> = mount();
+  };
+<span class="tk-tag">&lt;/script</span>&gt;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Dispose root phù hợp lúc panel kết thúc vòng đời. Nếu chỉ cập nhật cặp tiền trên cùng chart, cập nhật series tránh mất zoom và chi phí dựng lại. Nếu view vẫn giữ root để mở lại nhanh thì cần giới hạn vòng đời và tài nguyên giữ lại.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm nút mở/đóng nhiều lần và so số root theo host. Dọn cả đăng ký do app sở hữu trong cleanup tương ứng.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu mở lần hai lỗi trên cùng container, tôi kiểm root cũ còn đó không. Trong ví dụ này cleanup gỡ chart con. Tôi đổi sang dispose root rồi thử mở đóng lại nhiều lượt.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Điểm vượt ngưỡng biến mất khi lấy mỗi điểm thứ ba</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">data-visualization</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một đường giám sát cần giữ đỉnh mỗi khoảng. Fixture đọc chín mẫu đều nhau và có một đỉnh tại giây thứ tư.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Tooltip tổng quan và đường vẽ không còn cho thấy điểm vượt mốc 100. Dữ liệu gốc có giá trị 120.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Every-nth lấy index 0, 3 và 6. Đỉnh nằm ở index 4 nên mất khỏi tập vẽ.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block Node. Input đã sắp xếp, không có giá trị thiếu. Giữ đúng ba bucket, mỗi bucket ba điểm. So cả mốc và giá trị của tập đầu ra.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>In các điểm gốc thuộc bucket thứ hai và index được chọn. Kiểm yêu cầu ở đây là giữ peak cao nhất trong từng bucket, kể cả khi nó ở giữa.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js, Console và simulator downsampling để kiểm trực quan trên tập lớn hơn.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Với hợp đồng chỉ giữ peak cao, chọn bản ghi có y lớn nhất trong mỗi bucket. Dùng timestamp gốc của peak.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> readings = [<span class="tk-num">40</span>, <span class="tk-num">41</span>, <span class="tk-num">42</span>, <span class="tk-num">39</span>, <span class="tk-num">120</span>, <span class="tk-num">45</span>, <span class="tk-num">44</span>, <span class="tk-num">40</span>, <span class="tk-num">43</span>]
+  .<span class="tk-fn">map</span>((value, second) =&gt; ({ value, second }));
+<span class="tk-kw">const</span> points = readings.<span class="tk-fn">filter</span>((_, index) =&gt; index % <span class="tk-num">3</span> === <span class="tk-num">0</span>);
+console.<span class="tk-fn">log</span>(points.<span class="tk-fn">map</span>((row) =&gt; row.second + <span class="tk-str">&quot;:&quot;</span> + row.value).<span class="tk-fn">join</span>(<span class="tk-str">&quot; &quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">0:40 3:39 6:44</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> readings = [<span class="tk-num">40</span>, <span class="tk-num">41</span>, <span class="tk-num">42</span>, <span class="tk-num">39</span>, <span class="tk-num">120</span>, <span class="tk-num">45</span>, <span class="tk-num">44</span>, <span class="tk-num">40</span>, <span class="tk-num">43</span>]
+  .<span class="tk-fn">map</span>((value, second) =&gt; ({ value, second }));
+<span class="tk-kw">const</span> points = [];
+<span class="tk-kw">for</span> (<span class="tk-kw">let</span> start = <span class="tk-num">0</span>; start &lt; readings.length; start += <span class="tk-num">3</span>) {
+  <span class="tk-kw">const</span> bucket = readings.<span class="tk-fn">slice</span>(start, start + <span class="tk-num">3</span>);
+  points.<span class="tk-fn">push</span>(bucket.<span class="tk-fn">reduce</span>((peak, row) =&gt; row.value &gt; peak.value ? row : peak));
+}
+console.<span class="tk-fn">log</span>(points.<span class="tk-fn">map</span>((row) =&gt; row.second + <span class="tk-str">&quot;:&quot;</span> + row.value).<span class="tk-fn">join</span>(<span class="tk-str">&quot; &quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">2:42 4:120 6:44</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Chọn max giữ đỉnh và thiên về giá trị cao. Nếu cả đáy và đỉnh đều quan trọng, giữ hai cực trị có thứ tự và đặt lại ngân sách điểm. Nếu cần tần suất vượt ngưỡng, trả thêm số mẫu vượt từ dữ liệu gốc.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Đưa một đỉnh ở vị trí không trùng bước lấy mẫu vào fixture. Kiểm cả timestamp và giá trị đi vào tooltip.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ nhìn các index được lấy quanh đỉnh. Ở đây lấy mỗi điểm thứ ba bỏ đúng vị trí có 120. Vì màn hình cần giữ peak, tôi chọn max theo bucket và giữ mốc thật của điểm đó.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: ApexCharts nhận dữ liệu mới nhưng controller chỉ sửa cấu hình ban đầu</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">state</span>
+              
+              <span class="chip chip-sm">apexcharts</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một màn hình nhận tập dữ liệu mới sau khi chart đã render. Controller thay property trên object cấu hình giữ ở app.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Log của controller có series mới. Chart vẫn hiện series ban đầu và không cập nhật sau click.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Gán <code>options.series</code> sang mảng mới không gọi cơ chế cập nhật chart. Instance đang hiển thị dữ liệu đã nhận lúc khởi tạo.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Đặt file <code>apexcharts.min.js</code> cạnh mỗi HTML. Mở trang, chờ nút sẵn rồi bấm. Dữ liệu đổi từ 20, 23 sang 30, 35 ở bản sửa.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đặt breakpoint trong click handler. Xem thao tác đang gọi API của instance hay chỉ đổi property trên object cũ của app.</p></div>
+<div class="case-field"><h4>Tools</h4><p>DevTools Sources, Console và tooltip của chart.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Gọi <code>updateSeries()</code> trên instance hiện tại bằng mảng mới, chờ hoàn tất lần cập nhật.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;button</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;next&quot;</span> disabled&gt;Dữ liệu mới<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;div</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;chart&quot;</span>&gt;<span class="tk-tag">&lt;/div</span>&gt;
+<span class="tk-tag">&lt;script</span> <span class="tk-prop">src</span>=<span class="tk-str">&quot;./apexcharts.min.js&quot;</span>&gt;<span class="tk-tag">&lt;/script</span>&gt;
+<span class="tk-tag">&lt;script</span>&gt;
+  const <span class="tk-prop">options</span> = {
+    chart: { type: <span class="tk-str">&quot;line&quot;</span>, height: 240, animations: { enabled: false } },
+    series: [{ name: <span class="tk-str">&quot;Giá&quot;</span>, data: [20, 23] }],
+  };
+  const <span class="tk-prop">chart</span> = new ApexCharts(document.querySelector(<span class="tk-str">&quot;#chart&quot;</span>), options);
+  const <span class="tk-prop">next</span> = document.querySelector(<span class="tk-str">&quot;#next&quot;</span>);
+  chart.render().then(() =&gt; { <span class="tk-prop">next.disabled</span> = false; });
+  <span class="tk-prop">next.onclick</span> = async () =&gt; {
+    const <span class="tk-prop">series</span> = [{ name: <span class="tk-str">&quot;Giá&quot;</span>, data: [30, 35] }];
+    <span class="tk-prop">options.series</span> = series;
+  };
+<span class="tk-tag">&lt;/script</span>&gt;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;button</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;next&quot;</span> disabled&gt;Dữ liệu mới<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;div</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;chart&quot;</span>&gt;<span class="tk-tag">&lt;/div</span>&gt;
+<span class="tk-tag">&lt;script</span> <span class="tk-prop">src</span>=<span class="tk-str">&quot;./apexcharts.min.js&quot;</span>&gt;<span class="tk-tag">&lt;/script</span>&gt;
+<span class="tk-tag">&lt;script</span>&gt;
+  const <span class="tk-prop">options</span> = {
+    chart: { type: <span class="tk-str">&quot;line&quot;</span>, height: 240, animations: { enabled: false } },
+    series: [{ name: <span class="tk-str">&quot;Giá&quot;</span>, data: [20, 23] }],
+  };
+  const <span class="tk-prop">chart</span> = new ApexCharts(document.querySelector(<span class="tk-str">&quot;#chart&quot;</span>), options);
+  const <span class="tk-prop">next</span> = document.querySelector(<span class="tk-str">&quot;#next&quot;</span>);
+  chart.render().then(() =&gt; { <span class="tk-prop">next.disabled</span> = false; });
+  <span class="tk-prop">next.onclick</span> = async () =&gt; {
+    const <span class="tk-prop">series</span> = [{ name: <span class="tk-str">&quot;Giá&quot;</span>, data: [30, 35] }];
+    await chart.updateSeries(series, false);
+  };
+<span class="tk-tag">&lt;/script</span>&gt;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Đổi series vẫn có thể tính lại scale hoặc redraw. Với dữ liệu streaming, batch lần cập nhật, giữ cửa sổ giới hạn và đo. Nếu app còn cần cấu hình mới cho mục đích khác, lưu nó trong state riêng theo hợp đồng của app.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm giá trị tooltip sau một lần update. Với wrapper framework, làm rõ chart do props quản lý hay do imperative API quản lý để tránh ghi đè lẫn nhau.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu dữ liệu app đã đổi mà đường vẫn cũ, tôi sẽ xem nó có đi qua API của chart không. Ở đây controller chỉ thay object lúc khởi tạo. Tôi dùng updateSeries rồi kiểm giá trị trên chính chart đang hiển thị.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Thiết lập cặp A lần đầu ghi đè thiết lập cặp A mới hơn</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">race-condition</span>
+              
+              <span class="chip chip-sm">chart-settings</span><span class="chip chip-sm">data-visualization</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Người dùng đổi EUR/USD → USD/JPY → EUR/USD. Mỗi lựa chọn bắt đầu một lần đọc cấu hình. Fixture chủ động trả lần đọc mới trước lần đọc cũ của EUR/USD.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Màn hình trở lại thiết lập range <code>7d</code> dù phiên EUR/USD mới nhất đã nhận <code>30d</code>. Tiêu đề và dữ liệu đều ghi EUR/USD, làm kiểm pair đơn thuần không phát hiện lỗi.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Commit chỉ so ID cặp tiền. Sau khi quay lại cùng pair, response cũ vẫn vượt qua điều kiện so ID.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block Node. Các hàm trả về mô phỏng response hoàn tất và cho phép cố định thứ tự. Gọi EUR/USD mới xong trước, tiếp theo USD/JPY cũ rồi EUR/USD cũ.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Ghi ID lựa chọn và số lượt request ở thời điểm bắt đầu và nhận kết quả. Xem lượt nào ghi vào thiết lập sau cùng.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js cho fixture cố định, Min/Max latency trong mock request hoặc DevTools Network để đối chiếu ứng dụng thật.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Gán generation tăng dần theo mỗi intent chọn pair. Kiểm generation ngay trước lúc ghi range. Pair check của fixture vẫn ghi rõ ngữ cảnh cần khớp.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">let</span> selectedPair;
+<span class="tk-kw">let</span> range;
+
+<span class="tk-kw">function</span> <span class="tk-fn">select</span>(pair) {
+  selectedPair = pair;
+  <span class="tk-kw">return</span> (loadedRange) =&gt; {
+    <span class="tk-kw">if</span> (selectedPair === pair) range = loadedRange;
+  };
+}
+
+<span class="tk-kw">const</span> old = <span class="tk-fn">select</span>(<span class="tk-str">&quot;EUR/USD&quot;</span>);
+<span class="tk-kw">const</span> other = <span class="tk-fn">select</span>(<span class="tk-str">&quot;USD/JPY&quot;</span>);
+<span class="tk-kw">const</span> latest = <span class="tk-fn">select</span>(<span class="tk-str">&quot;EUR/USD&quot;</span>);
+<span class="tk-fn">latest</span>(<span class="tk-str">&quot;30d&quot;</span>);
+<span class="tk-fn">other</span>(<span class="tk-str">&quot;14d&quot;</span>);
+<span class="tk-fn">old</span>(<span class="tk-str">&quot;7d&quot;</span>);
+console.<span class="tk-fn">log</span>(selectedPair, range);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">EUR/USD 7d</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">let</span> selectedPair;
+<span class="tk-kw">let</span> range;
+<span class="tk-kw">let</span> generation = <span class="tk-num">0</span>;
+
+<span class="tk-kw">function</span> <span class="tk-fn">select</span>(pair) {
+  selectedPair = pair;
+  <span class="tk-kw">const</span> current = ++generation;
+  <span class="tk-kw">return</span> (loadedRange) =&gt; {
+    <span class="tk-kw">if</span> (selectedPair === pair &amp;&amp; current === generation) range = loadedRange;
+  };
+}
+
+<span class="tk-kw">const</span> old = <span class="tk-fn">select</span>(<span class="tk-str">&quot;EUR/USD&quot;</span>);
+<span class="tk-kw">const</span> other = <span class="tk-fn">select</span>(<span class="tk-str">&quot;USD/JPY&quot;</span>);
+<span class="tk-kw">const</span> latest = <span class="tk-fn">select</span>(<span class="tk-str">&quot;EUR/USD&quot;</span>);
+<span class="tk-fn">latest</span>(<span class="tk-str">&quot;30d&quot;</span>);
+<span class="tk-fn">other</span>(<span class="tk-str">&quot;14d&quot;</span>);
+<span class="tk-fn">old</span>(<span class="tk-str">&quot;7d&quot;</span>);
+console.<span class="tk-fn">log</span>(selectedPair, range);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">EUR/USD 30d</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Guard giữ UI theo intent mới nhất nhưng request cũ vẫn có thể tiêu tốn mạng. Kết hợp AbortController nếu nguồn hỗ trợ. Nếu muốn tận dụng response cũ làm cache, áp quy tắc version riêng trước khi ghi vào cache.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Thử A → B và A → B → A với thứ tự hoàn tất đảo chiều. Chỉ phiên hiện tại được đổi settings đang hiển thị.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ tái hiện A, B, rồi A lần nữa để thấy lỗi mà so pair không bắt được. Tôi gắn số lượt ở lúc chọn và kiểm ngay trước khi áp cấu hình. Kết quả mới phải đứng vững khi lượt A đầu trả về muộn.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Data Visualization</td><td>Technical Skills + Experience</td><td>Smart Exchange</td><td>Dashboard amCharts với các dải dự báo AI-vote.</td><td>Có minh chứng dự án</td><td>Mô tả dải đúng theo nguồn dự báo. Lấy mẫu và hợp đồng bucket là kiến thức bổ trợ phỏng vấn.</td></tr><tr><td>amCharts 5</td><td>Technical Skills + Experience</td><td>Smart Exchange</td><td>Dashboard amCharts với forecast band và thiết lập lưu theo cặp tiền.</td><td>Có minh chứng dự án</td><td>Nêu phần dashboard đã làm. Giải thích grouping, dispose và profiling qua tình huống minh họa nếu CV không ghi chi tiết.</td></tr><tr><td>ApexCharts</td><td>Technical Skills</td><td>-</td><td>Có trong danh sách kỹ năng.</td><td>Chỉ có trong Technical Skills</td><td>Kiến thức bổ trợ phỏng vấn về <code>updateSeries</code>, cập nhật option và <code>destroy</code>.</td></tr><tr><td>Forecast bands, saved settings per currency pair</td><td>Experience</td><td>Smart Exchange</td><td>Dải dự báo từ AI vote và thiết lập lưu theo cặp tiền.</td><td>Có minh chứng dự án</td><td>Dùng đúng dữ kiện CV. Bổ sung chi tiết thực tế của ứng viên khi được hỏi về cách lưu hoặc cách tạo dải.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">What does a forecast band show?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Forecast band thể hiện điều gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>It shows a lower and an upper value over time. I would explain how the data source defines these two values.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó hiện một biên dưới và một biên trên theo thời gian. Tôi sẽ giải thích nguồn dữ liệu định nghĩa hai giá trị đó thế nào.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>lower /ˈloʊɚ/ thấp hơn, upper /ˈʌpɚ/ cao hơn</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Over time</code> diễn tả sự thay đổi trong một khoảng thời gian.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">When would you keep the minimum and maximum in each bucket?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào bạn giữ min và max trong mỗi bucket?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would keep them when high and low points matter. I would keep their original times so the line stays in order.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ giữ chúng khi các đỉnh và đáy quan trọng. Tôi giữ timestamp gốc để đường vẽ đúng thứ tự.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>minimum /ˈmɪnəməm/ giá trị nhỏ nhất, maximum /ˈmæksəməm/ giá trị lớn nhất</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>So + mệnh đề</code> diễn tả hệ quả mong muốn.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">How can a chart show more detail after zooming in?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Chart có thể hiện chi tiết hơn sau khi zoom gần như thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>It can request data for a smaller time range. The server can send finer points for that range.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Chart có thể yêu cầu dữ liệu trong khoảng thời gian nhỏ hơn. Server có thể trả các điểm có độ phân giải cao hơn cho vùng đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>range /reɪndʒ/ khoảng, finer /ˈfaɪnɚ/ chi tiết hơn</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Smaller</code> là dạng so sánh hơn của <code>small</code>.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">What happens when you dispose an amCharts root?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Điều gì xảy ra khi dispose root của amCharts?</p></div><div class="en-field"><strong>Answer:</strong> <p>It releases the root and its child charts. I would call it when the view is removed.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó giải phóng root và các chart con. Tôi sẽ gọi lúc view được gỡ.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>release /rɪˈlis/ giải phóng, removed /rɪˈmuvd/ bị gỡ</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Is removed</code> là hiện tại đơn ở thể bị động.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">Why would you update a series on an existing chart?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao bạn cập nhật series trên chart hiện hữu?</p></div><div class="en-field"><strong>Answer:</strong> <p>The app can show new data with the same chart instance. It can avoid the work of creating a new chart each time.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Ứng dụng có thể hiện dữ liệu mới qua cùng instance. Nó tránh việc dựng lại một chart mỗi lần.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>existing /ɪɡˈzɪstɪŋ/ hiện hữu, instance /ˈɪnstəns/ thể hiện đang chạy</p></div><div class="en-field"><strong>Grammar:</strong> <p>Sau <code>avoid</code> có thể dùng động từ đuôi <code>-ing</code>, như <code>avoid creating</code>.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">How do you protect chart settings from a late response?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn bảo vệ thiết lập chart khỏi response về muộn như thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would give each request a version. Before I apply the settings, I would check that the version is still current.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ gán một phiên bản cho mỗi request. Trước khi áp thiết lập, tôi sẽ kiểm đó còn là phiên bản hiện tại.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>version /ˈvɝʒən/ phiên bản, apply /əˈplaɪ/ áp dụng</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Before I apply</code> nêu điều phải kiểm trước một hành động.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Chọn line, column hoặc band theo ý nghĩa đại lượng. Hợp đồng series có đơn vị, mốc thời gian, quy tắc missing value và chính sách gom.</li><li>Chọn mức chi tiết theo viewport. Min/max giữ cực trị, LTTB ưu tiên hình dạng, aggregation sinh đại diện có ý nghĩa nghiệp vụ.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>amCharts 5 <code>groupData</code> nhóm theo DateAxis. <code>baseInterval</code>, <code>groupCount</code> và field grouped quyết định đầu vào, độ phân giải và phép tính.</li><li>Cập nhật series qua API của instance. Khi gỡ view, giải phóng amCharts root hoặc destroy ApexCharts, đồng thời dọn việc app sở hữu.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Gửi toàn bộ lịch sử rồi kỳ vọng client grouping giảm thời gian mạng.</li><li>Đọc giá trị envelope của bucket như thể hai biên xảy ra cùng timestamp.</li><li>Gán settings chỉ theo pair và để một lần chọn cũ ghi đè lần chọn mới cùng pair.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Test khoảng trống, điểm trùng, thứ tự tăng dần, đỉnh giữa bucket, tooltip và zoom sâu trên bộ dữ liệu có thể lặp lại.</li><li>Đo riêng fetch, parse, update và tương tác. Nếu dùng worker cho biến đổi dữ liệu, đo thêm chi phí truyền dữ liệu.</li><li>Kiểm teardown sau nhiều vòng và kiểm completion theo thứ tự đảo trong luồng đổi pair hoặc miền thời gian.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>DateAxis, baseInterval, groupData, min-max, LTTB, forecast envelope, <code>root.dispose()</code>, <code>updateSeries()</code>, viewport, stale response.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu có hai biên được tạo từ nhiều mô hình, bạn có thể tổng hợp thành dải của tuần theo những hợp đồng nào?</li><li>Nếu dataset nhỏ mà cursor vẫn giật, track nào giúp phân biệt bước format tooltip với raster và compositing?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 7.4:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="7.4" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 7: Performance Optimization</span>
+              <span data-part-progress-text="7">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="7" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">7.3 — Code Splitting, Tree Shaking và Caching</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/08-security/01-auth-session-jwt.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">8.1 — Authentication, Session, Cookie và JWT</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+  <script defer src="../../assets/js/simulators.js"></script>
+  <script defer src="../../assets/js/simulators/downsampling.js"></script>
+</body>
+</html>

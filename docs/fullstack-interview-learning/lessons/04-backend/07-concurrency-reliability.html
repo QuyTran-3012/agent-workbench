@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4.7 Concurrency, Idempotency, Retry và Background Jobs — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="4.7" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson is-current" data-lesson-link="4.7" aria-current="page"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 4: Backend Engineering</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 4.7</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 4.7</span>
+        <span class="badge badge-p1">P1</span>
+        <span class="badge badge-neutral">Senior</span>
+        <span class="badge badge-neutral">50 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="4.7" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Concurrency, Idempotency, Retry và Background Jobs</h1>
+      <div class="lesson-summary"><p>Nếu bấm gửi một lần rồi nhận timeout, lần gửi lại sẽ tạo thêm một giao dịch hay lấy được kết quả cũ? Bài này theo dấu thao tác từ API đến database, đến worker và qua lần retry. Kinh nghiệm làm form, API và luồng thanh toán trong CV là điểm xuất phát để giải thích trạng thái UI khi backend chưa xác nhận được kết quả.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Vẽ được lịch xen kẽ dẫn tới lost update hoặc hai yêu cầu cùng vượt qua một bước kiểm tra.</li><li>Thiết kế được một <code>Idempotency-Key</code> có phạm vi, fingerprint, ràng buộc duy nhất và response để phát lại.</li><li>Quyết định được khi nào nên retry, chọn deadline chung và tính backoff mũ có jitter.</li><li>Mô tả được cửa sổ lỗi trước và sau khi worker ack, rồi chọn cách xử lý giao lại.</li><li>Chọn được mã phản hồi, trạng thái tra cứu và metric để vận hành API khi dependency chậm hoặc queue tồn đọng.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=nestjs" class="chip chip-link">NestJS</a><a href="../../cv-skill-mapping.html?skill=rest-api" class="chip chip-link">REST APIs</a><a href="../../cv-skill-mapping.html?skill=payment-flow" class="chip chip-link">Payment Validation, Payment Flows</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/04-backend/05-rest-api.html" class="chip chip-link">4.5 REST API và HTTP Semantics</a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="chip chip-link">5.3 Transaction, MVCC, Isolation và Deadlock</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-concurrency"><td>concurrency</td><td>/kənˈkɝənsi/</td><td>xử lý đồng thời</td><td>Nhiều lượt xử lý cùng tiến triển và có thể xen giữa các bước</td></tr><tr id="term-race-condition"><td>race condition</td><td>/ˈreɪs kənˌdɪʃən/</td><td>lỗi tranh chấp</td><td>Tính đúng phụ thuộc vào thứ tự xen kẽ giữa các thao tác</td></tr><tr id="term-lost-update"><td>lost update</td><td>/ˌlɔst ˈʌpˌdeɪt/</td><td>cập nhật bị mất</td><td>Một lượt ghi đè kết quả ghi trước bằng dữ liệu đọc từ trạng thái cũ</td></tr><tr id="term-idempotency"><td>idempotency</td><td>/ˌaɪdəmˈpoʊtənsi/</td><td>tính lũy đẳng</td><td>Nhiều request giống nhau có hiệu ứng dự kiến như một request</td></tr><tr id="term-fingerprint"><td>fingerprint</td><td>/ˈfɪŋɡɚˌprɪnt/</td><td>dấu vân tay dữ liệu</td><td>Dấu nhận diện input theo hợp đồng để phát hiện tái sử dụng key sai</td></tr><tr id="term-timeout"><td>timeout</td><td>/ˈtaɪmˌaʊt/</td><td>giới hạn chờ</td><td>Thời gian tối đa phía gọi chờ một giai đoạn hay một lần gọi</td></tr><tr id="term-deadline"><td>deadline</td><td>/ˈdɛdˌlaɪn/</td><td>hạn cuối</td><td>Mốc kết thúc chung cho cả thao tác, gồm chờ và các lần thử</td></tr><tr id="term-exponential-backoff"><td>exponential backoff</td><td>/ˌɛkspəˈnɛnʃəl ˈbækˌɔf/</td><td>lùi nhịp theo hàm mũ</td><td>Tăng cửa sổ chờ qua các lần thử, thường có trần</td></tr><tr id="term-jitter"><td>jitter</td><td>/ˈdʒɪtɚ/</td><td>độ lệch ngẫu nhiên</td><td>Rải lần thử lại của nhiều client ra các thời điểm khác nhau</td></tr><tr id="term-acknowledgment"><td>acknowledgment</td><td>/əkˈnɑlɪdʒmənt/</td><td>xác nhận đã xử lý</td><td>Tín hiệu để queue biết có thể kết thúc lượt giao job</td></tr><tr id="term-redelivery"><td>redelivery</td><td>/ˌridɪˈlɪvəri/</td><td>giao lại</td><td>Queue đưa lại một job chưa được xác nhận theo hợp đồng giao nhận</td></tr><tr id="term-transactional-outbox"><td>transactional outbox</td><td>/trænˈzækʃənəl ˈaʊtˌbɑks/</td><td>hộp gửi cùng giao dịch</td><td>Lưu thay đổi nghiệp vụ và sự kiện cần gửi trong cùng transaction</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-tach-tranh-chap-du-lieu-khoi-viec-lap-yeu-cau">WHAT: Tách tranh chấp dữ liệu khỏi việc lặp yêu cầu</h3>
+<p>Concurrency xảy ra ngay cả trong một process Node.js khi handler A đọc dữ liệu rồi <code>await</code> và handler B chạy trong lúc chờ. Hai yêu cầu khác nhau có thể cùng thấy còn một suất. Cần điều kiện ghi nguyên tử để chỉ một yêu cầu nhận suất. Hai bản gửi của cùng một thao tác lại cần một danh tính chung để trả cùng kết quả. Đặt key chống lặp mới cho từng lần gửi sẽ làm chúng trở thành hai thao tác với server.</p>
+<p>Theo HTTP, safe nói về hiệu ứng yêu cầu mang tính đọc, còn idempotent nói về hiệu ứng dự kiến khi lặp. Chẳng hạn <code>PUT</code> và <code>DELETE</code> có semantics idempotent dù chúng có thể thay đổi trạng thái, và status của hai response có thể khác. <code>POST</code> cần một hợp đồng riêng nếu client muốn gửi lặp an toàn. Bài 4.5 trình bày cụ thể safe, PUT/PATCH, status và offset/keyset. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2" target="_blank" rel="noopener noreferrer">RFC 9110, Safe Methods and Idempotent Methods</a></p>
+<h3 id="why-timeout-tao-ra-trang-thai-chua-biet-ket-qua">WHY: Timeout tạo ra trạng thái chưa biết kết quả</h3>
+<p>Hết thời gian chờ có thể do request chưa đến server, server đang xử lý, hoặc server đã commit rồi nhưng response bị mất. Client cần giữ operation ID hoặc Idempotency-Key để tra cứu hay gửi lại theo hợp đồng. Khi gọi dịch vụ ngoài, abort phía gọi có thể đóng đường chờ cục bộ nếu thư viện hỗ trợ tín hiệu, trong khi dịch vụ đích vẫn có thể hoàn thành thay đổi.</p>
+<h3 id="how-dat-gioi-han-cho-ca-thao-tac-va-cho-tung-tang">HOW: Đặt giới hạn cho cả thao tác và cho từng tầng</h3>
+<ul><li>Thử một lần trong timeout phù hợp với dependency và phần deadline còn lại. Chỉ thử lại khi lỗi có thể tạm thời <strong>và</strong> thao tác có semantics phù hợp, có hợp đồng dedupe còn hiệu lực hoặc có bằng chứng lần trước chưa được áp dụng. Timeout một mình không xác định được điều kiện đó.</li><li>Giới hạn số lần thử và thời gian tổng. Với lần retry thứ <code>i</code>, bắt đầu từ <code>i = 0</code>, đặt trần cửa sổ <code>min(cap, base * 2 ** i)</code>. Full jitter lấy một delay ngẫu nhiên trong cửa sổ. Khi server gửi <code>Retry-After</code> hợp lệ, tôn trọng thời gian chờ được chỉ định nếu ngân sách cho phép. Nếu đợi sẽ quá hạn thì kết thúc ở client. Retry ở một tầng chủ động để tránh nhân số lượt gọi giữa nhiều tầng. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3" target="_blank" rel="noopener noreferrer">RFC 9110, Retry-After</a>, <a href="https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/" target="_blank" rel="noopener noreferrer">AWS Builders’ Library, Timeouts, retries, and backoff with jitter</a></li><li>Đưa việc dài như tạo export ra background job. API có thể trả <code>202 Accepted</code> sau khi lưu chấp nhận một cách bền vững, kèm ID hoặc đường dẫn trạng thái. Worker nhận job, kiểm điều kiện, ghi kết quả rồi ack theo cơ chế của queue. Giới hạn concurrency, số lần chạy lại và chuyển job lỗi liên tục sang nơi điều tra nếu hệ thống queue hỗ trợ. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.3" target="_blank" rel="noopener noreferrer">RFC 9110, 202 Accepted</a>, <a href="https://docs.nestjs.com/techniques/queues" target="_blank" rel="noopener noreferrer">NestJS, Queues</a></li></ul>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng ghi có điều kiện để bảo vệ bất biến đơn giản ngay trên hàng cần sửa. Nếu bất biến liên quan nhiều hàng hoặc nhiều phép ghi, chọn transaction và cơ chế khóa, constraint hoặc isolation theo bài 5.3.</li><li>Retry lỗi vận chuyển hoặc lỗi quá tải khi chính sách endpoint cho phép. Với <code>400</code>, <code>422</code> và lỗi quyền, sửa đầu vào hoặc quyền trước khi gửi lại. <code>409</code> chỉ đáng thử lại theo cơ chế riêng, ví dụ API ghi rõ thao tác cùng key còn đang xử lý và chỉ định cách chờ hoặc tra cứu.</li><li>Dùng queue khi kết quả có thể đến sau và tác vụ cần tồn tại qua việc restart tiến trình. Một task best-effort chấp nhận bị mất có thể dùng cơ chế nhẹ hơn. <code>setTimeout</code> hay promise chạy trong process chỉ tồn tại trong vòng đời process đó.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Check key rồi làm nghiệp vụ rồi mới ghi key qua các bước độc lập có lỗ hổng race. Key store trong RAM cũng tách rời giữa các instance. Cần ràng buộc unique ở nơi mọi lượt gửi cùng đi qua, và với hiệu ứng local, chốt dữ liệu nghiệp vụ cùng response trong một transaction.</li><li><code>Promise.race</code> cho phía chờ một kết quả sớm. Promise thua cuộc vẫn có thể tiếp tục. Muốn yêu cầu dừng tác vụ cần cơ chế hủy mà tác vụ thực sự hỗ trợ.</li><li>Queue có thể giao lại cùng một job sau crash. Thiết kế handler theo mô hình at-least-once khi đó là hợp đồng của queue. Job ID để nhận ra bản giao lại và khóa tạm của worker phục vụ hai mục đích khác nhau.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Xét một API tạo phiếu trong PostgreSQL, sử dụng transaction <code>READ COMMITTED</code>. Scope của key gồm tenant, caller và operation. API xác thực và kiểm quyền trước khi tạo hoặc phát lại kết quả. Fingerprint được tính trên biểu diễn ổn định của input có ý nghĩa đối với thao tác, chẳng hạn payload đã kiểm tra và tham số đường dẫn liên quan. Hai client gửi cùng key nhưng fingerprint khác phải nhận lỗi theo hợp đồng riêng, ví dụ <code>422 KEY_PAYLOAD_MISMATCH</code>.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Cơ chế</th><th>Kết quả khi có hai request giống nhau</th></tr></thead><tbody><tr><td>1. Giữ chỗ</td><td><code>INSERT ... ON CONFLICT DO NOTHING RETURNING ...</code> vào bảng có unique key theo scope</td><td>Chỉ request lấy được hàng trả về mới chạy nhánh tạo phiếu</td></tr><tr><td>2. Xử lý xung đột</td><td>Insert thứ hai có thể chờ transaction đang giữ key quyết định</td><td>Nếu request đầu rollback, request thứ hai có thể giành được chỗ. Nếu request đầu commit, request thứ hai không insert</td></tr><tr><td>3. Chốt tác động</td><td>Request thắng ghi phiếu và lưu status, body cùng header có ý nghĩa như <code>Location</code> trong cùng transaction</td><td>Sau commit, kết quả còn tồn tại dù API chết trước khi trả response</td></tr><tr><td>4. Phát lại</td><td>Request không insert đọc hàng đã lưu bằng statement mới ở <code>READ COMMITTED</code> rồi so fingerprint</td><td>Cùng fingerprint thì phát lại kết quả. Khác fingerprint thì trả lỗi mà không tạo thêm phiếu</td></tr><tr><td>5. Hết thời hạn</td><td>API xóa dữ liệu theo thời gian giữ đã công bố, tránh xóa một key còn trong cửa sổ retry</td><td>Sau khi hết hạn, cần tra cứu kết quả nghiệp vụ theo ID nếu chưa rõ kết quả. Gửi lại sau TTL có thể tạo thao tác mới</td></tr></tbody></table></div>
+<p>Tại bước 4, một statement mới quan trọng vì <code>ON CONFLICT DO NOTHING</code> có thể bị ảnh hưởng bởi transaction khác mà hàng xung đột chưa xuất hiện trong snapshot của statement đó. Nếu chính sách ưu tiên trả lời sớm thay vì chờ, cần thiết kế trạng thái in-flight quan sát được, hoặc giới hạn thời gian chờ rồi xử lý rollback và trả kết quả theo hợp đồng. Với kết quả lỗi, công bố loại nào được lưu. Ví dụ lưu kết quả nghiệp vụ đã chốt, còn lỗi tạm thời trước commit có thể rollback cả key để cho phép lần thử hợp lệ kế tiếp. <a href="https://www.postgresql.org/docs/17/transaction-iso.html#XACT-READ-COMMITTED" target="_blank" rel="noopener noreferrer">PostgreSQL 17, Read Committed</a>, <a href="https://www.postgresql.org/docs/17/sql-insert.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, INSERT</a></p>
+<p>Một transaction DB chỉ bao được thay đổi trong DB đó. Nếu nhà cung cấp ngoài đã tạo tác động rồi nhưng ứng dụng chưa lưu kết quả, rollback local vẫn để lại tác động bên ngoài. Cần operation ID ổn định, hỗ trợ dedupe hoặc tra cứu từ nhà cung cấp và đối soát kết quả chưa rõ. Kiến thức bổ trợ là <strong>transactional outbox</strong>. Lưu row chứa sự kiện cùng transaction với dữ liệu nghiệp vụ. Relay gửi sự kiện đã commit và đánh dấu đã gửi sau khi được xác nhận. Nếu relay chết ở giữa hai bước, sự kiện có thể gửi lại. Consumer dùng event ID và thao tác ghi idempotent để chịu giao trùng. <a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html" target="_blank" rel="noopener noreferrer">AWS Prescriptive Guidance, Transactional outbox</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Simulator dùng đồng hồ giả lập, một store và backoff mũ cố định. Phản hồi <code>409</code> khi key còn chạy là chính sách của mô hình. Ví dụ PostgreSQL giữ luôn key và kết quả trong transaction local, nên insert trùng có thể chờ rồi đọc kết quả đã commit. Với job queue thật cần xem cách hệ thống giữ quyền xử lý, renew lock hoặc đặt visibility timeout, xử lý crash và giới hạn redelivery. Cả key store lẫn queue đều cần kiểm tình huống restart trên cùng dữ liệu bền vững.</p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-seq" data-diagram="seq"><figcaption class="diagram-title">Request tạo phiếu đã commit nhưng client mất response</figcaption><div class="diagram-scroll"><svg role="img" aria-labelledby="diag-title-seq-12" viewBox="0 0 599 603" width="599" height="603" class="diagram-svg diagram-seq"><title id="diag-title-seq-12">Request tạo phiếu đã commit nhưng client mất response</title><defs><marker id="seq-arrow-12" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="diag-arrowhead"/></marker></defs><line x1="82" y1="54" x2="82" y2="549" class="diag-lifeline"/><line x1="304" y1="54" x2="304" y2="549" class="diag-lifeline"/><line x1="517" y1="54" x2="517" y2="549" class="diag-lifeline"/><g class="seq-actor"><rect x="28" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="40" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Client</tspan></text></g><g class="seq-actor"><rect x="250" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="304" y="40" text-anchor="middle" class="diag-node-text"><tspan x="304" dy="0">API</tspan></text></g><g class="seq-actor"><rect x="463" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="517" y="40" text-anchor="middle" class="diag-node-text"><tspan x="517" dy="0">DB</tspan></text></g><g class="seq-msg"><line x1="82" y1="102" x2="300" y2="102" class="diag-arrow" marker-end="url(#seq-arrow-12)"/><rect x="110" y="76" width="166" height="20" rx="4" class="diag-label-bg"/><text x="193" y="89" text-anchor="middle" class="diag-edge-text"><tspan x="193" dy="0">POST /exports, key X</tspan></text></g><g class="seq-msg"><line x1="304" y1="182" x2="513" y2="182" class="diag-arrow" marker-end="url(#seq-arrow-12)"/><rect x="322" y="124" width="177" height="52" rx="4" class="diag-label-bg"/><text x="410.5" y="137" text-anchor="middle" class="diag-edge-text"><tspan x="410.5" dy="0">Giữ key X, ghi phiếu và</tspan><tspan x="410.5" dy="16">response trong</tspan><tspan x="410.5" dy="16">transaction</tspan></text></g><g class="seq-msg"><line x1="517" y1="230" x2="308" y2="230" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-12)"/><rect x="339.5" y="204" width="142" height="20" rx="4" class="diag-label-bg"/><text x="410.5" y="217" text-anchor="middle" class="diag-edge-text"><tspan x="410.5" dy="0">Commit thành công</tspan></text></g><g class="seq-note"><rect x="136" y="252" width="327" height="33" rx="6" class="diag-note-box"/><text x="299.5" y="270" text-anchor="middle" class="diag-note-text"><tspan x="299.5" dy="0">Client hết timeout trước khi nhận response</tspan></text></g><g class="seq-msg"><line x1="82" y1="345" x2="300" y2="345" class="diag-arrow" marker-end="url(#seq-arrow-12)"/><rect x="99" y="303" width="188" height="36" rx="4" class="diag-label-bg"/><text x="193" y="316" text-anchor="middle" class="diag-edge-text"><tspan x="193" dy="0">POST /exports, cùng key</tspan><tspan x="193" dy="16">X và payload</tspan></text></g><g class="seq-msg"><line x1="304" y1="409" x2="513" y2="409" class="diag-arrow" marker-end="url(#seq-arrow-12)"/><rect x="321" y="367" width="179" height="36" rx="4" class="diag-label-bg"/><text x="410.5" y="380" text-anchor="middle" class="diag-edge-text"><tspan x="410.5" dy="0">Insert không tạo hàng</tspan><tspan x="410.5" dy="16">mới, đọc kết quả đã lưu</tspan></text></g><g class="seq-msg"><line x1="517" y1="457" x2="308" y2="457" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-12)"/><rect x="334" y="431" width="153" height="20" rx="4" class="diag-label-bg"/><text x="410.5" y="444" text-anchor="middle" class="diag-edge-text"><tspan x="410.5" dy="0">Response của key X</tspan></text></g><g class="seq-msg"><line x1="304" y1="521" x2="86" y2="521" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-12)"/><rect x="116.5" y="479" width="153" height="36" rx="4" class="diag-label-bg"/><text x="193" y="492" text-anchor="middle" class="diag-edge-text"><tspan x="193" dy="0">201 và Location của</tspan><tspan x="193" dy="16">phiếu cũ</tspan></text></g><g class="seq-actor"><rect x="28" y="549" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="573" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Client</tspan></text></g><g class="seq-actor"><rect x="250" y="549" width="108" height="38" rx="8" class="diag-node-box"/><text x="304" y="573" text-anchor="middle" class="diag-node-text"><tspan x="304" dy="0">API</tspan></text></g><g class="seq-actor"><rect x="463" y="549" width="108" height="38" rx="8" class="diag-node-box"/><text x="517" y="573" text-anchor="middle" class="diag-node-text"><tspan x="517" dy="0">DB</tspan></text></g></svg></div></figure>
+<p>Đọc lần gửi đầu tới mốc commit trước, rồi theo lần gửi thứ hai. API trả lại status và <code>Location</code> đã lưu. Nếu xác nhận đầu tiên là <code>202</code> cho một job, client dùng cùng ID job để poll trạng thái. Job đã hoàn tất thì API trạng thái trả kết quả theo hợp đồng riêng của endpoint tra cứu.</p>
+<p>Trong simulator <strong>Retry, Backoff và Idempotency Key</strong>, chọn <strong>Response bị mất</strong> ở một lần gửi đầu và giữ các giá trị mặc định khác. So số charge khi tắt store, bật store và bật thêm <strong>Client sinh key mới mỗi lần retry (sai)</strong>. Sau đó chọn <strong>Server chậm (quá timeout)</strong> với timeout 500 ms và bật store để thấy key còn chạy. Simulator retry <code>409</code> trong tình huống cụ thể và chưa dùng jitter. Ví dụ backoff bên dưới thêm jitter và deadline để so cách hai client phân lịch.</p>
+      <div class="sim-stack"><div class="sim" data-sim="idempotency-retry"></div></div>
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-giam-suat-bang-mot-phep-ghi-co-dieu-kien">Ví dụ 1: Giảm suất bằng một phép ghi có điều kiện</h3>
+<p>Chạy trong một session PostgreSQL. Hai lệnh <code>UPDATE</code> tượng trưng cho hai yêu cầu nhận suất. Để quan sát tranh chấp giữa các session thật, dùng một bảng fixture dùng chung thay cho bảng tạm, giữ transaction đầu mở trước khi chạy lệnh thứ hai và commit nó khi đã thấy lượt thứ hai chờ.</p>
+<div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">create</span> temporary <span class="tk-kw">table</span> interview_slots (
+  id integer <span class="tk-kw">primary</span> <span class="tk-kw">key</span>,
+  remaining integer <span class="tk-kw">not</span> <span class="tk-kw">null</span> <span class="tk-kw">check</span> (remaining &gt;= <span class="tk-num">0</span>)
+);
+<span class="tk-kw">insert</span> <span class="tk-kw">into</span> interview_slots <span class="tk-kw">values</span> (<span class="tk-num">1</span>, <span class="tk-num">1</span>);
+
+<span class="tk-kw">update</span> interview_slots <span class="tk-kw">set</span> remaining = remaining - <span class="tk-num">1</span>
+<span class="tk-kw">where</span> id = <span class="tk-num">1</span> <span class="tk-kw">and</span> remaining &gt; <span class="tk-num">0</span> <span class="tk-kw">returning</span> remaining;
+
+<span class="tk-kw">update</span> interview_slots <span class="tk-kw">set</span> remaining = remaining - <span class="tk-num">1</span>
+<span class="tk-kw">where</span> id = <span class="tk-num">1</span> <span class="tk-kw">and</span> remaining &gt; <span class="tk-num">0</span> <span class="tk-kw">returning</span> remaining;</code></pre></div>
+<p>Lần đầu trả một hàng có <code>remaining = 0</code>. Lần hai không trả hàng nào. Ở <code>READ COMMITTED</code>, khi lệnh thứ hai phải chờ người ghi trước, PostgreSQL đánh giá lại <code>WHERE</code> trên phiên bản hàng mới sau khi lượt trước commit. Với thao tác nhận suất còn cần tạo bản ghi đặt chỗ, đặt cả hai lệnh vào một transaction và chỉ tạo đặt chỗ nếu lệnh giảm trả về một hàng. <a href="https://www.postgresql.org/docs/17/transaction-iso.html#XACT-READ-COMMITTED" target="_blank" rel="noopener noreferrer">PostgreSQL 17, Read Committed</a></p>
+<p><strong>Lỗi thường gặp</strong> Kiểm <code>remaining &gt; 0</code> trong một truy vấn đọc rồi ghi <code>remaining = remembered - 1</code> vô điều kiện. Khi hai lượt đều đọc <code>1</code>, cả hai có thể cùng thành công.</p>
+<p><strong>Ứng dụng production</strong> Chuyển số hàng được cập nhật thành quyết định nghiệp vụ. Nếu một ID vắng và một ID hết suất có hợp đồng lỗi khác nhau, xử lý hai tình huống đó rõ ràng tại biên.</p>
+<h3 id="vi-du-2-rang-buoc-duy-nhat-va-response-duoc-chot-cung-du-lieu">Ví dụ 2: Ràng buộc duy nhất và response được chốt cùng dữ liệu</h3>
+<p>Chạy SQL theo thứ tự trong một session PostgreSQL, bắt đầu với hai bảng tạm mới. Chuỗi fingerprint đại diện cho dấu đã tính từ payload chuẩn hóa. Ví dụ giữ status, body JSON và <code>Location</code> để dựng lại response có cùng nội dung.</p>
+<div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">create</span> temporary <span class="tk-kw">table</span> interview_export (
+  id bigint generated always <span class="tk-kw">as</span> identity <span class="tk-kw">primary</span> <span class="tk-kw">key</span>,
+  name text <span class="tk-kw">not</span> <span class="tk-kw">null</span>
+);
+<span class="tk-kw">create</span> temporary <span class="tk-kw">table</span> interview_idempotency (
+  scope text <span class="tk-kw">not</span> <span class="tk-kw">null</span>,
+  request_key text <span class="tk-kw">not</span> <span class="tk-kw">null</span>,
+  fingerprint text <span class="tk-kw">not</span> <span class="tk-kw">null</span>,
+  status integer,
+  body jsonb,
+  location text,
+  <span class="tk-kw">primary</span> <span class="tk-kw">key</span> (scope, request_key)
+);
+
+<span class="tk-kw">begin</span> <span class="tk-kw">isolation</span> <span class="tk-kw">level</span> read committed;
+<span class="tk-kw">with</span> claim <span class="tk-kw">as</span> (
+  <span class="tk-kw">insert</span> <span class="tk-kw">into</span> interview_idempotency (scope, request_key, fingerprint)
+  <span class="tk-kw">values</span> (<span class="tk-str">&#39;tenant-a/user-a/create-export&#39;</span>, <span class="tk-str">&#39;key-1&#39;</span>, <span class="tk-str">&#39;digest-of-catalog&#39;</span>)
+  <span class="tk-kw">on</span> <span class="tk-kw">conflict</span> (scope, request_key) <span class="tk-kw">do</span> nothing
+  <span class="tk-kw">returning</span> request_key
+)
+<span class="tk-kw">insert</span> <span class="tk-kw">into</span> interview_export (name)
+<span class="tk-kw">select</span> <span class="tk-str">&#39;catalog&#39;</span> <span class="tk-kw">from</span> claim
+<span class="tk-kw">returning</span> id;
+
+<span class="tk-cmt">-- Fixture: nhánh thắng vừa nhận id = 1 từ bảng mới.</span>
+<span class="tk-kw">update</span> interview_idempotency
+<span class="tk-kw">set</span> status = <span class="tk-num">201</span>, body = jsonb_build_object(<span class="tk-str">&#39;id&#39;</span>, <span class="tk-num">1</span>), location = <span class="tk-str">&#39;/exports/1&#39;</span>
+<span class="tk-kw">where</span> scope = <span class="tk-str">&#39;tenant-a/user-a/create-export&#39;</span> <span class="tk-kw">and</span> request_key = <span class="tk-str">&#39;key-1&#39;</span>;
+<span class="tk-kw">commit</span>;
+
+<span class="tk-kw">begin</span> <span class="tk-kw">isolation</span> <span class="tk-kw">level</span> read committed;
+<span class="tk-kw">insert</span> <span class="tk-kw">into</span> interview_idempotency (scope, request_key, fingerprint)
+<span class="tk-kw">values</span> (<span class="tk-str">&#39;tenant-a/user-a/create-export&#39;</span>, <span class="tk-str">&#39;key-1&#39;</span>, <span class="tk-str">&#39;digest-of-catalog&#39;</span>)
+<span class="tk-kw">on</span> <span class="tk-kw">conflict</span> (scope, request_key) <span class="tk-kw">do</span> nothing
+<span class="tk-kw">returning</span> request_key;
+
+<span class="tk-kw">select</span> fingerprint, status, body, location
+<span class="tk-kw">from</span> interview_idempotency
+<span class="tk-kw">where</span> scope = <span class="tk-str">&#39;tenant-a/user-a/create-export&#39;</span> <span class="tk-kw">and</span> request_key = <span class="tk-str">&#39;key-1&#39;</span>;
+<span class="tk-kw">commit</span>;</code></pre></div>
+<p>Lượt đầu insert một phiếu và lưu response. Lượt sau nhận 0 hàng từ <code>RETURNING</code>, đọc <code>201</code>, body <code>{&quot;id&quot;:1}</code>, <code>/exports/1</code> rồi lớp ứng dụng so fingerprint trước khi phát lại. Trong API thật, bind ID từ <code>RETURNING</code> vào câu cập nhật, chỉ cập nhật ở nhánh thắng và kiểm cả lỗi commit trước khi gửi response. Để thử hai session, dùng bảng fixture dùng chung và cho session thứ hai chạy từ <code>BEGIN</code> ngay trước commit đầu. Nếu transaction đầu rollback, session thứ hai có thể insert được và phải chạy nhánh thắng của chính nó. <a href="https://www.postgresql.org/docs/17/sql-insert.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, INSERT</a></p>
+<p><strong>Lỗi thường gặp</strong> Dùng <code>ON CONFLICT DO UPDATE</code> để thay fingerprint bằng payload của lần gửi sau. Làm vậy mất dấu input gốc và phá kiểm tra tái sử dụng key.</p>
+<p><strong>Ứng dụng production</strong> Dùng tham số SQL cho giá trị từ client, giới hạn độ dài key và giữ response vừa đủ để phát lại. Những header theo từng lần gửi như request ID có thể được tạo mới, còn status, biểu diễn và <code>Location</code> giữ theo hợp đồng. Nếu cần replay byte giống hệt, chọn định dạng lưu giữ được byte gốc.</p>
+<h3 id="vi-du-3-full-jitter-voi-ngan-sach-chung">Ví dụ 3: Full jitter với ngân sách chung</h3>
+<p>Giả sử thao tác đã được đánh giá là an toàn để retry và lỗi trước đó cho phép thử lại. Hàm sau nhận thời gian còn lại và một hàm sinh số để phép thử có output ổn định.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">planRetry</span>(index, remainingMs, random) {
+  <span class="tk-kw">const</span> windowMs = <span class="tk-type">Math</span>.<span class="tk-fn">min</span>(<span class="tk-num">800</span>, <span class="tk-num">100</span> * <span class="tk-num">2</span> ** index);
+  <span class="tk-kw">const</span> delayMs = <span class="tk-type">Math</span>.<span class="tk-fn">floor</span>(<span class="tk-fn">random</span>() * windowMs);
+  <span class="tk-kw">const</span> minAttemptMs = <span class="tk-num">25</span>;
+  <span class="tk-kw">if</span> (delayMs + minAttemptMs &gt; remainingMs) <span class="tk-kw">return</span> <span class="tk-str">&quot;stop&quot;</span>;
+  <span class="tk-kw">return</span> delayMs;
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">planRetry</span>(<span class="tk-num">0</span>, <span class="tk-num">250</span>, () =&gt; <span class="tk-num">0.25</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">planRetry</span>(<span class="tk-num">0</span>, <span class="tk-num">250</span>, () =&gt; <span class="tk-num">0.75</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">planRetry</span>(<span class="tk-num">2</span>, <span class="tk-num">250</span>, () =&gt; <span class="tk-num">0.75</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">planRetry</span>(<span class="tk-num">5</span>, <span class="tk-num">500</span>, () =&gt; <span class="tk-num">0.5</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">25
+75
+stop
+400</code></pre></div>
+<p>Hai client cùng cửa sổ đầu là 100 ms nhưng có độ chờ khác nhau. Ở retry thứ ba, cửa sổ là 400 ms và delay thử là 300 ms, vượt ngân sách. Ở retry thứ sáu, cửa sổ chạm trần 800 ms, delay 400 vẫn chừa đủ chỗ. Đây là bước lập lịch. Vòng gọi thật còn cần số lần gửi tối đa, kiểm deadline lại sau khi thức dậy và cap timeout mỗi lần theo thời gian còn lại.</p>
+<p><strong>Lỗi thường gặp</strong> Tính delay có jitter rồi cho mỗi lần thử dùng lại timeout gốc. Chuỗi delay và timeout có thể vượt thời gian chờ mà UI cam kết.</p>
+<p><strong>Ứng dụng production</strong> Truyền deadline theo luồng gọi, đo elapsed time bằng đồng hồ đơn điệu trong tiến trình, ghi metric retry theo dependency và chừa ngân sách cho bước trả response.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cơ chế</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Ghi có điều kiện trên DB</td><td>Kiểm và ghi hợp nhất tại nơi lưu dữ liệu, chịu nhiều API instance</td><td>Cần xử lý kết quả 0 hàng và transaction nếu còn tác động đi kèm</td><td>Giảm suất hoặc chuyển trạng thái có điều kiện</td></tr><tr><td>Idempotency key và response đã lưu</td><td>Nối các lần gửi của cùng thao tác và xử lý mất response sau commit</td><td>Tốn storage, cần chính sách TTL, scope và bảo vệ response</td><td>Tạo phiếu qua POST có hợp đồng retry</td></tr><tr><td>Khóa DB cho đoạn đọc rồi ghi</td><td>Giữ trạng thái ổn định trong đoạn cần đọc nhiều dữ liệu trước khi quyết định</td><td>Tăng chờ, có thể deadlock nếu thứ tự khóa khác nhau</td><td>Bất biến cần đọc và cập nhật dưới cùng khóa, xem bài 5.3</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Cách thực hiện tác vụ</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Xử lý trong request</td><td>Trả kết quả ngay, ít trạng thái điều phối</td><td>Bị ràng buộc bởi timeout và kéo dài thời gian giữ tài nguyên</td><td>Ghi local nhanh hoặc truy vấn có giới hạn</td></tr><tr><td>Durable job và endpoint status</td><td>Tồn tại qua restart, tách tải thành phần và giới hạn số worker</td><td>UI phải xử lý pending hoặc failed. Worker phải chịu giao lại</td><td>Xuất tệp, xử lý ảnh hoặc công việc dài</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Race condition là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nestjs</span><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Đó là khi kết quả đúng hay sai tùy vào thứ tự các thao tác chạy xen nhau. Ví dụ hai request cùng đọc còn một suất, rồi cả hai đều xác nhận. Tôi sẽ đưa điều kiện còn suất vào cùng lệnh ghi để chỉ một request thắng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Một event loop vẫn chuyển sang handler khác trong lúc handler đầu đợi I/O. Khi chạy nhiều instance, request có thể đến hai tiến trình riêng. <strong>Bẫy follow-up.</strong> Mutex trong RAM có thể bảo vệ đoạn code trong một process. Nó không bao cả những process khác cùng ghi DB.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Idempotency là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Cùng một yêu cầu được gửi nhiều lần vẫn có hiệu ứng dự kiến như gửi một lần. Với API tạo phiếu có idempotency key, tôi giữ cùng key qua các lần thử để backend trả kết quả của thao tác gốc.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>HTTP định nghĩa idempotency theo hiệu ứng dự kiến. Response có thể khác giữa hai lần gửi, ví dụ DELETE lần đầu thành công và lần hai báo tài nguyên vắng. Một hợp đồng replay theo key có thể cam kết thêm status và body cũ. <strong>Bẫy follow-up.</strong> Hai key khác nhau vẫn có thể tranh cùng một suất. Cần bảo vệ điều kiện nghiệp vụ riêng.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Timeout và retry khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Timeout giới hạn tôi chờ một lần gọi bao lâu. Retry là quyết định gửi thêm một lần khi gặp lỗi phù hợp. Tôi đặt deadline chung để tất cả các lần gọi và thời gian chờ giữa chúng còn nằm trong ngân sách.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Có thể giới hạn riêng thời gian kết nối hay chờ toàn response tùy client. Kiểm cấu hình thực sự bao phần DNS, TLS và việc đọc body nào. <strong>Bẫy follow-up.</strong> Hết timeout không cho biết server đã commit chưa. Với thao tác có tác động, cần cơ chế kiểm trạng thái hoặc gửi lại an toàn.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Exponential backoff và jitter là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Backoff mũ mở rộng thời gian chờ giữa các lần thử, thường có mức trần. Jitter thêm yếu tố ngẫu nhiên để các client không cùng thử vào một thời điểm. Tôi vẫn giới hạn số lần gửi và dừng khi deadline không còn đủ.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với full jitter, chọn delay trong cửa sổ từ 0 đến trần theo lần thử, nên delay thực tế không nhất thiết tăng ở từng lần. Nếu server chỉ định <code>Retry-After</code>, chờ đủ khi deadline cho phép. <strong>Bẫy follow-up.</strong> Jitter dàn tải ra theo thời gian. Một dependency quá tải dài vẫn cần giới hạn concurrency, ngân sách retry hoặc dừng nhận thêm việc.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Background job là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nestjs</span><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Đó là công việc chạy tách khỏi thời gian xử lý HTTP, ví dụ tạo tệp export. API ghi job rồi trả ID để UI theo dõi. Worker lấy job, xử lý và lưu trạng thái hoặc kết quả.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu hợp đồng yêu cầu job sống qua restart, cần nơi lưu bền vững và xác nhận tiếp nhận trước khi trả <code>202</code>. Dùng timeout cho từng lượt xử lý, theo dõi backlog và giới hạn số lần chạy lại. <strong>Bẫy follow-up.</strong> <code>202</code> xác nhận request đã được chấp nhận xử lý. Kết quả nghiệp vụ vẫn có thể thất bại sau đó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Hai request cùng một key đến hai API instance thì ai được ghi?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nestjs</span><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi đặt unique constraint trên scope và key trong storage dùng chung. Request insert được hàng mới thực hiện nghiệp vụ. Request còn lại đợi kết quả hoặc đi theo chính sách đang xử lý mà API đã công bố.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với PostgreSQL và effect local, <code>INSERT ... ON CONFLICT DO NOTHING RETURNING</code> phân quyền ghi. Chốt effect và response trong cùng một transaction. Request thua đọc row đã commit ở statement mới rồi so fingerprint. <strong>Bẫy follow-up.</strong> Nếu insert giữ chỗ được commit riêng, process chết sau bước đó có thể để lại key kẹt. Khi chọn mô hình đó cần lease, ownership và đường phục hồi phù hợp.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">POST tạo thanh toán bị timeout, bạn cho UI làm gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">payment-flow</span><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi cho UI hiện trạng thái đang xác minh. Nếu backend cam kết dedupe, UI giữ operation ID, tra cứu hoặc thử lại với cùng key trong thời hạn cho phép. Nếu backend chưa có hợp đồng đó, tôi sẽ tra trạng thái trước khi gửi thêm lệnh tạo.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>UI cần lưu danh tính thao tác đủ lâu cho lần quay lại phù hợp và phân biệt ý định mới với retry. Backend cần đường đối soát khi phía cung cấp thanh toán có thể đã thực hiện nhưng response bị mất. <strong>Bẫy follow-up.</strong> Vô hiệu nút gửi giúp giảm double click. Reload, timeout hoặc retry qua gateway vẫn có thể tạo bản gửi lặp.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Worker chết sau khi ghi kết quả nhưng trước khi ack thì sao?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nestjs</span><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Với queue giao lại job chưa ack, worker khác có thể thấy chính job đó. Tôi dùng job ID để tìm hoặc ghi kết quả một cách idempotent. Khi kết quả đã lưu bền vững, worker mới ack lần giao hiện tại.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với tác động local, có thể chốt khóa xử lý theo event ID và bản ghi kết quả cùng transaction. Với thao tác bên ngoài cần hợp đồng idempotency của dịch vụ đích hoặc cơ chế đối soát. <strong>Bẫy follow-up.</strong> Dời ack xuống cuối giúp tránh mất job khi chết trước tác động. Cửa sổ giao trùng sau tác động vẫn tồn tại.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Queue tăng nhanh mà endpoint tạo job vẫn trả 202, bạn xem chỉ số nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nestjs</span><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi xem tuổi job cũ nhất đang chờ, thời gian từ nhận đến hoàn tất, số lần retry và tốc độ hoàn tất. Nếu dependency phía worker đang lỗi, tôi kiểm concurrency và retry trước khi tăng số worker.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Một endpoint nhận việc có tỷ lệ 2xx tốt vẫn có thể bỏ lỡ mục tiêu hoàn thành. Đo backlog theo thời gian, tách queue wait khỏi processing time và coi failed là trạng thái phía người dùng cần thấy. <strong>Bẫy follow-up.</strong> Tăng worker khi DB hoặc upstream đã bão hòa có thể làm timeout tăng. Có thể giảm concurrency, trì hoãn việc ít ưu tiên hoặc từ chối nhận thêm theo chính sách.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Outbox có bảo đảm consumer chỉ chạy đúng một lần không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nestjs</span><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Outbox giữ thay đổi nghiệp vụ và sự kiện cần gửi cùng một transaction. Relay có thể publish xong rồi chết trước khi đánh dấu đã gửi. Tôi vẫn thiết kế consumer nhận ra event ID đã xử lý.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Khi hiệu ứng nằm cùng DB với consumer, insert event ID có ràng buộc duy nhất và ghi thay đổi trong một transaction. Khi hiệu ứng nằm ở hệ thống khác, tận dụng khóa chống lặp của hệ thống đó hoặc đối soát. <strong>Bẫy follow-up.</strong> Việc giữ thứ tự sự kiện theo một entity cần policy về version hoặc thứ tự relay. Ghi outbox một mình không đảm bảo consumer xử lý đúng thứ tự.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Hai lượt đặt cùng lấy suất cuối qua hai bước đọc và ghi</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">race-condition</span>
+              
+              <span class="chip chip-sm">nestjs</span><span class="chip chip-sm">rest-api</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Hai handler đặt chỗ cho một tài nguyên còn một suất. Cả hai đọc trạng thái rồi chờ I/O trước khi ghi.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Cả hai handler báo thành công trong khi chỉ còn một suất lúc bắt đầu. Giá trị cuối vẫn bằng <code>0</code>, nên chỉ nhìn số dư không thấy lỗi.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Điều kiện được kiểm trên snapshot đã cũ. Cả hai ghi cùng một giá trị tính trước và cùng trả thành công.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng module trên Node.js. <code>Promise.resolve()</code> tạo điểm xen kẽ xác định để cả hai lời gọi chụp snapshot trước khi tiếp tục.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Ghi số suất đã đọc và số lượt ghi thành công dưới hai request ID. Trên DB thật, xem câu update có chứa điều kiện và kiểm số hàng <code>RETURNING</code>.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node debugger, hai session DB trong môi trường test và log số hàng cập nhật.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Kiểm điều kiện trên giá trị hiện tại cùng bước ghi. Đoạn sửa gom việc kiểm và ghi vào phần đồng bộ của một process để mô phỏng lệnh có điều kiện trong DB ở ví dụ 1.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">let</span> remaining = <span class="tk-num">1</span>;
+
+<span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">reserve</span>() {
+  <span class="tk-kw">const</span> snapshot = remaining;
+  <span class="tk-kw">await</span> <span class="tk-type">Promise</span>.<span class="tk-fn">resolve</span>();
+  <span class="tk-kw">if</span> (snapshot === <span class="tk-num">0</span>) <span class="tk-kw">return</span> <span class="tk-kw">false</span>;
+  remaining = snapshot - <span class="tk-num">1</span>;
+  <span class="tk-kw">return</span> <span class="tk-kw">true</span>;
+}
+
+console.<span class="tk-fn">log</span>(...<span class="tk-kw">await</span> <span class="tk-type">Promise</span>.<span class="tk-fn">all</span>([<span class="tk-fn">reserve</span>(), <span class="tk-fn">reserve</span>()]), remaining);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true true 0</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">let</span> remaining = <span class="tk-num">1</span>;
+
+<span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">reserve</span>() {
+  <span class="tk-kw">await</span> <span class="tk-type">Promise</span>.<span class="tk-fn">resolve</span>();
+  <span class="tk-kw">if</span> (remaining === <span class="tk-num">0</span>) <span class="tk-kw">return</span> <span class="tk-kw">false</span>;
+  remaining = remaining - <span class="tk-num">1</span>;
+  <span class="tk-kw">return</span> <span class="tk-kw">true</span>;
+}
+
+console.<span class="tk-fn">log</span>(...<span class="tk-kw">await</span> <span class="tk-type">Promise</span>.<span class="tk-fn">all</span>([<span class="tk-fn">reserve</span>(), <span class="tk-fn">reserve</span>()]), remaining);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true false 0</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Ghi có điều kiện đơn giản cho một hàng. Nếu mỗi suất còn cần một booking hoặc phải trừ nhiều hàng, cần tính phạm vi transaction để rollback toàn bộ khi một bước thất bại.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Cho hai request đến đồng thời trên hai connection DB và xác nhận chỉ một booking được commit. Kiểm cả số hàng ghi lẫn số suất cuối.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ tái hiện bằng hai request cùng đọc một suất. Nếu cả hai cùng báo thành công, tôi kiểm xem điều kiện nằm ở bước đọc hay bước ghi. Tôi sẽ đưa điều kiện vào lệnh update và dùng số hàng cập nhật để quyết định request nào thực sự đặt được.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Một lần tạo export có hai ID sau khi mất response</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">rest-api</span><span class="chip chip-sm">nestjs</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: API đã tạo export và lưu response theo key, nhưng client không nhận được response lần đầu. Client sinh key trong vòng lặp thử lại.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Client thấy một export thành công, còn hệ thống lưu hai job với hai ID.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Server đã dedupe nhất quán theo từng key. Client tạo key mới cho mỗi lần gửi, nên server xử lý chúng như hai ý định khác nhau.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block trong Node.js. Store ở fixture đại diện cho kết quả server đã chốt. Lần đầu gọi hàm server thành công nhưng vòng lặp bỏ response để mô phỏng mất phản hồi.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So cùng một operation ID ở phía UI với key của từng lần gửi. Kiểm log đã lọc hoặc dùng key giả trong môi trường thử nghiệm để đối chiếu với hai ID job.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Tab Network, fixture mất response và bảng kết quả idempotency trong môi trường test.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Sinh key tại lúc tạo ý định nghiệp vụ và tái sử dụng qua các lượt gửi cùng input. Fixture đổi đúng nơi sinh key. Cơ chế server dùng chung nằm ở ví dụ 2.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> responses = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+<span class="tk-kw">let</span> sequence = <span class="tk-num">0</span>;
+<span class="tk-kw">let</span> keys = <span class="tk-num">0</span>;
+<span class="tk-kw">const</span> newKey = () =&gt; <span class="tk-str">&quot;key-&quot;</span> + ++keys;
+
+<span class="tk-kw">function</span> <span class="tk-fn">createExport</span>(key) {
+  <span class="tk-kw">if</span> (!responses.<span class="tk-fn">has</span>(key)) {
+    responses.<span class="tk-kw">set</span>(key, { status: <span class="tk-num">201</span>, id: ++sequence });
+  }
+  <span class="tk-kw">return</span> responses.<span class="tk-kw">get</span>(key);
+}
+
+<span class="tk-kw">for</span> (<span class="tk-kw">let</span> attempt = <span class="tk-num">0</span>; attempt &lt; <span class="tk-num">2</span>; attempt++) {
+  <span class="tk-kw">const</span> key = <span class="tk-fn">newKey</span>();
+  <span class="tk-kw">const</span> response = <span class="tk-fn">createExport</span>(key);
+  <span class="tk-kw">if</span> (attempt === <span class="tk-num">0</span>) <span class="tk-kw">continue</span>;
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;received&quot;</span>, response.status, response.id);
+}
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;jobs&quot;</span>, sequence);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">received 201 2
+jobs 2</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> responses = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+<span class="tk-kw">let</span> sequence = <span class="tk-num">0</span>;
+<span class="tk-kw">let</span> keys = <span class="tk-num">0</span>;
+<span class="tk-kw">const</span> newKey = () =&gt; <span class="tk-str">&quot;key-&quot;</span> + ++keys;
+
+<span class="tk-kw">function</span> <span class="tk-fn">createExport</span>(key) {
+  <span class="tk-kw">if</span> (!responses.<span class="tk-fn">has</span>(key)) {
+    responses.<span class="tk-kw">set</span>(key, { status: <span class="tk-num">201</span>, id: ++sequence });
+  }
+  <span class="tk-kw">return</span> responses.<span class="tk-kw">get</span>(key);
+}
+
+<span class="tk-kw">const</span> key = <span class="tk-fn">newKey</span>();
+<span class="tk-kw">for</span> (<span class="tk-kw">let</span> attempt = <span class="tk-num">0</span>; attempt &lt; <span class="tk-num">2</span>; attempt++) {
+  <span class="tk-kw">const</span> response = <span class="tk-fn">createExport</span>(key);
+  <span class="tk-kw">if</span> (attempt === <span class="tk-num">0</span>) <span class="tk-kw">continue</span>;
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;received&quot;</span>, response.status, response.id);
+}
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;jobs&quot;</span>, sequence);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">received 201 1
+jobs 1</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Client phải giữ key qua đúng vòng đời thao tác và tôn trọng TTL của server. Khi người dùng đổi dữ liệu và xác nhận một ý định mới, tạo key mới để API phân biệt với retry.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm thử mất response sau commit, retry qua instance khác và gửi lại cùng key với payload khác. Kiểm cả số bản ghi cuối và response nhận được.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem key của hai request trước. Nếu client sinh key khác sau timeout, server có lý do để tạo job mới. Tôi giữ một key cho cả thao tác và thử lại tình huống mất response sau commit để kiểm số job trong DB.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Chính sách retry kéo một lần đọc vượt thời hạn của UI</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">rest-api</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Service đọc trạng thái bằng GET và có thể retry khi timeout. Màn hình có deadline tổng 250 ms. Lần đầu đã dùng 180 ms.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Client vẫn chờ thêm 50 ms rồi mở lần thử mới với timeout 120 ms. Kết quả cuối có thể tới lúc 350 ms.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Vòng retry dùng timeout ban đầu cho lượt sau dù deadline chỉ còn 20 ms sau backoff.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai block trên Node.js. Đồng hồ giả lập tăng theo ba bước để kiểm quyết định retry mà không phụ thuộc scheduler. Giả sử có thể nhận response nếu upstream cần 25 ms hoặc hơn để xử lý.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Theo dõi start, delay, timeout theo từng attempt và thời lượng còn lại. Kiểm từng tầng có tự retry hay reset timeout riêng không.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Đồng hồ giả, trace trên HTTP client và metric tổng thời gian của thao tác phía UI.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Chỉ lên lịch retry nếu còn chỗ cho thời gian chờ và ngân sách tối thiểu của lần gọi. Caller thật cũng cần giới hạn timeout từng attempt bằng thời gian còn lại lúc bắt đầu.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> deadline = <span class="tk-num">250</span>;
+<span class="tk-kw">const</span> delay = <span class="tk-num">50</span>;
+<span class="tk-kw">const</span> timeout = <span class="tk-num">120</span>;
+<span class="tk-kw">const</span> minUsefulAttempt = <span class="tk-num">25</span>;
+<span class="tk-kw">let</span> now = <span class="tk-num">180</span>;
+
+<span class="tk-kw">if</span> (now &lt; deadline) {
+  now += delay + timeout;
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;retry timeout at&quot;</span>, now);
+} <span class="tk-kw">else</span> {
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;stop at&quot;</span>, now);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">retry timeout at 350</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> deadline = <span class="tk-num">250</span>;
+<span class="tk-kw">const</span> delay = <span class="tk-num">50</span>;
+<span class="tk-kw">const</span> timeout = <span class="tk-num">120</span>;
+<span class="tk-kw">const</span> minUsefulAttempt = <span class="tk-num">25</span>;
+<span class="tk-kw">let</span> now = <span class="tk-num">180</span>;
+
+<span class="tk-kw">if</span> (now + delay + minUsefulAttempt &lt;= deadline) {
+  now += delay + <span class="tk-type">Math</span>.<span class="tk-fn">min</span>(timeout, deadline - now - delay);
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;retry timeout at&quot;</span>, now);
+} <span class="tk-kw">else</span> {
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;stop at&quot;</span>, now);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">stop at 180</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Ngưỡng tối thiểu bỏ qua vài lượt có thể thành công rất nhanh khi sắp hết hạn. Chọn ngưỡng dựa trên phân bố thời gian của dependency, yêu cầu UX và chi phí tải thêm một attempt.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Dùng clock test cho deadline còn ít, còn đúng ngưỡng và vượt ngưỡng. Khi thực sự sleep, kiểm lại deadline sau khi thức dậy vì timer có thể chạy muộn.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ tách timeout từng lần khỏi deadline tổng. Sau lần đầu và backoff, ví dụ này chỉ còn 20 ms. Tôi dừng nếu không còn đủ cho một lần thử có ích, và mỗi lần gửi thật vẫn bị giới hạn theo thời gian còn lại.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Job xuất tệp biến mất sau khi worker báo nhận quá sớm</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">nestjs</span><span class="chip chip-sm">rest-api</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Worker xác nhận đã xử lý ngay lúc lấy job. Tiến trình thất bại trước khi lưu tệp kết quả.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Trạng thái của export vẫn pending, nhưng queue không còn job nào để giao lại.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Ack đã hoàn tất trước tác động bền vững. Khi worker chết, queue xem lượt giao đã xong.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai bản Node.js. Fixture giữ job ở đầu queue khi chưa ack và gọi lại lần nữa sau lỗi đầu tiên. Lỗi được chèn ngay trước khi lưu kết quả.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So thời điểm ack và thời điểm dữ liệu kết quả xuất hiện. Bằng fault injection, dừng worker lần lượt trước và sau lúc ghi để kiểm mất việc và giao trùng.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Worker log theo job ID, mô phỏng crash và màn hình trạng thái job trong môi trường test.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Ack sau khi kết quả đã được lưu. Trong queue thật, xử lý timeout hoặc mất lease theo hợp đồng queue và bảo đảm bước ghi kết quả chịu được việc giao lại.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> pending = [<span class="tk-str">&quot;export-1&quot;</span>];
+<span class="tk-kw">const</span> results = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+
+<span class="tk-kw">function</span> <span class="tk-fn">deliver</span>(crash) {
+  <span class="tk-kw">const</span> id = pending[<span class="tk-num">0</span>];
+  <span class="tk-kw">if</span> (!id) <span class="tk-kw">return</span>;
+  pending.<span class="tk-fn">shift</span>();
+  <span class="tk-kw">if</span> (crash) <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;worker stopped&quot;</span>);
+  results.<span class="tk-kw">set</span>(id, <span class="tk-str">&quot;ready&quot;</span>);
+}
+
+<span class="tk-kw">try</span> {
+  <span class="tk-fn">deliver</span>(<span class="tk-kw">true</span>);
+} <span class="tk-kw">catch</span> (error) {
+  console.<span class="tk-fn">log</span>(error.message);
+}
+<span class="tk-fn">deliver</span>(<span class="tk-kw">false</span>);
+console.<span class="tk-fn">log</span>(results.<span class="tk-kw">get</span>(<span class="tk-str">&quot;export-1&quot;</span>) ?? <span class="tk-str">&quot;missing&quot;</span>);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">worker stopped
+missing</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> pending = [<span class="tk-str">&quot;export-1&quot;</span>];
+<span class="tk-kw">const</span> results = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+
+<span class="tk-kw">function</span> <span class="tk-fn">deliver</span>(crash) {
+  <span class="tk-kw">const</span> id = pending[<span class="tk-num">0</span>];
+  <span class="tk-kw">if</span> (!id) <span class="tk-kw">return</span>;
+  <span class="tk-kw">if</span> (crash) <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;worker stopped&quot;</span>);
+  results.<span class="tk-kw">set</span>(id, <span class="tk-str">&quot;ready&quot;</span>);
+  pending.<span class="tk-fn">shift</span>();
+}
+
+<span class="tk-kw">try</span> {
+  <span class="tk-fn">deliver</span>(<span class="tk-kw">true</span>);
+} <span class="tk-kw">catch</span> (error) {
+  console.<span class="tk-fn">log</span>(error.message);
+}
+<span class="tk-fn">deliver</span>(<span class="tk-kw">false</span>);
+console.<span class="tk-fn">log</span>(results.<span class="tk-kw">get</span>(<span class="tk-str">&quot;export-1&quot;</span>) ?? <span class="tk-str">&quot;missing&quot;</span>);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">worker stopped
+ready</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Ack muộn mở lại đường phục hồi khi worker chết trước ghi. Nếu worker chết sau ghi mà trước ack, lượt sau có thể chạy lại. Một artifact hoàn chỉnh được commit theo job ID giúp lần giao lại nhận ra kết quả cũ.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm ba điểm dừng. Dừng trước ghi, sau ghi trước ack và sau ack. Xác nhận job cuối cùng có kết quả và lượt giao trùng không tạo thêm tác động.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ tìm mốc ack và mốc lưu kết quả. Nếu worker ack ngay lúc nhận, queue sẽ không giao lại khi worker chết trước khi ghi. Tôi chuyển ack xuống sau bước lưu, rồi thử thêm điểm dừng ngay trước ack để kiểm trường hợp bị giao trùng.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>NestJS</td><td>Technical Skills + Experience</td><td>Smart Hub, PIM</td><td>Xây NestJS API cho tìm sản phẩm bằng ảnh ở Smart Hub. Mở rộng NestJS ETL services ở PIM.</td><td>Có minh chứng dự án</td><td>Dẫn phần API hoặc ETL đã làm. Worker, retry và outbox trong bài là kiến thức bổ trợ phỏng vấn.</td></tr><tr><td>REST APIs</td><td>Technical Skills + Experience</td><td>Attainia</td><td>Mở rộng REST API của approval workflow, gồm kiểm sửa, xóa, thay workflow, hủy và lưu trữ phiếu.</td><td>Có minh chứng dự án</td><td>Có thể giải thích thêm cách bảo vệ chuyển trạng thái như một thiết kế giả định. Chi tiết triển khai thật dùng [điền chi tiết thực tế].</td></tr><tr><td>Payment Validation, Payment Flows</td><td>Experience</td><td>Attainia, Kardsys</td><td>Làm phần kiểm tra thanh toán trên màn hình requisition và invoice ở Attainia. Làm luồng thanh toán nội địa, quốc tế và nạp tiền ở Kardsys.</td><td>Có minh chứng dự án</td><td>Nêu cách UI thể hiện kết quả chưa rõ trong một tình huống minh họa. Dedupe thanh toán phía backend là kiến thức bổ trợ phỏng vấn.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">Can two requests race in a single Node.js process?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Hai request có thể tranh chấp trong một tiến trình Node.js không?</p></div><div class="en-field"><strong>Answer:</strong> <p>Yes. One request can wait for the database while another request reads the same state. I check the condition again as part of the database write.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Có. Một request có thể chờ database trong khi request khác đọc cùng trạng thái. Tôi kiểm tra lại điều kiện ngay trong bước ghi DB.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>race /reɪs/ tranh chấp; state /steɪt/ trạng thái</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>While + chủ ngữ + động từ</code> mô tả hai hành động diễn ra cùng khoảng thời gian.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">Why should a retry use the same idempotency key?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao lần thử lại cần dùng cùng idempotency key?</p></div><div class="en-field"><strong>Answer:</strong> <p>The key identifies one operation. With the same key and payload, the server can return the saved result.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Key nhận diện một thao tác. Với cùng key và payload, server có thể trả kết quả đã lưu.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>identify /aɪˈdɛntəˌfaɪ/ nhận diện; payload /ˈpeɪˌloʊd/ dữ liệu gửi</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>With + danh từ</code> nêu dữ liệu hoặc điều kiện đi kèm hành động.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">Does a timeout tell you if the server saved the change?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Timeout có cho biết server đã lưu thay đổi chưa không?</p></div><div class="en-field"><strong>Answer:</strong> <p>The server may have saved the change before the response was lost. I would check the operation status before starting a new operation.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Server có thể đã lưu thay đổi trước khi response bị mất. Tôi sẽ kiểm tra trạng thái trước khi bắt đầu một thao tác mới.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>timeout /ˈtaɪmˌaʊt/ hết thời gian chờ; lost /lɔst/ bị mất</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>May have + quá khứ phân từ</code> diễn tả một việc có thể đã xảy ra.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">Why add jitter to retry delays?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao thêm jitter vào thời gian chờ trước khi retry?</p></div><div class="en-field"><strong>Answer:</strong> <p>Many clients can fail at the same time. Jitter helps them retry at different times. This reduces traffic spikes.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nhiều client có thể gặp lỗi cùng lúc. Jitter giúp chúng thử lại ở các thời điểm khác nhau. Cách này giảm các đợt tải tăng vọt.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>delay /dɪˈleɪ/ khoảng chờ; spike /spaɪk/ đợt tăng vọt</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Them</code> thay cho danh từ số nhiều <code>clients</code>.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">When should a worker acknowledge a job?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào worker nên ack một job?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would acknowledge the job after saving the result. If the queue delivers the same job again, the worker can check its job ID.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ ack job sau khi lưu kết quả. Nếu queue giao lại cùng job, worker có thể kiểm tra job ID.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>acknowledge /əkˈnɑlɪdʒ/ xác nhận; deliver /dɪˈlɪvɚ/ giao</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>After + động từ thêm -ing</code> diễn tả việc đã làm trước khi ack.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">What should a client do after it receives a 202 response?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Client nên làm gì sau khi nhận response 202?</p></div><div class="en-field"><strong>Answer:</strong> <p>The client can show that the job is pending. It can use the job ID to check when the result is ready.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Client có thể hiển thị job đang chờ. Client dùng job ID để kiểm tra khi nào có kết quả.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>pending /ˈpɛndɪŋ/ đang chờ; ready /ˈrɛdi/ sẵn sàng</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>That + mệnh đề</code> trong <code>show that the job is pending</code> nêu nội dung được hiển thị.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Hai ý định khác nhau có thể tranh cùng một tài nguyên. Hai lần gửi của một ý định cần cùng danh tính để phát lại kết quả.</li><li>Timeout phía gọi có thể đến trước hoặc sau commit. UI cần thể hiện trạng thái chưa xác nhận được và có đường tra cứu.</li><li>Job được nhận bền vững trước <code>202</code>. Ack sau khi có kết quả bền vững và chuẩn bị cho khả năng giao lại.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Ghi có điều kiện trên DB bảo vệ bất biến đơn giản ở lúc ghi. Xem khả năng phải chờ và kiểm lại điều kiện theo isolation thực tế.</li><li>Unique scope và key → claim bằng insert nguyên tử → ghi hiệu ứng local và response trong cùng transaction → đọc lại và so fingerprint.</li><li>Retry cần lỗi phù hợp, thao tác có thể lặp an toàn, giới hạn lần thử, backoff có jitter và deadline tổng.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Dùng lock trong RAM qua nhiều instance, tách kiểm key và ghi key, hoặc đổi key sau timeout.</li><li>Thấy <code>409</code> là retry vô điều kiện. Đọc mã lỗi và chính sách riêng của endpoint trước.</li><li>Ack trước khi lưu kết quả, hoặc ack muộn rồi giả định worker chỉ chạy một lần.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Dùng operation ID ổn định để nối API, worker và trang trạng thái. Đo tuổi job cũ nhất, tỷ lệ retry và thời gian hoàn tất.</li><li>Phân nhánh lỗi bất ngờ với lỗi tạm thời. Khi dependency quá tải, giới hạn concurrency và nhận việc theo năng lực xử lý.</li><li>Với phát sự kiện từ DB, cân nhắc outbox và consumer dedupe như kiến thức bổ trợ. Với dịch vụ ngoài, xây đường tra cứu hoặc đối soát kết quả chưa rõ.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Conditional update, unique constraint, request fingerprint, response replay, deadline, full jitter, durable job, redelivery, transactional outbox.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu request thua insert nhưng statement chưa nhìn thấy hàng thắng, vì sao đọc bằng statement mới có thể thấy ở <code>READ COMMITTED</code>?</li><li>Nếu dịch vụ ngoài trả timeout sau khi có thể đã thực hiện tác động, operation ID nào được giữ và phía nào có quyền xác nhận kết quả?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 4.7:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="4.7" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 4: Backend Engineering</span>
+              <span data-part-progress-text="4">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="4" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/04-backend/06-dto-validation-logging.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">4.6 — DTO, Validation, Error Handling và Logging</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">5.1 — PostgreSQL, SQL, Relationship và Normalization</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+  <script defer src="../../assets/js/simulators.js"></script>
+  <script defer src="../../assets/js/simulators/idempotency-retry.js"></script>
+</body>
+</html>

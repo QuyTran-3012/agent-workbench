@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>8.2 SSO, OAuth 2.0, OpenID Connect và TOTP — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="8.2" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson is-current" data-lesson-link="8.2" aria-current="page"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 8: Security &amp; Authentication</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 8.2</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 8.2</span>
+        <span class="badge badge-p0">P0</span>
+        <span class="badge badge-neutral">Senior</span>
+        <span class="badge badge-neutral">55 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="8.2" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>SSO, OAuth 2.0, OpenID Connect và TOTP</h1>
+      <div class="lesson-summary"><p>Vì sao đăng nhập ở App A có thể mở App B, nhưng khi đăng xuất hai ứng dụng lại có trạng thái khác nhau? Bài này theo luồng SSO từ redirect, đổi code đến logout, rồi đi vào cách xác minh và reset TOTP. CV ghi nhận phạm vi tích hợp portal, coordinated logout và TOTP reset tại Smart Exchange.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Vẽ được luồng Authorization Code + PKCE và phân biệt access token với ID token.</li><li>Chỉ đúng nơi tạo và kiểm <code>state</code>, <code>nonce</code> và <code>code_verifier</code>.</li><li>Giải thích được cách tìm và thu hồi phiên RP qua front-channel hoặc back-channel.</li><li>Tính được mã TOTP từ test vector, chọn cửa sổ thời gian và mô tả cách chặn dùng lại counter.</li><li>Lập được các bước reset TOTP có xác minh lại và kế hoạch kiểm thử.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=sso" class="chip chip-link">SSO, Password Management, Coordinated Logout</a><a href="../../cv-skill-mapping.html?skill=totp" class="chip chip-link">TOTP Reset</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="chip chip-link">8.1 Authentication, Session, Cookie và JWT</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-single-sign-on"><td>single sign-on</td><td>/ˈsɪŋɡəl ˈsaɪn ˌɑn/</td><td>đăng nhập một lần</td><td>Nhiều ứng dụng dựa trên phiên tại bên cung cấp danh tính</td></tr><tr id="term-identity-provider"><td>identity provider</td><td>/aɪˈdɛntəti prəˈvaɪdɚ/</td><td>bên cung cấp danh tính</td><td>Xác thực người dùng và xác nhận danh tính cho client</td></tr><tr id="term-relying-party"><td>relying party</td><td>/rɪˈlaɪɪŋ ˈpɑrti/</td><td>bên tin cậy</td><td>Ứng dụng OIDC dùng thông tin do OpenID Provider cấp</td></tr><tr id="term-authorization-code"><td>authorization code</td><td>/ˌɔθərəˈzeɪʃən koʊd/</td><td>mã ủy quyền</td><td>Mã ngắn hạn, dùng một lần tại token endpoint</td></tr><tr id="term-verifier"><td>verifier</td><td>/ˈvɛrəˌfaɪɚ/</td><td>giá trị đối chứng</td><td>Chuỗi ngẫu nhiên giữ ở client trong giao dịch PKCE</td></tr><tr id="term-challenge"><td>challenge</td><td>/ˈtʃælɪndʒ/</td><td>thử thách</td><td>Giá trị dẫn xuất từ verifier gửi trong authorization request</td></tr><tr id="term-nonce"><td>nonce</td><td>/nɑns/</td><td>giá trị dùng một lần</td><td>Ràng buộc ID token với một giao dịch xác thực</td></tr><tr id="term-front-channel"><td>front-channel</td><td>/ˈfrʌnt ˌtʃænəl/</td><td>kênh qua browser</td><td>Thông điệp đi qua user agent</td></tr><tr id="term-back-channel"><td>back-channel</td><td>/ˈbæk ˌtʃænəl/</td><td>kênh server trực tiếp</td><td>Server của provider trao đổi trực tiếp với server ứng dụng</td></tr><tr id="term-time-step"><td>time step</td><td>/ˈtaɪm ˌstɛp/</td><td>bước thời gian</td><td>Khoảng thời gian dùng cùng counter trong TOTP</td></tr><tr id="term-clock-drift"><td>clock drift</td><td>/ˈklɑk ˌdrɪft/</td><td>lệch đồng hồ</td><td>Chênh lệch thời gian giữa authenticator và verifier</td></tr><tr id="term-replay"><td>replay</td><td>/ˈriˌpleɪ/</td><td>dùng lại</td><td>Gửi lại thông điệp hoặc mã đã được chấp nhận</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-sso-la-hanh-vi-oauth-va-oidc-la-giao-thuc">WHAT: SSO là hành vi, OAuth và OIDC là giao thức</h3>
+<p>SSO cho phép nhiều ứng dụng hưởng lợi từ một phiên đăng nhập tại provider. Mỗi ứng dụng, hay RP, có thể có phiên cục bộ riêng. Khi mở App B, browser quay qua OpenID Provider (OP). Nếu phiên OP còn hiệu lực và policy cho phép, OP có thể hoàn tất yêu cầu mà không hỏi lại mật khẩu.</p>
+<p>OAuth 2.0 là khung ủy quyền để client lấy access token dùng với resource server. OIDC thêm lớp danh tính bằng scope <code>openid</code> và ID token để RP xác minh lần xác thực. ID token dành cho RP và chứa thông tin như issuer, subject, audience. Access token dành cho resource server. Các kiểm tra JWT chung xem bài 8.1. <a href="https://www.rfc-editor.org/rfc/rfc6749" target="_blank" rel="noopener noreferrer">RFC 6749</a>, <a href="https://openid.net/specs/openid-connect-core-1_0.html" target="_blank" rel="noopener noreferrer">OpenID Connect Core</a></p>
+<h3 id="why-code-di-qua-browser-token-duoc-doi-o-endpoint-rieng">WHY: Code đi qua browser, token được đổi ở endpoint riêng</h3>
+<p>Authorization Code + PKCE giữ code ngắn hạn và ràng buộc lần đổi code vào giao dịch đã gửi challenge. Client tạo verifier ngẫu nhiên riêng cho mỗi lượt, giữ nó trong ngữ cảnh giao dịch và gửi challenge <code>S256</code>. Khi đổi code, authorization server tính lại challenge từ verifier. Confidential client vẫn phải xác thực client theo cấu hình. Implicit là luồng cũ đưa access token vào authorization response, nên tránh dùng trong thiết kế mới theo RFC 9700. <a href="https://www.rfc-editor.org/rfc/rfc7636.html#section-4" target="_blank" rel="noopener noreferrer">RFC 7636</a>, <a href="https://www.rfc-editor.org/rfc/rfc9700.html#section-2.1" target="_blank" rel="noopener noreferrer">RFC 9700</a></p>
+<h3 id="how-gan-moi-gia-tri-voi-dung-noi-kiem-tra">HOW: Gắn mỗi giá trị với đúng nơi kiểm tra</h3>
+<p><code>state</code> liên hệ callback với yêu cầu được khởi tạo từ user agent. Client tạo, lưu theo giao dịch rồi kiểm giá trị trả về trước khi tiếp tục. <code>nonce</code> được gửi trong authentication request và kiểm trong ID token nếu đã gửi. PKCE ràng buộc code với verifier và được xác minh ở token endpoint. Có cấu hình PKCE hoặc OIDC hỗ trợ bảo vệ CSRF theo điều kiện của RFC 9700. Bộ ví dụ dùng cả ba để mỗi phép kiểm có vai trò rõ.</p>
+<p>TOTP tạo mã từ shared secret và counter theo Unix time. Authenticator và verifier thống nhất <code>T0</code>, time step, HMAC và số chữ số. Verifier kiểm quanh counter hiện tại với cửa sổ nhỏ theo policy, rồi ghi nhận time step đã dùng bằng thao tác nguyên tử. Mã đã được chấp nhận trong cửa sổ phải bị từ chối nếu xuất hiện lại. <a href="https://www.rfc-editor.org/rfc/rfc6238.html#section-5.2" target="_blank" rel="noopener noreferrer">RFC 6238</a></p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng OIDC cho đăng nhập liên ứng dụng. Nếu mục tiêu là cho client truy cập API với quyền được cấp, chỉ riêng việc có access token chưa đủ để thay hợp đồng xác thực người dùng.</li><li>Dùng back-channel logout khi OP và RP hỗ trợ và RP có kho phiên để vô hiệu hóa trực tiếp. Front-channel đi qua browser nên phụ thuộc việc tải iframe và các chính sách browser.</li><li>Dùng TOTP khi thiết bị tạo mã cần hoạt động offline. Với luồng cần MFA chống phishing, cân nhắc WebAuthn với public-key credential ràng buộc với RP. <a href="https://www.w3.org/TR/webauthn-3/" target="_blank" rel="noopener noreferrer">W3C, Web Authentication</a></li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Đăng xuất OP và vô hiệu hóa phiên từng RP là hai bước. Hủy phiên ở một RP cũng chưa tự hủy các phiên còn lại.</li><li>Cửa sổ lệch giờ xét số time step. Chấp nhận một step lùi không đồng nghĩa cấp thêm đúng 30 giây cho mọi mã.</li><li>Reset TOTP thay enrollment và cần xác minh danh tính theo luồng recovery. Đồng bộ giờ chỉ giải quyết chênh lệch thời gian.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <div class="table-wrap"><table><thead><tr><th>Bước</th><th>Bên thực hiện</th><th>Điều được kiểm hoặc ràng buộc</th></tr></thead><tbody><tr><td>1. Khởi tạo</td><td>RP</td><td>Lưu giao dịch ngắn hạn với issuer, redirect URI, state, nonce và verifier</td></tr><tr><td>2. Authorize</td><td>OP</td><td>Khớp client và redirect URI đã đăng ký; dùng phiên OP hoặc yêu cầu xác thực</td></tr><tr><td>3. Callback</td><td>RP</td><td>Khớp state và giao dịch hiện hành; đối chiếu issuer theo cấu hình và bảo vệ mix-up nếu có nhiều issuer</td></tr><tr><td>4. Đổi code</td><td>RP và OP</td><td>Gửi code, redirect URI tương ứng và verifier; OP kiểm client khi áp dụng và đối chiếu challenge</td></tr><tr><td>5. Nhận danh tính</td><td>RP</td><td>Verify ID token theo profile, kiểm issuer, audience, hạn và nonce nếu đã gửi</td></tr><tr><td>6. Tạo phiên</td><td>RP</td><td>Liên kết phiên cục bộ với issuer, subject và <code>sid</code> nếu được cung cấp</td></tr></tbody></table></div>
+<p>Dùng cặp <code>(iss, sub)</code> để nhận diện chủ thể tại RP. Với pairwise subject, cùng một người có thể có <code>sub</code> khác nhau tại các sector khác nhau. Kiểm <code>aud</code> chứa client ID của RP và từ chối audience bổ sung mà RP không tin cậy. Áp yêu cầu <code>azp</code> theo extension và profile đã chọn. Email có thể thay đổi. <a href="https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation" target="_blank" rel="noopener noreferrer">OpenID Connect Core, ID Token Validation</a></p>
+<p>Với RP-initiated logout, RP điều hướng browser tới <code>end_session_endpoint</code> của OP. <code>id_token_hint</code> giúp OP xác định phiên cần kết thúc. Nếu yêu cầu quay về ứng dụng, OP kiểm <code>post_logout_redirect_uri</code> đã đăng ký; RP có thể dùng <code>state</code> để liên kết lượt quay về với yêu cầu logout. Sau đó việc OP thông báo tới từng RP đi theo kênh đã cấu hình. <a href="https://openid.net/specs/openid-connect-rpinitiated-1_0.html" target="_blank" rel="noopener noreferrer">OIDC RP-Initiated Logout</a></p>
+<p>Khi front-channel logout, OP tải URI logout đã đăng ký của RP qua browser bằng iframe. Nếu gửi <code>iss</code> hoặc <code>sid</code>, OP phải gửi cả hai để RP có thể đối chiếu phiên. Trạng thái RP trong iframe có thể bị hạn chế bởi chính sách third-party. Back-channel dùng HTTP POST từ OP với <code>logout_token</code>. RP kiểm chữ ký và thuật toán, <code>iss</code>, <code>aud</code>, <code>iat</code>, <code>exp</code> theo đặc tả, và đúng event back-channel logout trong <code>events</code>. Token phải có <code>sid</code> hoặc <code>sub</code> hoặc cả hai, và vắng <code>nonce</code>. <code>jti</code> có thể dùng để phát hiện thông báo trùng. Với <code>sid</code>, tìm phiên trong phạm vi issuer; nếu chỉ có <code>sub</code>, kết thúc các phiên phù hợp của chủ thể tại RP. <a href="https://openid.net/specs/openid-connect-frontchannel-1_0.html" target="_blank" rel="noopener noreferrer">OIDC Front-Channel Logout</a>, <a href="https://openid.net/specs/openid-connect-backchannel-1_0.html" target="_blank" rel="noopener noreferrer">OIDC Back-Channel Logout</a></p>
+<p>TOTP tính <code>T = floor((time - T0) / X)</code>, encode counter thành 8 byte big-endian, tính HMAC, lấy dynamic offset từ 4 bit thấp của byte cuối, trích 31 bit rồi lấy modulo theo số chữ số. RFC 6238 dùng mặc định 30 giây và khuyên giới hạn độ trễ truyền thông thường ở tối đa một bước. Cửa sổ cho drift phụ thuộc policy, chẳng hạn xét step trước và hiện tại khi phù hợp. Mở rộng cửa sổ làm tăng số mã hợp lệ đồng thời, vì vậy cần rate limit và chống replay. <a href="https://www.rfc-editor.org/rfc/rfc6238.html" target="_blank" rel="noopener noreferrer">RFC 6238</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Sơ đồ coi OP là một dịch vụ và mỗi RP có một kho phiên. Sản phẩm có thể triển khai theo cụm, với nhiều tab, endpoint logout độc lập và lỗi chuyển thông báo. RP nên xử lý logout idempotent và theo dõi cả việc nhận thông báo lẫn kết quả thu hồi phiên. TOTP cần cho verifier sử dụng shared secret, chẳng hạn giải mã từ kho được bảo vệ hoặc thực hiện HMAC trong nơi quản lý khóa. Hạn chế quyền truy cập và cập nhật counter nguyên tử xuyên instance. Khi thay enrollment, tách trạng thái counter của khóa mới với khóa cũ.</p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-seq" data-diagram="seq"><figcaption class="diagram-title">Tạo phiên RP với Authorization Code và PKCE</figcaption><div class="diagram-scroll"><svg role="img" aria-labelledby="diag-title-seq-17" viewBox="0 0 609 536" width="609" height="536" class="diagram-svg diagram-seq"><title id="diag-title-seq-17">Tạo phiên RP với Authorization Code và PKCE</title><defs><marker id="seq-arrow-17" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="diag-arrowhead"/></marker></defs><line x1="82" y1="54" x2="82" y2="482" class="diag-lifeline"/><line x1="300" y1="54" x2="300" y2="482" class="diag-lifeline"/><line x1="527" y1="54" x2="527" y2="482" class="diag-lifeline"/><g class="seq-actor"><rect x="28" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="40" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Browser</tspan></text></g><g class="seq-actor"><rect x="246" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="300" y="40" text-anchor="middle" class="diag-node-text"><tspan x="300" dy="0">RP</tspan></text></g><g class="seq-actor"><rect x="473" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="527" y="40" text-anchor="middle" class="diag-node-text"><tspan x="527" dy="0">OP</tspan></text></g><g class="seq-msg"><line x1="82" y1="102" x2="296" y2="102" class="diag-arrow" marker-end="url(#seq-arrow-17)"/><rect x="118.5" y="76" width="145" height="20" rx="4" class="diag-label-bg"/><text x="191" y="89" text-anchor="middle" class="diag-edge-text"><tspan x="191" dy="0">Bắt đầu đăng nhập</tspan></text></g><g class="seq-msg"><line x1="300" y1="166" x2="86" y2="166" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-17)"/><rect x="99.5" y="124" width="183" height="36" rx="4" class="diag-label-bg"/><text x="191" y="137" text-anchor="middle" class="diag-edge-text"><tspan x="191" dy="0">Redirect với state,</tspan><tspan x="191" dy="16">nonce và challenge S256</tspan></text></g><g class="seq-msg"><line x1="82" y1="214" x2="523" y2="214" class="diag-arrow" marker-end="url(#seq-arrow-17)"/><rect x="220.5" y="188" width="168" height="20" rx="4" class="diag-label-bg"/><text x="304.5" y="201" text-anchor="middle" class="diag-edge-text"><tspan x="304.5" dy="0">Authorization request</tspan></text></g><g class="seq-msg"><line x1="527" y1="262" x2="86" y2="262" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-17)"/><rect x="179.5" y="236" width="250" height="20" rx="4" class="diag-label-bg"/><text x="304.5" y="249" text-anchor="middle" class="diag-edge-text"><tspan x="304.5" dy="0">Redirect về RP với code và state</tspan></text></g><g class="seq-msg"><line x1="82" y1="310" x2="296" y2="310" class="diag-arrow" marker-end="url(#seq-arrow-17)"/><rect x="155" y="284" width="72" height="20" rx="4" class="diag-label-bg"/><text x="191" y="297" text-anchor="middle" class="diag-edge-text"><tspan x="191" dy="0">Callback</tspan></text></g><g class="seq-msg"><line x1="300" y1="358" x2="523" y2="358" class="diag-arrow" marker-end="url(#seq-arrow-17)"/><rect x="331" y="332" width="165" height="20" rx="4" class="diag-label-bg"/><text x="413.5" y="345" text-anchor="middle" class="diag-edge-text"><tspan x="413.5" dy="0">Đổi code kèm verifier</tspan></text></g><g class="seq-msg"><line x1="527" y1="406" x2="304" y2="406" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-17)"/><rect x="317" y="380" width="193" height="20" rx="4" class="diag-label-bg"/><text x="413.5" y="393" text-anchor="middle" class="diag-edge-text"><tspan x="413.5" dy="0">ID token và access token</tspan></text></g><g class="seq-msg"><line x1="300" y1="454" x2="86" y2="454" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-17)"/><rect x="99" y="428" width="184" height="20" rx="4" class="diag-label-bg"/><text x="191" y="441" text-anchor="middle" class="diag-edge-text"><tspan x="191" dy="0">Tạo cookie của phiên RP</tspan></text></g><g class="seq-actor"><rect x="28" y="482" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="506" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">Browser</tspan></text></g><g class="seq-actor"><rect x="246" y="482" width="108" height="38" rx="8" class="diag-node-box"/><text x="300" y="506" text-anchor="middle" class="diag-node-text"><tspan x="300" dy="0">RP</tspan></text></g><g class="seq-actor"><rect x="473" y="482" width="108" height="38" rx="8" class="diag-node-box"/><text x="527" y="506" text-anchor="middle" class="diag-node-text"><tspan x="527" dy="0">OP</tspan></text></g></svg></div></figure>
+<p>Đọc từ trên xuống. Hai redirect đi qua browser, còn token exchange ở ví dụ này đi từ backend RP. Khi browser trở lại callback, RP kiểm giao dịch trước khi dùng code. Sau đó RP xác minh ID token và thiết lập phiên riêng.</p>
+<p>Trong simulator SSO, chọn <strong>Đăng nhập App A</strong> rồi <strong>Bước kế</strong> cho tới khi có phiên. Làm tiếp với <strong>Đăng nhập App B</strong> và theo dõi đoạn dùng lại phiên OP. Chọn <strong>Đăng xuất từ App A</strong> và dừng ở từng bước để nhận diện phiên OP và phiên RP nào đã bị xóa. Dùng bảng cơ chế để đối chiếu với chính sách logout thực tế.</p>
+      <div class="sim-stack"><div class="sim" data-sim="sso-flow"></div></div>
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-tinh-pkce-s256-bang-test-vector">Ví dụ 1: Tính PKCE S256 bằng test vector</h3>
+<p>Dùng verifier công khai ở phụ lục RFC 7636 để thấy thách thức chính xác là gì.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { createHash } <span class="tk-kw">from</span> <span class="tk-str">&quot;node:crypto&quot;</span>;
+
+<span class="tk-kw">const</span> verifier = <span class="tk-str">&quot;dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk&quot;</span>;
+console.<span class="tk-fn">log</span>(<span class="tk-fn">createHash</span>(<span class="tk-str">&quot;sha256&quot;</span>).<span class="tk-fn">update</span>(verifier, <span class="tk-str">&quot;ascii&quot;</span>).<span class="tk-fn">digest</span>(<span class="tk-str">&quot;base64url&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM</code></pre></div>
+<p>Hash nhận bytes ASCII của chính chuỗi verifier, sau đó digest được encode base64url không padding. Ở authorization request chỉ gửi challenge và phương thức <code>S256</code>. Khi đổi code mới gửi verifier. <a href="https://www.rfc-editor.org/rfc/rfc7636.html#appendix-B" target="_blank" rel="noopener noreferrer">RFC 7636, Appendix B</a></p>
+<p><strong>Lỗi thường gặp</strong> Decode verifier thành bytes trước khi hash, hoặc gửi digest hex.</p>
+<p><strong>Ứng dụng production</strong> Dùng thư viện giao thức; khi tự tạo giá trị đầu vào cho thư viện, dùng nguồn ngẫu nhiên mật mã cho từng giao dịch, chẳng hạn base64url từ 32 byte ngẫu nhiên. Giá trị cố định chỉ phục vụ test vector.</p>
+<h3 id="vi-du-2-doi-chieu-test-vector-totp-sha-1">Ví dụ 2: Đối chiếu test vector TOTP SHA-1</h3>
+<p>Dùng secret ASCII công khai trong RFC 6238 với mốc Unix time 59 giây và cấu hình tám chữ số của test vector.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { createHmac } <span class="tk-kw">from</span> <span class="tk-str">&quot;node:crypto&quot;</span>;
+
+<span class="tk-kw">const</span> seconds = <span class="tk-num">59</span>;
+<span class="tk-kw">const</span> counter = <span class="tk-type">Buffer</span>.<span class="tk-fn">alloc</span>(<span class="tk-num">8</span>);
+counter.<span class="tk-fn">writeBigUInt64BE</span>(<span class="tk-fn">BigInt</span>(<span class="tk-type">Math</span>.<span class="tk-fn">floor</span>(seconds / <span class="tk-num">30</span>)));
+<span class="tk-kw">const</span> hash = <span class="tk-fn">createHmac</span>(<span class="tk-str">&quot;sha1&quot;</span>, <span class="tk-str">&quot;12345678901234567890&quot;</span>).<span class="tk-fn">update</span>(counter).<span class="tk-fn">digest</span>();
+<span class="tk-kw">const</span> offset = hash[hash.length - <span class="tk-num">1</span>] &amp; <span class="tk-num">0x0f</span>;
+<span class="tk-kw">const</span> value = hash.<span class="tk-fn">readUInt32BE</span>(offset) &amp; <span class="tk-num">0x7fffffff</span>;
+console.<span class="tk-fn">log</span>(counter.<span class="tk-fn">readBigUInt64BE</span>().<span class="tk-fn">toString</span>());
+console.<span class="tk-fn">log</span>(<span class="tk-type">String</span>(value % 100_000_000).<span class="tk-fn">padStart</span>(<span class="tk-num">8</span>, <span class="tk-str">&quot;0&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">1
+94287082</code></pre></div>
+<p>Counter bằng 1 vì thời gian nằm trong bước thứ hai tính từ epoch. HMAC dùng 8 byte counter. Sau truncation, modulo lấy tám chữ số và <code>padStart</code> giữ các số 0 ở đầu. <a href="https://www.rfc-editor.org/rfc/rfc6238.html#appendix-B" target="_blank" rel="noopener noreferrer">RFC 6238, Appendix B</a></p>
+<p><strong>Lỗi thường gặp</strong> Hash chuỗi thập phân của counter hoặc parse mã thành số ngay ở UI rồi làm mất số 0 đầu.</p>
+<p><strong>Ứng dụng production</strong> Dùng thư viện TOTP đã kiểm test vector và cấu hình thống nhất với authenticator. Giữ secret ngoài log và chỉ lưu trữ ở nơi verifier được phép đọc.</p>
+<h3 id="vi-du-3-chon-cua-so-thoi-gian-truoc-khi-so-ma">Ví dụ 3: Chọn cửa sổ thời gian trước khi so mã</h3>
+<p>Mô phỏng chỉ xét step hiện tại và step liền trước để dung nạp việc nhập mã ngay lúc chuyển bước.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> step = timeSeconds =&gt; <span class="tk-type">Math</span>.<span class="tk-fn">floor</span>(timeSeconds / <span class="tk-num">30</span>);
+<span class="tk-kw">const</span> serverStep = <span class="tk-fn">step</span>(<span class="tk-num">61</span>);
+<span class="tk-kw">const</span> acceptedSteps = [serverStep, serverStep - <span class="tk-num">1</span>];
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> generatedAt <span class="tk-kw">of</span> [<span class="tk-num">29</span>, <span class="tk-num">59</span>, <span class="tk-num">61</span>]) {
+  console.<span class="tk-fn">log</span>(generatedAt, acceptedSteps.<span class="tk-fn">includes</span>(<span class="tk-fn">step</span>(generatedAt)));
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">29 false
+59 true
+61 true</code></pre></div>
+<p>Server ở giây 61 tính step 2 và thử step 1. Mã sinh ở giây 29 thuộc step 0. <code>true</code> ở đây chỉ nghĩa là step nằm trong phạm vi xét. Verifier thật còn phải so mã, kiểm giới hạn lượt và đánh dấu counter đã dùng.</p>
+<p><strong>Lỗi thường gặp</strong> Mở rộng cửa sổ tùy ý để chữa lỗi đồng hồ hoặc nhầm cửa sổ với TTL cố định tính từ lúc mở app.</p>
+<p><strong>Ứng dụng production</strong> Theo dõi sai lệch thời gian và lỗi qua ranh giới step bằng timestamp làm tròn. Lưu kết quả kiểm theo enrollment, không log mã nhập.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cơ chế</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Logout cục bộ tại RP</td><td>Một ứng dụng kiểm soát được phiên của mình</td><td>Phiên OP và các RP khác có thể còn</td><td>Chức năng kết thúc riêng phiên ứng dụng</td></tr><tr><td>OIDC front-channel</td><td>Dùng browser để chuyển thông báo đến các RP</td><td>Iframe, third-party policy và điều hướng có thể ảnh hưởng giao nhận</td><td>OP và RP hỗ trợ, có kiểm chứng trên browser cần phục vụ</td></tr><tr><td>OIDC back-channel</td><td>Server RP có thể đổi trạng thái phiên dù browser đã đóng</td><td>Cần endpoint, xác minh Logout Token và lập chỉ mục phiên</td><td>RP có kho phiên và cần xử lý đồng bộ phía server</td></tr><tr><td>TOTP</td><td>Thiết bị tạo mã offline, dễ tích hợp authenticator</td><td>Shared secret, lệch giờ và mã có thể bị phishing</td><td>MFA với policy chấp nhận mã nhập tay</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">SSO là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">sso</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>SSO là mô hình dùng lại lần đăng nhập tại một provider cho nhiều ứng dụng. Mỗi ứng dụng vẫn có thể tạo và quản lý phiên cục bộ của riêng mình.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>App B gửi authentication request và OP có thể dùng phiên hiện hành nếu đáp ứng policy. Yêu cầu xác thực mới hoặc MFA có thể khiến OP hỏi người dùng. <strong>Bẫy follow-up.</strong> Cookie phiên App A không cần được chia cho App B.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">OAuth 2.0 là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">sso</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>OAuth 2.0 là khung ủy quyền cho client truy cập tài nguyên bằng access token. Resource server quyết định quyền truy cập dựa trên token và chính sách của nó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Authorization server cấp token cho client theo grant; resource server có thể là dịch vụ khác. OAuth 2.0 tự nó không quy định ID token cho client. <strong>Bẫy follow-up.</strong> <code>client_credentials</code> có thể đại diện quyền của client mà không xác thực người dùng cuối.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">OpenID Connect là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">sso</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>OIDC thêm lớp danh tính trên OAuth 2.0. Ứng dụng yêu cầu scope <code>openid</code>, rồi xác minh ID token để biết OP đã xác thực chủ thể nào cho ứng dụng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>RP kiểm issuer, audience, thời hạn, chữ ký theo profile và nonce nếu đã gửi. Nếu dùng UserInfo, subject trả về phải khớp ID token. <strong>Bẫy follow-up.</strong> ID token hướng tới RP; API tài nguyên nhận access token theo hợp đồng riêng.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">PKCE là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">sso</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>PKCE buộc lượt đổi authorization code chứng minh biết verifier của giao dịch. Client gửi challenge trước, rồi gửi verifier khi đổi code để server kiểm hai giá trị khớp nhau.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với <code>S256</code>, challenge là base64url không padding của SHA-256 trên chuỗi verifier. Dùng verifier ngẫu nhiên cho mỗi lượt. <strong>Bẫy follow-up.</strong> Confidential client vẫn xác thực tại token endpoint theo cấu hình; PKCE gắn giao dịch, còn client authentication xác thực client.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">State, nonce và PKCE khác nhau ở điểm nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">sso</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Client kiểm <code>state</code> tại callback để khớp lượt đang mở. Client kiểm <code>nonce</code> trong ID token để khớp lần xác thực. Token endpoint kiểm verifier theo PKCE để khớp với code.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Ba giá trị được so ở các điểm khác nhau và bảo vệ các liên kết khác nhau. Giữ trạng thái ngắn hạn theo từng giao dịch và tiêu thụ đúng lượt. <strong>Bẫy follow-up.</strong> Bắt đầu hai lần đăng nhập không nên ghi đè cùng một slot rồi chờ callback về đúng thứ tự.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">TOTP là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">totp</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>TOTP là mã dùng một lần tạo từ secret chung và bước thời gian. Authenticator và server tính cùng thuật toán, nên thiết bị có thể sinh mã ngay cả khi offline.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Mặc định thường là step 30 giây theo RFC 6238. Counter là timestamp đã chia theo step, không phải số lần đăng nhập. <strong>Bẫy follow-up.</strong> Hai mã hiển thị giống nhau ở hai step có thể là trùng do modulo; đánh dấu replay theo enrollment và counter.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Vì sao nên chọn Authorization Code + PKCE cho ứng dụng mới?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">sso</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi chọn Code + PKCE vì browser chỉ nhận code trong authorization response, còn đổi code diễn ra ở token endpoint với verifier. Implicit từng đưa access token qua authorization response và đã lỗi thời cho thiết kế mới.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Code phải ngắn hạn, dùng một lần và gắn với client cùng redirect URI đã dùng. Dùng PKCE với <code>S256</code> và redirect URI đăng ký chính xác. <strong>Bẫy follow-up.</strong> Trong public client, nhúng cố định client secret vào bundle không biến nó thành confidential client.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Front-channel logout và back-channel logout khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">sso</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Front-channel gửi thông báo qua browser, thường bằng iframe. Back-channel gửi Logout Token từ OP thẳng đến RP, rồi RP xác minh và thu hồi phiên phía server.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu có <code>sid</code>, RP tìm phiên theo issuer và ID phiên OP; khi back-channel chỉ có <code>sub</code>, xử lý theo ngữ nghĩa logout đối với chủ thể. <strong>Bẫy follow-up.</strong> Một server nhận thông báo thành công vẫn cần vô hiệu hóa phiên tại kho mà request kế tiếp thực sự đọc.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Vì sao không nên tăng drift window để giảm lỗi TOTP?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">totp</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Cửa sổ rộng làm nhiều mã cùng được xét hợp lệ. Tôi sẽ kiểm đồng hồ và lỗi ở ranh giới step trước, rồi đặt cửa sổ nhỏ, rate limit và chặn mã đã dùng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Policy có thể chọn step hiện tại và một step quá khứ cho độ trễ, hoặc bù drift có giới hạn sau xác minh. Ghi nhận matched counter trong giao dịch nguyên tử. <strong>Bẫy follow-up.</strong> Rate limit không thay cho replay prevention khi hai request hợp lệ đến cùng lúc.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Quy trình reset TOTP cần kiểm tra những gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">totp</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ yêu cầu xác minh lại qua factor còn hiệu lực hoặc luồng recovery đã kiểm soát. Sau khi xác nhận enrollment mới hoạt động, tôi vô hiệu hóa secret cũ và ghi audit event.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Giới hạn tuổi và phạm vi của yêu cầu reset. Kích hoạt secret mới và hủy trạng thái cũ một cách nhất quán. Gửi thông báo phù hợp và áp policy cho các phiên có sẵn. <strong>Bẫy follow-up.</strong> Chỉ dựa vào cookie cũ đang đăng nhập có thể hạ mức bảo vệ của MFA.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Callback từ hai tab bị ghép nhầm lượt đăng nhập</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">auth</span>
+              
+              <span class="chip chip-sm">sso</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Hai tab khởi tạo hai lượt đăng nhập. Adapter lưu mọi giao dịch callback vào một slot chung.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Tab mở trước nhận lỗi đối chiếu state sau khi tab thứ hai bắt đầu luồng.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Ghi giao dịch mới vào cùng key ghi đè giao dịch cũ.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block. Tạo giao dịch A rồi B, sau đó kiểm tra giao dịch dùng cho callback A.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Theo correlation ID của giao dịch và xem thời điểm cấu hình ghi đè slot.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Fixture in-memory và browser test mở hai tab; lọc giá trị state, nonce và verifier khỏi log.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Lưu và đọc theo state trong namespace của session khởi tạo. Ví dụ chỉ có một session owner.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> pending = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+<span class="tk-kw">const</span> key = state =&gt; <span class="tk-str">&quot;login&quot;</span>;
+<span class="tk-kw">function</span> <span class="tk-fn">begin</span>(state, tx) { pending.<span class="tk-kw">set</span>(<span class="tk-fn">key</span>(state), { state, tx }); }
+<span class="tk-kw">function</span> <span class="tk-fn">match</span>(state) {
+  <span class="tk-kw">const</span> row = pending.<span class="tk-kw">get</span>(<span class="tk-fn">key</span>(state));
+  <span class="tk-kw">return</span> row?.state === state ? row.tx : <span class="tk-str">&quot;missing&quot;</span>;
+}
+<span class="tk-fn">begin</span>(<span class="tk-str">&quot;state-A&quot;</span>, <span class="tk-str">&quot;tab-A&quot;</span>);
+<span class="tk-fn">begin</span>(<span class="tk-str">&quot;state-B&quot;</span>, <span class="tk-str">&quot;tab-B&quot;</span>);
+console.<span class="tk-fn">log</span>(<span class="tk-fn">match</span>(<span class="tk-str">&quot;state-A&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">missing</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> pending = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+<span class="tk-kw">const</span> key = state =&gt; state;
+<span class="tk-kw">function</span> <span class="tk-fn">begin</span>(state, tx) { pending.<span class="tk-kw">set</span>(<span class="tk-fn">key</span>(state), { state, tx }); }
+<span class="tk-kw">function</span> <span class="tk-fn">match</span>(state) {
+  <span class="tk-kw">const</span> row = pending.<span class="tk-kw">get</span>(<span class="tk-fn">key</span>(state));
+  <span class="tk-kw">return</span> row?.state === state ? row.tx : <span class="tk-str">&quot;missing&quot;</span>;
+}
+<span class="tk-fn">begin</span>(<span class="tk-str">&quot;state-A&quot;</span>, <span class="tk-str">&quot;tab-A&quot;</span>);
+<span class="tk-fn">begin</span>(<span class="tk-str">&quot;state-B&quot;</span>, <span class="tk-str">&quot;tab-B&quot;</span>);
+console.<span class="tk-fn">log</span>(<span class="tk-fn">match</span>(<span class="tk-str">&quot;state-A&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">tab-A</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Nhiều giao dịch cùng tồn tại, nên cần TTL, giới hạn lưu và tiêu thụ đúng một lần ở adapter thật.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm hai callback về theo cả hai thứ tự và kiểm giao dịch đã hết hạn.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ so lượt callback với lượt tạo state. Nếu mỗi tab ghi cùng một slot, lượt mở sau đè lượt trước. Tôi lưu riêng theo giao dịch và kiểm cả hai thứ tự callback.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Thư viện PKCE tạo challenge khác test vector</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">auth</span>
+              
+              <span class="chip chip-sm">sso</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Adapter mới dùng crypto chuẩn nhưng cấu hình định dạng digest sai.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Fixture test yêu cầu 43 ký tự base64url, còn adapter trả 64 ký tự hex.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Digest SHA-256 giống bytes mong đợi, nhưng biểu diễn văn bản không đúng S256.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai phiên bản với cùng verifier công khai. So với challenge trong ví dụ 1.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Kiểm chiều dài và cách biểu diễn digest ngay sau hàm băm.</p></div>
+<div class="case-field"><h4>Tools</h4><p><code>node:crypto</code> và test vector RFC 7636 Appendix B.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đổi đúng định dạng của <code>digest</code> sang <code>base64url</code>.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { createHash } <span class="tk-kw">from</span> <span class="tk-str">&quot;node:crypto&quot;</span>;
+<span class="tk-kw">const</span> verifier = <span class="tk-str">&quot;dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk&quot;</span>;
+console.<span class="tk-fn">log</span>(<span class="tk-fn">createHash</span>(<span class="tk-str">&quot;sha256&quot;</span>).<span class="tk-fn">update</span>(verifier, <span class="tk-str">&quot;ascii&quot;</span>).<span class="tk-fn">digest</span>(<span class="tk-str">&quot;hex&quot;</span>).length);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">64</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { createHash } <span class="tk-kw">from</span> <span class="tk-str">&quot;node:crypto&quot;</span>;
+<span class="tk-kw">const</span> verifier = <span class="tk-str">&quot;dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk&quot;</span>;
+console.<span class="tk-fn">log</span>(<span class="tk-fn">createHash</span>(<span class="tk-str">&quot;sha256&quot;</span>).<span class="tk-fn">update</span>(verifier, <span class="tk-str">&quot;ascii&quot;</span>).<span class="tk-fn">digest</span>(<span class="tk-str">&quot;base64url&quot;</span>).length);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">43</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Dùng encoder built-in giảm lỗi padding. Test đủ chuỗi để phát hiện cả digest đúng độ dài nhưng sai dữ liệu.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Ghim test vector RFC và kiểm một lượt đổi code thành công với OP test.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ đối chiếu test vector trước. SHA-256 trả 32 byte, nhưng hex và base64url biểu diễn khác nhau. Với S256, tôi dùng đúng base64url không padding.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: RP ghi nhận logout nhưng không tìm thấy phiên cục bộ</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">auth</span>
+              
+              <span class="chip chip-sm">sso</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một Logout Token đã được validate. Handler cần tìm session của đúng issuer và <code>sid</code>.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Handler ghi nhận thông báo nhưng kho phiên vẫn giữ bản ghi cần thu hồi.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Index được tạo theo issuer và <code>sid</code>, còn handler lookup theo issuer và subject.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng fixture. Bản ghi thuộc <code>session-A</code> và token fixture có cả <code>sid</code> lẫn <code>sub</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So cấu trúc index lúc tạo phiên với key handler dùng sau khi verify token.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Test session store và audit log chỉ ghi kết quả lookup và số phiên được thu hồi.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dùng <code>sid</code> đúng với index ở nhánh logout theo phiên. Nhánh logout chỉ theo subject cần index riêng.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> key = (iss, value) =&gt; JSON.<span class="tk-fn">stringify</span>([iss, value]);
+<span class="tk-kw">const</span> event = { iss: <span class="tk-str">&quot;https://op.example.test&quot;</span>, sid: <span class="tk-str">&quot;session-A&quot;</span>, sub: <span class="tk-str">&quot;user-A&quot;</span> };
+<span class="tk-kw">const</span> sessions = <span class="tk-kw">new</span> <span class="tk-type">Map</span>([[<span class="tk-fn">key</span>(event.iss, event.sid), <span class="tk-str">&quot;local-A&quot;</span>]]);
+console.<span class="tk-fn">log</span>(sessions.<span class="tk-kw">delete</span>(<span class="tk-fn">key</span>(event.iss, event.sub)));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">false</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> key = (iss, value) =&gt; JSON.<span class="tk-fn">stringify</span>([iss, value]);
+<span class="tk-kw">const</span> event = { iss: <span class="tk-str">&quot;https://op.example.test&quot;</span>, sid: <span class="tk-str">&quot;session-A&quot;</span>, sub: <span class="tk-str">&quot;user-A&quot;</span> };
+<span class="tk-kw">const</span> sessions = <span class="tk-kw">new</span> <span class="tk-type">Map</span>([[<span class="tk-fn">key</span>(event.iss, event.sid), <span class="tk-str">&quot;local-A&quot;</span>]]);
+console.<span class="tk-fn">log</span>(sessions.<span class="tk-kw">delete</span>(<span class="tk-fn">key</span>(event.iss, event.sid)));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Duy trì index theo phiên giúp thu hồi đúng phạm vi. Khi một <code>sid</code> có nhiều phiên cục bộ cần lưu tập ID và xóa tất cả phù hợp.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test logout theo <code>sid</code> với hai phiên của cùng người dùng và test thông báo trùng.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ tách bước verify Logout Token khỏi bước tìm phiên. Fixture này lưu theo <code>sid</code> nên dùng subject không tìm được bản ghi. Tôi sửa key rồi kiểm phiên khác của cùng người vẫn giữ nguyên.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Hai lượt xác nhận TOTP cùng tiêu thụ một time step</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">auth</span>
+              
+              <span class="chip chip-sm">totp</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Verifier đã so khớp mã và trả cùng counter cho hai lượt trong bài test đồng thời.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Cả hai lượt đều được ghi nhận là xác minh thành công.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Bước ghi nhận matched counter không kiểm nó đã được tiêu thụ trong enrollment hiện tại.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy fixture dùng một enrollment và đưa cùng counter đã match vào hai lần. So kết quả thứ hai.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Theo dõi matched counter dạng số và kết quả ghi atomically, tránh ghi secret hoặc OTP.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Unit test giao kèo tiêu thụ và integration test với hai transaction tại kho thật.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Ghi counter nếu chưa có trong cửa sổ lưu dùng lại. Kho thật dùng ràng buộc duy nhất theo enrollment và counter hoặc cơ chế nguyên tử tương đương.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> consumed = <span class="tk-kw">new</span> <span class="tk-type">Set</span>();
+<span class="tk-kw">function</span> <span class="tk-fn">accept</span>(matchedCounter) {
+  consumed.<span class="tk-fn">add</span>(matchedCounter);
+  <span class="tk-kw">return</span> <span class="tk-kw">true</span>;
+}
+console.<span class="tk-fn">log</span>(<span class="tk-fn">accept</span>(<span class="tk-num">42</span>), <span class="tk-fn">accept</span>(<span class="tk-num">42</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true true</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> consumed = <span class="tk-kw">new</span> <span class="tk-type">Set</span>();
+<span class="tk-kw">function</span> <span class="tk-fn">accept</span>(matchedCounter) {
+  <span class="tk-kw">if</span> (consumed.<span class="tk-fn">has</span>(matchedCounter)) <span class="tk-kw">return</span> <span class="tk-kw">false</span>;
+  consumed.<span class="tk-fn">add</span>(matchedCounter);
+  <span class="tk-kw">return</span> <span class="tk-kw">true</span>;
+}
+console.<span class="tk-fn">log</span>(<span class="tk-fn">accept</span>(<span class="tk-num">42</span>), <span class="tk-fn">accept</span>(<span class="tk-num">42</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true false</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Lưu theo counter hỗ trợ các step đến không theo thứ tự nếu cửa sổ cho phép. Chỉ giữ bản ghi đến khi step không còn được xét theo policy, tính cả drift đã cấu hình.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test sát ranh giới time step và xác nhận chỉ một transaction ghi được cùng cặp enrollment-counter. Nếu nhiều step trong cửa sổ tình cờ tạo cùng mã, chọn matched counter theo thứ tự cố định; tránh bỏ qua counter đã dùng để thử nhận cùng mã qua step khác.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ so mã trước, rồi coi counter đã match là dữ liệu cần tiêu thụ đúng một lần. Khi có nhiều instance, kho chung phải thắng một lượt ghi và từ chối lượt còn lại.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>SSO, Password Management, Coordinated Logout</td><td>Experience</td><td>Smart Exchange</td><td>Tích hợp portal SSO gồm quản lý mật khẩu và coordinated logout.</td><td>Có minh chứng dự án</td><td>Kể đúng phạm vi tích hợp. Kiến thức bổ trợ phỏng vấn về IdP, OAuth, OIDC và kênh logout.</td></tr><tr><td>TOTP Reset</td><td>Experience</td><td>Smart Exchange</td><td>Tích hợp chức năng TOTP reset của portal.</td><td>Có minh chứng dự án</td><td>Mô tả phần reset đã làm. Kiến thức bổ trợ phỏng vấn về RFC 6238, drift và xử lý counter.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">Why can a second app sign in without asking for a password?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao ứng dụng thứ hai có thể đăng nhập mà không hỏi mật khẩu?</p></div><div class="en-field"><strong>Answer:</strong> <p>The identity provider may still have an active session. It can use that session to sign the user in to the second app.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Identity provider có thể vẫn còn phiên hoạt động. Nó có thể dùng phiên này để đăng nhập người dùng vào ứng dụng thứ hai.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>identity /aɪˈdɛntəti/ danh tính; provider /prəˈvaɪdɚ/ bên cung cấp</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>May + động từ</code> diễn tả khả năng.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">What does an ID token tell the client?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>ID token cho client biết điều gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>It tells the client which user the provider authenticated. The client checks the token before creating a local session.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó cho client biết provider đã xác thực người dùng nào. Client kiểm token trước khi tạo phiên cục bộ.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>authenticate /ɔˈθɛntəˌkeɪt/ xác thực; local /ˈloʊkəl/ cục bộ</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Before + V-ing</code> diễn tả việc kiểm token xảy ra trước lúc tạo phiên.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">Where is the PKCE verifier checked?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>PKCE verifier được kiểm ở đâu?</p></div><div class="en-field"><strong>Answer:</strong> <p>The token endpoint checks it when the client exchanges the code. It checks whether the verifier matches the original challenge.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Token endpoint kiểm verifier lúc client đổi code. Endpoint kiểm verifier có khớp challenge ban đầu hay không.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>exchange /ɪksˈtʃeɪndʒ/ trao đổi; original /əˈrɪdʒənəl/ ban đầu</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>When + mệnh đề</code> xác định thời điểm kiểm tra.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">How does a back-channel logout reach an app?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Back-channel logout đến ứng dụng như thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>The provider sends a Logout Token to the app&#39;s server. The server checks the token and ends the matching sessions.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Provider gửi Logout Token đến server của ứng dụng. Server kiểm token và kết thúc các phiên tương ứng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>reach /ritʃ/ đến; matching /ˈmætʃɪŋ/ tương ứng</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>App&#39;s server</code> dùng sở hữu cách để chỉ server của ứng dụng.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">Why can a TOTP code fail near a time boundary?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao mã TOTP có thể lỗi gần ranh giới thời gian?</p></div><div class="en-field"><strong>Answer:</strong> <p>The device and server may use different time steps. A small window can allow for a short delay.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Thiết bị và server có thể dùng các step khác nhau. Một cửa sổ nhỏ có thể dung nạp độ trễ ngắn.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>boundary /ˈbaʊndəri/ ranh giới; delay /dɪˈleɪ/ độ trễ</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Allow for + danh từ</code> nghĩa là tính đến một điều kiện.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">What would you verify before replacing a TOTP secret?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ xác minh gì trước khi thay TOTP secret?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would ask the user to verify their identity again. I would confirm that the new enrollment works before disabling the old one.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ yêu cầu người dùng xác minh lại danh tính. Tôi sẽ xác nhận enrollment mới hoạt động trước khi vô hiệu hóa cái cũ.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>replace /rɪˈpleɪs/ thay thế; enrollment /ɪnˈroʊlmənt/ lượt đăng ký</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>The old one</code> thay cho cụm <code>the old enrollment</code>.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>SSO dựa vào phiên OP và các phiên RP cục bộ. OAuth 2.0 cấp quyền; OIDC thêm danh tính qua ID token.</li><li>Authorization response đi qua browser với code. Với backend RP, token exchange diễn ra giữa RP và OP.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li><code>state</code> khớp callback, <code>nonce</code> khớp ID token, verifier PKCE khớp challenge ở token endpoint.</li><li>Front-channel qua browser. Back-channel xác minh Logout Token và tra phiên theo issuer và <code>sid</code>, hoặc chủ thể theo profile.</li><li>TOTP tính counter theo time step, HMAC rồi truncate, sau đó tiêu thụ matched counter nguyên tử.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Xem email là định danh duy nhất xuyên issuer, hoặc dùng ID token làm access token.</li><li>Lẫn kỳ hạn phiên OP với kỳ hạn phiên RP. Mở cửa sổ TOTP quá rộng để bù lỗi đồng hồ.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Lưu giao dịch đăng nhập ngắn hạn theo từng lượt. Kiểm callback nhiều tab và lỗi xác thực.</li><li>Test logout bằng trạng thái trong kho RP, gồm lượt gửi trùng và giao nhận không hoàn tất.</li><li>Giới hạn thử mã TOTP, kiểm ranh giới step và yêu cầu xác minh lại khi reset.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Authorization Code, PKCE S256, RP, OP, issuer, state, nonce, Logout Token, <code>sid</code>, drift window, matched counter.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu App A gọi logout nhưng App B vẫn truy cập được, bạn kiểm đường thông báo hay kho phiên trước dựa trên dấu hiệu nào?</li><li>Khi đổi TOTP secret, làm sao biết counter đã dùng thuộc enrollment cũ hay mới?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 8.2:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="8.2" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 8: Security &amp; Authentication</span>
+              <span data-part-progress-text="8">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="8" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/08-security/01-auth-session-jwt.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">8.1 — Authentication, Session, Cookie và JWT</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/08-security/03-rbac-permission.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">8.3 — RBAC và Permission đa cấp</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+  <script defer src="../../assets/js/simulators.js"></script>
+  <script defer src="../../assets/js/simulators/sso-flow.js"></script>
+</body>
+</html>

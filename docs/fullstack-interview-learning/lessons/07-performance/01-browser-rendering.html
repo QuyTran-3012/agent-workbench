@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>7.1 Browser Rendering Pipeline — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="7.1" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson is-current" data-lesson-link="7.1" aria-current="page"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 7: Performance Optimization</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 7.1</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 7.1</span>
+        <span class="badge badge-p2">P2</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">40 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="7.1" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Browser Rendering Pipeline</h1>
+      <div class="lesson-summary"><p>Khi một thao tác đổi giao diện, trình duyệt phải tính lại những gì trước khi bạn thấy pixel mới? Bài này nối DOM và CSSOM với layout, paint và composite, rồi dùng trace để tìm chi phí thật của một thao tác. Đây là cách giải thích vì sao cùng một thay đổi trên UI có thể chạy mượt ở màn hình nhỏ nhưng giật với dữ liệu lớn.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Lần được đường từ HTML và CSS tới frame đầu tiên và frame sau một lần đổi style.</li><li>Chỉ ra bước nào tạo hình học, bước nào ghi lệnh vẽ và bước nào ghép nội dung đã raster.</li><li>Dự đoán được khi nào phép đọc hình học có thể buộc browser cập nhật layout đồng bộ.</li><li>Kiểm chứng layer promotion và tìm forced layout bằng Chrome DevTools.</li><li>Sửa được một vòng lặp đọc ghi xen kẽ mà vẫn giữ đúng hợp đồng đo.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=html" class="chip chip-link">HTML</a><a href="../../cv-skill-mapping.html?skill=css-scss" class="chip chip-link">CSS/SCSS</a><a href="../../cv-skill-mapping.html?skill=javascript" class="chip chip-link">JavaScript</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="chip chip-link">1.3 Event Loop, Promise và Async/Await</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-rendering"><td>rendering</td><td>/ˈrɛndərɪŋ/</td><td>dựng hình</td><td>Đưa trạng thái tài liệu thành hình ảnh trình bày trên màn hình</td></tr><tr id="term-document-object-model"><td>document object model</td><td>/ˈdɑkjəmənt ˈɑbdʒɛkt ˈmɑdəl/</td><td>mô hình đối tượng tài liệu</td><td>Cây node có thể truy vấn và thay đổi qua API</td></tr><tr id="term-computed-style"><td>computed style</td><td>/kəmˈpjutɪd staɪl/</td><td>kiểu đã tính</td><td>Giá trị CSS sau khi giải quyết cascade và các phép tính đến mức computed value</td></tr><tr id="term-layout"><td>layout</td><td>/ˈleɪˌaʊt/</td><td>tính bố cục</td><td>Xác định kích thước và vị trí của các hộp hoặc fragment</td></tr><tr id="term-paint"><td>paint</td><td>/peɪnt/</td><td>ghi lệnh vẽ</td><td>Xác định thứ tự và nội dung cần vẽ</td></tr><tr id="term-rasterization"><td>rasterization</td><td>/ˌræstərəˈzeɪʃən/</td><td>raster hóa</td><td>Chuyển lệnh vẽ thành pixel</td></tr><tr id="term-compositing"><td>compositing</td><td>/kəmˈpɑzɪtɪŋ/</td><td>ghép lớp</td><td>Ghép nội dung và hiệu ứng thành frame để trình bày</td></tr><tr id="term-invalidation"><td>invalidation</td><td>/ɪnˌvæləˈdeɪʃən/</td><td>đánh dấu cần tính lại</td><td>Xác định phần kết quả cũ cần cập nhật sau một thay đổi</td></tr><tr id="term-layer-promotion"><td>layer promotion</td><td>/ˈleɪɚ prəˈmoʊʃən/</td><td>đưa lên lớp compositing</td><td>Quyết định của engine có thể cho phép tái sử dụng nội dung đã raster</td></tr><tr id="term-layout-thrashing"><td>layout thrashing</td><td>/ˈleɪˌaʊt ˈθræʃɪŋ/</td><td>tính lại layout liên tục</td><td>Ghi làm mất hiệu lực hình học rồi đọc hình học nhiều lần liên tiếp</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-tu-du-lieu-tai-lieu-toi-pixel">WHAT: Từ dữ liệu tài liệu tới pixel</h3>
+<p>HTML parser xây DOM từ luồng token. Trình duyệt nạp và phân tích CSS thành các rule có cấu trúc. CSSOM định nghĩa API và mô hình thao tác stylesheet, rule và giá trị CSS. Engine áp dụng cascade, inheritance và các quy tắc tính giá trị cho phần tử. Hình học đến từ layout, khi browser giải quyết những ràng buộc như kích thước khối chứa, nội dung xuống dòng, flex hoặc grid. Hộp sinh ra từ CSS có thể khác cây DOM. Một phần tử <code>display: none</code> không tạo hộp cho chính nó và hậu duệ, còn pseudo-element có thể tạo hộp dù bạn không tìm được nó bằng <code>querySelector</code>.</p>
+<h3 id="why-moi-lan-thay-doi-co-duong-di-khac-nhau">WHY: Mỗi lần thay đổi có đường đi khác nhau</h3>
+<p>Nếu văn bản xuống thêm một dòng, hàng có thể cao lên và đẩy các hàng bên dưới. Đổi <code>background-color</code> thường giữ hình học nhưng làm vùng tương ứng cần được vẽ lại. Một animation <code>transform</code> có thể chạy chỉ ở bước composite nếu engine đưa nội dung lên layer phù hợp và dùng lại được pixel đã raster. Kiểm tra trace và Layers trên trang thật để biết layer promotion có xảy ra và còn bước nào phải chạy.</p>
+<h3 id="how-xem-lan-ghi-nao-lam-du-lieu-cu-mat-hieu-luc">HOW: Xem lần ghi nào làm dữ liệu cũ mất hiệu lực</h3>
+<p>Browser thường gom các lần ghi style và xử lý đầu việc còn thiếu ở cơ hội cập nhật rendering. Khi script ghi <code>style.width</code> rồi đọc <code>offsetWidth</code>, giá trị trả về phải phản ánh hình học hiện tại. Browser có thể phải cập nhật style và layout ngay trong lần đọc. Lặp cặp thao tác đó cho từng hàng dễ trả chi phí đồng bộ nhiều lần. Nếu chỉ cần hình học từ trạng thái cũ, đọc hết số đo rồi ghi. Nếu cần hình học mới, gom mọi lần ghi rồi đọc theo một đợt. <a href="https://drafts.csswg.org/cssom-view/#dom-htmlelement-offsetwidth" target="_blank" rel="noopener noreferrer">CSSOM View, offsetWidth</a>, <a href="https://web.dev/articles/avoid-large-complex-layouts-and-layout-thrashing" target="_blank" rel="noopener noreferrer">Chrome, tránh layout thrashing</a></p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng CSS cho chuyển động đơn giản và chỉ chọn <code>transform</code> khi cần đổi vị trí nhìn thấy của hộp. Dùng layout khi vị trí mới phải đẩy các hộp xung quanh.</li><li>Dùng <code>requestAnimationFrame</code> để gom cập nhật hình ảnh theo nhịp render. Tránh giữ callback lâu và sắp lại thứ tự các lần đọc ghi bên trong callback nếu trace có forced layout.</li><li>Chỉ thử <code>will-change</code> trên vùng đo được là có lợi. Lớp và tile có chi phí bộ nhớ, raster và chuẩn bị. Tác động của hint tùy engine.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>DOM mutation có thể phát sinh trong một task, nhưng thời điểm trình bày frame còn theo cơ hội render của browser. Cơ chế task và microtask xem bài 1.3.</li><li><code>opacity: 0</code> làm nội dung trong suốt. Phần tử vẫn có thể chiếm chỗ, bắt pointer và nhận focus nếu có thể focus.</li><li>CSS tải qua <code>link rel=&quot;stylesheet&quot;</code> áp dụng cho môi trường hiện tại có thể chặn lần render đầu. Classic script parser-inserted có thể chờ stylesheet đang chặn script. Tiến độ HTML parser và tiến độ render là hai thứ cần quan sát riêng.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Xét một thẻ với ảnh và dòng mô tả. Lần đầu cần dựng nội dung mới. Ở frame kế tiếp, một sự kiện chỉ cập nhật màu nền của thẻ.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Dữ liệu browser dùng</th><th>Sản phẩm hoặc việc làm lại</th></tr></thead><tbody><tr><td>1. Đọc tài liệu</td><td>HTML tokens, stylesheet đã phân tích</td><td>DOM và rule CSS có thể dùng để tính style</td></tr><tr><td>2. Resolve style</td><td>Selector matching, cascade, inheritance, giá trị mặc định</td><td>Giá trị style cần thiết cho từng phần tử bị ảnh hưởng</td></tr><tr><td>3. Layout</td><td>Style, kích thước khối chứa, intrinsic size của ảnh và chữ</td><td>Hình học hộp hoặc fragment. Đổi màu nền thuần túy thường dùng lại hình học</td></tr><tr><td>4. Paint</td><td>Hình học, thứ tự vẽ, clip, background, chữ</td><td>Lệnh vẽ cho phần nội dung thay đổi</td></tr><tr><td>5. Raster và composite</td><td>Lệnh vẽ, tile đã có, layer và thuộc tính hiệu ứng</td><td>Raster nội dung cần thiết rồi dùng lại hoặc ghép các phần thích hợp cho frame</td></tr></tbody></table></div>
+<p>Ở Chromium, main thread của renderer chạy JavaScript giao diện và nhiều công đoạn như style, layout, paint. Pipeline RenderingNG còn có pre-paint, commit và các bước phía compositor. Sau commit, compositor có thể tiếp tục một số animation đủ điều kiện hoặc cuộn trên dữ liệu đã có. Với cập nhật phụ thuộc layout mới hay JavaScript trên main thread, compositor vẫn cần kết quả từ main thread. Raster có thể thực hiện trên worker và dùng GPU hoặc CPU tùy cấu hình. <a href="https://developer.chrome.com/docs/chromium/renderingng-architecture" target="_blank" rel="noopener noreferrer">Chromium, RenderingNG architecture</a></p>
+<p><code>requestAnimationFrame</code> đăng ký callback cho một cơ hội cập nhật rendering. Nhiều callback có thể chạy trước khi nội dung mới được trình bày. Việc gọi <code>getBoundingClientRect()</code> sau thao tác ghi trong callback vẫn có thể buộc cập nhật hình học ngay. Các lần cập nhật cũng có thể giảm nhịp khi tab nền. Với màn hình 60 Hz, khoảng giữa hai nhịp là xấp xỉ 16,7 ms. Script chỉ dùng được phần thời gian còn lại sau công việc khác của frame. <a href="https://html.spec.whatwg.org/multipage/webappapis.html#update-the-rendering" target="_blank" rel="noopener noreferrer">HTML Standard, update the rendering</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Sơ đồ DOM/CSSOM → Style → Layout → Paint → Raster → Composite là cách lần dữ liệu khi debug. HTML mô tả các bước cập nhật rendering có thể quan sát, CSS và CSSOM View quy định cách trình bày và kết quả API. Phân lớp, phạm vi invalidation, bộ đệm raster và việc chia luồng là lựa chọn của engine. Paint trong trace cũng có thể chỉ ghi lệnh vẽ. So cả track main thread và compositor để thấy phần việc thực tế. <a href="https://drafts.csswg.org/cssom/" target="_blank" rel="noopener noreferrer">CSSOM</a>, <a href="https://developer.chrome.com/docs/chromium/renderingng-architecture" target="_blank" rel="noopener noreferrer">Chromium, RenderingNG architecture</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="5"><div class="diagram-head"><figcaption class="diagram-title">Tìm bước chậm khi thay kích thước hàng</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 5</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Ghi style</span></button><p class="flow-step-desc">Một thao tác đặt width mới cho các hàng trong danh sách.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Đọc hình học</span></button><p class="flow-step-desc">Đọc offsetWidth ngay sau lần ghi nếu cần số đo mới.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Cập nhật đồng bộ</span></button><p class="flow-step-desc">Browser có thể cập nhật style và layout trước khi trả số đo.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Hoàn tất frame</span></button><p class="flow-step-desc">Browser xử lý phần vẽ và ghép còn cần thiết khi có cơ hội render.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Đối chiếu trace</span></button><p class="flow-step-desc">Xem đường gọi vào Layout để biết layout do lần đọc hay do frame bình thường.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Ghi style</div><p class="flow-active-desc" data-flow-active-desc>Một thao tác đặt width mới cho các hàng trong danh sách.</p></div></figure>
+<p>Đọc theo thứ tự xảy ra. Nhánh đọc hình học là nơi một lần ghi tưởng như rẻ có thể phát sinh chi phí ngay trong handler. Trong simulator <strong>Browser Render Pipeline và Layout Thrashing</strong>, ghi <code>width</code>, đọc <code>offsetWidth</code> rồi kết thúc frame. So cột forced layout của hai vòng lặp khi tăng N. Chọn <code>transform</code> và bật tắt tùy chọn layer riêng để xem giả thiết nào làm mô hình bỏ Paint. Dùng DevTools để kiểm tra giả thiết đó trên DOM thật.</p>
+      <div class="sim-stack"><div class="sim" data-sim="render-pipeline"></div></div>
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-doc-hinh-hoc-ngat-viec-gom-thay-doi">Ví dụ 1: Đọc hình học ngắt việc gom thay đổi</h3>
+<p>Mô hình JS bên dưới đếm lần xử lý layout khi cả hai thao tác ghi được phép gom. Nó chỉ mô phỏng cờ layout, không đo trình duyệt.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">countLayouts</span>(steps) {
+  <span class="tk-kw">let</span> dirty = <span class="tk-kw">false</span>;
+  <span class="tk-kw">let</span> layouts = <span class="tk-num">0</span>;
+
+  <span class="tk-kw">for</span> (<span class="tk-kw">const</span> step <span class="tk-kw">of</span> steps) {
+    <span class="tk-kw">if</span> (step === <span class="tk-str">&quot;write&quot;</span>) dirty = <span class="tk-kw">true</span>;
+    <span class="tk-kw">if</span> (step === <span class="tk-str">&quot;read&quot;</span> &amp;&amp; dirty) {
+      layouts++;
+      dirty = <span class="tk-kw">false</span>;
+    }
+  }
+  <span class="tk-kw">return</span> layouts;
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">countLayouts</span>([<span class="tk-str">&quot;write&quot;</span>, <span class="tk-str">&quot;read&quot;</span>, <span class="tk-str">&quot;write&quot;</span>, <span class="tk-str">&quot;read&quot;</span>]));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">countLayouts</span>([<span class="tk-str">&quot;write&quot;</span>, <span class="tk-str">&quot;write&quot;</span>, <span class="tk-str">&quot;read&quot;</span>, <span class="tk-str">&quot;read&quot;</span>]));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">2
+1</code></pre></div>
+<p>Mỗi lần ghi làm số đo cũ mất hiệu lực trong mô hình. Lần đọc đầu cập nhật hình học rồi xóa cờ. Lần đọc tiếp theo dùng lại kết quả nếu giữa hai lần không có thay đổi.</p>
+<p><strong>Lỗi thường gặp</strong> Suy số lần browser layout chính xác từ mô hình. Phạm vi ảnh hưởng và khả năng dùng lại kết quả cần trace thật.</p>
+<p><strong>Ứng dụng production</strong> Khi đo các cột cùng đổi cỡ, tách đợt ghi cỡ mới khỏi đợt đọc tất cả mép cột.</p>
+<h3 id="vi-du-2-phan-biet-kich-thuoc-layout-va-hop-sau-transform">Ví dụ 2: Phân biệt kích thước layout và hộp sau transform</h3>
+<p>Lưu thành HTML rồi mở trong Chrome. Đo một hộp có chiều rộng layout 120 CSS pixel, với transform phóng đôi theo trục ngang.</p>
+<div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;div</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;badge&quot;</span> <span class="tk-prop">style</span>=<span class="tk-str">&quot;width:120px;height:24px;transform:scaleX(2)&quot;</span>&gt;<span class="tk-tag">&lt;/div</span>&gt;
+<span class="tk-tag">&lt;script</span>&gt;
+  const <span class="tk-prop">badge</span> = document.querySelector(<span class="tk-str">&quot;#badge&quot;</span>);
+  console.log(badge.offsetWidth, badge.getBoundingClientRect().width);
+<span class="tk-tag">&lt;/script</span>&gt;</code></pre></div>
+<p>Console in <code>120 240</code>. <code>offsetWidth</code> ở đây cho chiều rộng layout theo CSS pixel, bỏ qua transform. <code>getBoundingClientRect()</code> cho hộp bao theo trục tọa độ viewport sau transform. Với phép xoay, hai cạnh của hộp bao còn phụ thuộc góc xoay.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng <code>offsetWidth</code> để tính vùng nhìn thấy sau khi zoom bằng CSS transform.</p>
+<p><strong>Ứng dụng production</strong> Dùng rect nếu cần neo popover theo cạnh thật sự đang thấy. Đọc tọa độ trong cùng hệ quy chiếu với popover.</p>
+<h3 id="vi-du-3-tach-doi-style-va-thoi-diem-xem-frame">Ví dụ 3: Tách đổi style và thời điểm xem frame</h3>
+<p>Mở file HTML, record Performance, bấm nút và xem callback trên track Main.</p>
+<div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;button</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;apply&quot;</span>&gt;Đổi màu<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;p</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;status&quot;</span> <span class="tk-prop">style</span>=<span class="tk-str">&quot;background:gold&quot;</span>&gt;Đang chờ<span class="tk-tag">&lt;/p</span>&gt;
+<span class="tk-tag">&lt;script</span>&gt;
+  document.querySelector(<span class="tk-str">&quot;#apply&quot;</span>).<span class="tk-prop">onclick</span> = () =&gt; {
+    requestAnimationFrame(() =&gt; {
+      document.querySelector(<span class="tk-str">&quot;#status&quot;</span>).<span class="tk-prop">style.backgroundColor</span> = <span class="tk-str">&quot;lime&quot;</span>;
+      performance.mark(<span class="tk-str">&quot;color-written&quot;</span>);
+    });
+  };
+<span class="tk-tag">&lt;/script</span>&gt;</code></pre></div>
+<p>Dòng trạng thái đổi sang xanh. Mark <code>color-written</code> xuất hiện khi script đã ghi style. Đối chiếu mốc đó với Paint hoặc frame kế trong trace. Đổi nền ở ví dụ này không yêu cầu hộp đổi cỡ.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng thời điểm gọi <code>performance.mark</code> làm bằng chứng rằng pixel đã lên màn hình.</p>
+<p><strong>Ứng dụng production</strong> Đặt mark ở lúc app commit thay đổi để tìm nhanh đoạn trace tương ứng với thao tác của người dùng.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Thay đổi</th><th>Ưu điểm</th><th>Chi phí hoặc giới hạn</th><th>Khi dùng</th></tr></thead><tbody><tr><td><code>width</code>, <code>height</code></td><td>Bố cục và hàng xóm phản ánh kích thước mới</td><td>Có thể lan layout tới vùng phụ thuộc, cộng thêm chi phí vẽ</td><td>Mở vùng nội dung cần đẩy phần sau xuống</td></tr><tr><td><code>background-color</code></td><td>Phản hồi màu mà giữ nguyên hình học</td><td>Vẫn có thể cần ghi lệnh vẽ và raster vùng bị đổi</td><td>Đánh dấu một thẻ đã chọn</td></tr><tr><td><code>transform</code>, <code>opacity</code></td><td>Có thể tái sử dụng nội dung layer đã raster</td><td>Đường composite-only tùy layer promotion, engine và nội dung. Transform có thể đổi containing block</td><td>Di chuyển lớp giao diện hoặc fade</td></tr><tr><td>Gom đợt đọc và ghi</td><td>Giảm việc cập nhật đồng bộ lặp lại</td><td>Cần phân biệt số đo trước và sau thay đổi</td><td>Đo hàng loạt phần tử để căn cột</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">DOM là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">html</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>DOM là mô hình đối tượng của tài liệu. Qua API DOM, mình có thể tìm node hoặc đổi nội dung một hàng. Browser dùng trạng thái của cây này cùng các quy tắc CSS để dựng hình.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Parser có thể chèn các phần tử ngầm định nên cây DOM thực tế có thể khác cấu trúc bạn hình dung khi đọc HTML nguồn. CSS còn sinh hộp theo quy tắc riêng. <strong>Bẫy follow-up.</strong> Một node có mặt trong DOM nhưng <code>display: none</code> thì không có hộp layout.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">CSSOM là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">css-scss</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>CSSOM là mô hình và API cho phần CSS của tài liệu. Qua đó tôi có thể xem stylesheet và các rule. Browser còn phải áp dụng cascade cùng inheritance để biết style của từng phần tử.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>element.style</code> truy cập khai báo inline. <code>getComputedStyle(element)</code> trả resolved values, có property trả used value tùy quy định CSSOM. <strong>Bẫy follow-up.</strong> Thấy chiều rộng trả về theo pixel qua API này chưa đủ để kết luận mọi computed value trong đặc tả đều là một kích thước đã qua layout.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Layout là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">css-scss</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Layout là bước tính hình học. Chẳng hạn browser cần biết ô rộng bao nhiêu, văn bản xuống bao nhiêu dòng và phần tử kế bên bắt đầu ở đâu. Đổi nội dung hoặc kích thước có thể buộc tính lại phần liên quan.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Box của một phần tử có thể tạo nhiều fragment khi nội dung bị tách qua nhiều dòng hoặc cột. Chi phí layout phụ thuộc vào vùng có hình học bị ảnh hưởng. <strong>Bẫy follow-up.</strong> Một lần ghi style có thể chỉ đánh dấu thay đổi, rồi layout chạy ở lần đọc cần hình học hoặc ở cơ hội render sau.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Paint và composite khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">css-scss</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Paint xác định vẽ gì và theo thứ tự nào. Raster chuyển lệnh đó thành pixel. Composite dùng các phần nội dung đã có cùng thông tin clip, opacity hay transform để ghép frame.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Một lớp đã raster có thể được di chuyển bằng cách cập nhật thuộc tính phía compositor. Phần tử vẫn có thể cần raster tile mới nếu trước đó tile chưa sẵn. <strong>Bẫy follow-up.</strong> Một stacking context trong CSS quy định thứ tự xếp chồng, còn compositing layer do engine quyết định.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Layout thrashing là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span><span class="chip chip-sm">css-scss</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Đó là khi code liên tục làm layout cũ mất hiệu lực rồi đòi đọc hình học mới ngay. Với một danh sách, ghi chiều rộng và đọc <code>offsetWidth</code> ở từng lượt có thể làm layout lặp ngay trong handler.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Đọc liên tiếp khi hình học còn hợp lệ có thể dùng lại kết quả. Tôi sẽ lần từ sự kiện Layout lên call stack để tìm phép ghi trước lần đọc. <strong>Bẫy follow-up.</strong> Nếu phải đo sau cập nhật, gom ghi trước rồi mới gom đọc. Đọc trước mọi lần ghi sẽ đổi ý nghĩa phép đo.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Khi kéo thanh bên, có thể thay width bằng scaleX ngay không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">css-scss</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ hỏi phần nội dung bên cạnh có phải đổi bề rộng theo thanh bên không. Nếu có, <code>scaleX</code> chỉ đổi hình nhìn thấy và có thể làm chữ méo, nên tôi vẫn cần áp dụng thay đổi bố cục.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu chỉ cần preview trong lúc kéo, có thể di chuyển một đường chỉ dẫn rồi đổi <code>width</code> khi thả. Chi phí là layout thật phản hồi muộn hơn. <strong>Bẫy follow-up.</strong> Nếu người dùng cần nhìn văn bản xuống dòng ngay lúc kéo, preview bằng đường chỉ dẫn không giữ trải nghiệm đó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Vì sao đặt vòng đọc ghi vào requestAnimationFrame vẫn có forced layout?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Callback chỉ đưa code vào một thời điểm thuận tiện trước lần cập nhật hình ảnh. Nếu code ghi rồi đọc hình học ngay trong callback, browser vẫn phải trả số đo mới. Tôi vẫn cần gom lượt đọc ghi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Hai callback khác nhau trong cùng một cơ hội render cũng có thể làm lẫn thứ tự nếu callback đầu ghi và callback sau đọc. <strong>Bẫy follow-up.</strong> Đưa công việc qua một lần <code>await Promise.resolve()</code> chỉ lên microtask, không tạo bảo đảm rằng browser đã trình bày frame ở giữa.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Vì sao transform làm hộp fixed cuộn theo một container?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">css-scss</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ kiểm tra tổ tiên có <code>transform</code> khác <code>none</code> không. Transform có thể tạo containing block cho phần tử fixed bên trong, nên hệ tọa độ của hộp có thể theo tổ tiên đó khi cuộn.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Tìm tổ tiên gần nhất thiết lập containing block. Nếu hộp cần neo viewport, đưa nó ra khỏi vùng biến đổi hoặc bỏ transform khi có thể. <strong>Bẫy follow-up.</strong> Tăng <code>z-index</code> thay thứ tự xếp chồng trong phạm vi phù hợp, không đổi containing block. <a href="https://drafts.csswg.org/css-transforms-1/#transform-rendering" target="_blank" rel="noopener noreferrer">CSS Transforms, transform rendering model</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Một danh sách chỉ đổi màu nhưng cuộn chậm, bạn kiểm tra gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">css-scss</span><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi record đúng thao tác cuộn rồi bật Paint flashing để xem vùng nào vẽ lại. Tôi cũng xem Main và Raster để phân biệt handler cuộn đang bận với chi phí raster của một vùng lớn.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Giữ nguyên tốc độ cuộn và thử tắt riêng hiệu ứng nghi ngờ như bóng lớn trong Styles. So trace cùng vùng viewport. <strong>Bẫy follow-up.</strong> Paint flashing cho thấy nơi được vẽ lại. Mức độ nhấp nháy không cho biết riêng phần đó mất bao nhiêu thời gian.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Có nên thêm will-change cho mọi dòng có hiệu ứng hover không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">css-scss</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi chỉ thử ở vùng có vấn đề đo được. Browser có thể chuẩn bị layer sớm, nhưng nhiều layer và tile làm tăng bộ nhớ. Tôi sẽ so trace hover và xem Layers trước khi giữ hint đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Hint có thể ảnh hưởng stacking context và engine được quyền giới hạn tối ưu. Nếu hiệu ứng chỉ tồn tại ở một vùng nhỏ, ưu tiên giảm số phần tử cần hint. <strong>Bẫy follow-up.</strong> Có layer riêng vẫn có thể phải raster lại khi nội dung lớp thay đổi. <a href="https://drafts.csswg.org/css-will-change-1/" target="_blank" rel="noopener noreferrer">CSS Will Change</a></p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Đo cột mới ngay trong từng lượt ghi chiều rộng</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">performance</span>
+              
+              <span class="chip chip-sm">javascript</span><span class="chip chip-sm">css-scss</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Màn hình chỉnh danh sách áp dụng chiều rộng mới cho các hàng rồi đo lại để căn đường chỉ dẫn.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Với nhiều hàng, một lần bấm có nhiều Layout lồng trong cùng handler. Số đo trả về vẫn đúng.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Mỗi lần đặt <code>width</code> có thể làm hình học mất hiệu lực. Phép đọc <code>offsetWidth</code> ngay sau đó đòi kết quả đồng bộ trước khi vòng lặp tiếp tục.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Mở từng block như một file HTML. Record lần bấm đầu ở mỗi bản, cùng viewport. Console phải in <code>220 220</code> ở cả hai. So các Layout lồng trong handler.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Mở các sự kiện Layout và xem stack của lần đọc. Xác nhận bản sửa giữ cùng kích thước và giảm các lần tính xen kẽ.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Chrome DevTools Performance, Forced reflow insight nếu có và bảng Computed.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Gom mọi ghi width trước khi đọc kết quả. Fixture có các hàng block độc lập theo chiều rộng nên mọi số đo vẫn mang cùng ý nghĩa.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;button</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;resize&quot;</span>&gt;Đổi chiều rộng<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;main</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;rows&quot;</span>&gt;<span class="tk-tag">&lt;/main</span>&gt;
+<span class="tk-tag">&lt;script</span>&gt;
+  const <span class="tk-prop">rows</span> = document.querySelector(<span class="tk-str">&quot;#rows&quot;</span>);
+  <span class="tk-prop">rows.innerHTML</span> = <span class="tk-str">&quot;&lt;div style=&#39;width:100px&#39;&gt;Hàng&lt;/div&gt;&quot;</span>.repeat(500);
+  document.querySelector(<span class="tk-str">&quot;#resize&quot;</span>).<span class="tk-prop">onclick</span> = () =&gt; {
+    const <span class="tk-prop">widths</span> = Array.from(rows.children, (row) =&gt; {
+      <span class="tk-prop">row.style.width</span> = <span class="tk-str">&quot;220px&quot;</span>;
+      return row.offsetWidth;
+    });
+    console.log(widths[0], widths.at(-1));
+  };
+<span class="tk-tag">&lt;/script</span>&gt;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;button</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;resize&quot;</span>&gt;Đổi chiều rộng<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;main</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;rows&quot;</span>&gt;<span class="tk-tag">&lt;/main</span>&gt;
+<span class="tk-tag">&lt;script</span>&gt;
+  const <span class="tk-prop">rows</span> = document.querySelector(<span class="tk-str">&quot;#rows&quot;</span>);
+  <span class="tk-prop">rows.innerHTML</span> = <span class="tk-str">&quot;&lt;div style=&#39;width:100px&#39;&gt;Hàng&lt;/div&gt;&quot;</span>.repeat(500);
+  document.querySelector(<span class="tk-str">&quot;#resize&quot;</span>).<span class="tk-prop">onclick</span> = () =&gt; {
+    for (const row of rows.children) <span class="tk-prop">row.style.width</span> = <span class="tk-str">&quot;220px&quot;</span>;
+    const <span class="tk-prop">widths</span> = Array.from(rows.children, (row) =&gt; row.offsetWidth);
+    console.log(widths[0], widths.at(-1));
+  };
+<span class="tk-tag">&lt;/script</span>&gt;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Lần đọc đầu sau đợt ghi vẫn có thể buộc layout. Nếu mỗi giá trị đầu vào phụ thuộc vào số đo của lần ghi ngay trước, cần thiết kế lại phép tính trước khi gom.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Giữ fixture có đủ hàng và record cùng thao tác sau mỗi thay đổi quan trọng trong luồng đo.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu trace có Layout lặp trong cùng một handler, tôi lần tới chỗ đọc kích thước. Ở đây mỗi lượt đo vừa theo sau một lần ghi width. Tôi gom ghi trước, đo sau rồi kiểm cả trace lẫn số đo đầu ra.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Script đầu trang tìm nút khi parser chưa tới phần thân</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">rendering</span>
+              
+              <span class="chip chip-sm">html</span><span class="chip chip-sm">javascript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Trang chuyển script gắn handler từ cuối body lên head để quản lý các file JS ở một chỗ.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Console in <code>TypeError</code> khi script được tải và nút không đổi nhãn khi bấm.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Classic script ngoài không có <code>defer</code> chặn parser ở vị trí thẻ script. Nút phía sau chưa được đưa vào DOM. Script đọc <code>null</code> rồi gọi method trên đó.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Lưu phần JS dùng chung dưới tên <code>settings.js</code>. Lưu từng bản HTML cùng thư mục, mở và bấm nút. Bản sau đổi nhãn thành «Đã mở».</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Dừng ở dòng <code>querySelector</code> rồi kiểm <code>document.readyState</code> và sự có mặt của nút. Dùng Network để phân biệt lỗi thứ tự với lỗi tải file.</p></div>
+<div class="case-field"><h4>Tools</h4><p>DevTools Sources, Console và Network.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Thêm <code>defer</code> vào thẻ tải classic script ngoài để script chạy sau khi parser hoàn tất tài liệu. Đặt nội dung sau vào <code>settings.js</code>.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> button = document.<span class="tk-fn">querySelector</span>(<span class="tk-str">&quot;#settings&quot;</span>);
+button.<span class="tk-fn">addEventListener</span>(<span class="tk-str">&quot;click&quot;</span>, () =&gt; {
+  button.textContent = <span class="tk-str">&quot;Đã mở&quot;</span>;
+});</code></pre></div></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;script</span> <span class="tk-prop">src</span>=<span class="tk-str">&quot;./settings.js&quot;</span>&gt;<span class="tk-tag">&lt;/script</span>&gt;
+<span class="tk-tag">&lt;button</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;settings&quot;</span>&gt;Mở thiết lập<span class="tk-tag">&lt;/button</span>&gt;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;script</span> defer <span class="tk-prop">src</span>=<span class="tk-str">&quot;./settings.js&quot;</span>&gt;<span class="tk-tag">&lt;/script</span>&gt;
+<span class="tk-tag">&lt;button</span> <span class="tk-prop">id</span>=<span class="tk-str">&quot;settings&quot;</span>&gt;Mở thiết lập<span class="tk-tag">&lt;/button</span>&gt;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Browser có thể tải file song song với parse, nhưng handler vẫn chỉ sẵn sau khi script thực thi. Nếu nút có thể xuất hiện sớm trên HTML dài, tính đến khoảng nút đã thấy mà chưa được gắn hành vi.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm đường bấm sau khi nạp trang và kiểm lỗi console. Giữ rõ yêu cầu thứ tự nếu có nhiều script phụ thuộc nhau.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu lỗi xuất hiện sau khi chuyển script lên head, tôi sẽ xem nút đã vào DOM lúc selector chạy chưa. Với script ngoài này tôi thêm defer, rồi tải lại và bấm nút để kiểm.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Lớp phủ trong suốt vẫn chặn nút xác nhận</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">rendering</span>
+              
+              <span class="chip chip-sm">html</span><span class="chip chip-sm">css-scss</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một lớp phủ trang trí giữ trong DOM sau fade out để lần mở tiếp theo dùng lại.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Thấy nút xác nhận nhưng bấm không đổi nhãn. Lớp phủ rỗng đang đứng trên nút trong thứ tự hit test.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>opacity: 0</code> không loại lớp phủ khỏi hit testing. Hộp <code>position: absolute</code> vẫn bao trọn nút và nhận pointer theo mặc định.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Mở từng bản rồi bấm giữa nút. Bản sau đổi nhãn thành «Đã xác nhận».</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Kiểm điểm giữa nút bằng <code>document.elementFromPoint(x, y)</code> với tọa độ viewport. Thử đổi riêng <code>pointer-events</code> của lớp phủ trong Styles.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Chrome DevTools Elements, Console và bảng Styles.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đặt <code>pointer-events: none</code> cho lớp trang trí khi nó không cần nhận pointer. Fixture đã ở trạng thái đóng, lớp phủ rỗng và không có phần tử focusable.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;div</span> <span class="tk-prop">style</span>=<span class="tk-str">&quot;position:relative;display:inline-block&quot;</span>&gt;
+  <span class="tk-tag">&lt;button</span> <span class="tk-prop">onclick</span>=<span class="tk-str">&quot;this.textContent=&#39;Đã xác nhận&#39;&quot;</span>&gt;Xác nhận<span class="tk-tag">&lt;/button</span>&gt;
+  <span class="tk-tag">&lt;div</span> <span class="tk-prop">style</span>=<span class="tk-str">&quot;position:absolute;inset:0;opacity:0&quot;</span> <span class="tk-prop">aria-hidden</span>=<span class="tk-str">&quot;true&quot;</span>&gt;<span class="tk-tag">&lt;/div</span>&gt;
+<span class="tk-tag">&lt;/div</span>&gt;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;div</span> <span class="tk-prop">style</span>=<span class="tk-str">&quot;position:relative;display:inline-block&quot;</span>&gt;
+  <span class="tk-tag">&lt;button</span> <span class="tk-prop">onclick</span>=<span class="tk-str">&quot;this.textContent=&#39;Đã xác nhận&#39;&quot;</span>&gt;Xác nhận<span class="tk-tag">&lt;/button</span>&gt;
+  <span class="tk-tag">&lt;div</span> <span class="tk-prop">style</span>=<span class="tk-str">&quot;position:absolute;inset:0;opacity:0;pointer-events:none&quot;</span> <span class="tk-prop">aria-hidden</span>=<span class="tk-str">&quot;true&quot;</span>&gt;<span class="tk-tag">&lt;/div</span>&gt;
+<span class="tk-tag">&lt;/div</span>&gt;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Với lớp trang trí, cho pointer đi qua là đủ. Nếu overlay chứa điều khiển, cần giải quyết thêm focus theo bàn phím và trạng thái đóng, ví dụ chuyển focus rồi dùng <code>inert</code> khi nội dung ngừng tương tác. Xem bài 6.6.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm hit target sau khi kết thúc hiệu ứng đóng, kể cả khi overlay còn tồn tại trong DOM.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu nút còn thấy mà không bấm được, tôi kiểm xem element nào nhận pointer. Trong ví dụ này, overlay chỉ trong suốt về mặt hình ảnh. Tôi tắt pointer events ở trạng thái đóng và bấm lại nút bên dưới.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Chuỗi mã dài đẩy thanh thao tác ra ngoài card</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">rendering</span>
+              
+              <span class="chip chip-sm">html</span><span class="chip chip-sm">css-scss</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một flex row có mã giao dịch một dòng và nút «Xem». Thiết kế cần rút gọn mã bằng dấu ba chấm.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Với mã dài không có khoảng trắng, nút tràn khỏi card 200 px dù phần tử con bên trong có <code>text-overflow: ellipsis</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Flex item bao quanh dòng mã có automatic minimum size theo nội dung trong fixture này. Hộp cha giữ đủ chỗ cho chuỗi nên dòng bên trong không bị giới hạn chiều rộng và ellipsis chưa xuất hiện. <a href="https://drafts.csswg.org/css-flexbox/#min-size-auto" target="_blank" rel="noopener noreferrer">CSS Flexbox, automatic minimum size</a></p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Mở hai block trong browser ở cùng zoom. Bản lỗi đẩy nút ra ngoài viền. Bản sửa giữ nút bên trong và cắt ngắn chuỗi nhìn thấy.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Xem width của flex item trong Layout. Thêm tạm <code>min-width: 0</code> vào đúng flex item cha của dòng mã rồi kiểm nút.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Flex overlay, Computed và Styles trong DevTools.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Cho flex item chứa mã co nhỏ hơn kích thước tối thiểu theo nội dung. Giữ ellipsis ở phần tử trực tiếp chứa text.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;div</span> <span class="tk-prop">style</span>=<span class="tk-str">&quot;display:flex;width:200px;border:1px solid;gap:8px&quot;</span>&gt;
+  <span class="tk-tag">&lt;div</span> <span class="tk-prop">style</span>=<span class="tk-str">&quot;flex:1&quot;</span>&gt;
+    <span class="tk-tag">&lt;div</span> <span class="tk-prop">style</span>=<span class="tk-str">&quot;overflow:hidden;white-space:nowrap;text-overflow:ellipsis&quot;</span>&gt;
+      TRANSFER20260227EURSINGAPORE00017
+    <span class="tk-tag">&lt;/div</span>&gt;
+  <span class="tk-tag">&lt;/div</span>&gt;
+  <span class="tk-tag">&lt;button</span> <span class="tk-prop">style</span>=<span class="tk-str">&quot;flex:none&quot;</span>&gt;Xem<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;/div</span>&gt;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">html</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-html">&lt;!doctype html&gt;
+<span class="tk-tag">&lt;meta</span> <span class="tk-prop">charset</span>=<span class="tk-str">&quot;utf-8&quot;</span>&gt;
+<span class="tk-tag">&lt;div</span> <span class="tk-prop">style</span>=<span class="tk-str">&quot;display:flex;width:200px;border:1px solid;gap:8px&quot;</span>&gt;
+  <span class="tk-tag">&lt;div</span> <span class="tk-prop">style</span>=<span class="tk-str">&quot;flex:1;min-width:0&quot;</span>&gt;
+    <span class="tk-tag">&lt;div</span> <span class="tk-prop">style</span>=<span class="tk-str">&quot;overflow:hidden;white-space:nowrap;text-overflow:ellipsis&quot;</span>&gt;
+      TRANSFER20260227EURSINGAPORE00017
+    <span class="tk-tag">&lt;/div</span>&gt;
+  <span class="tk-tag">&lt;/div</span>&gt;
+  <span class="tk-tag">&lt;button</span> <span class="tk-prop">style</span>=<span class="tk-str">&quot;flex:none&quot;</span>&gt;Xem<span class="tk-tag">&lt;/button</span>&gt;
+<span class="tk-tag">&lt;/div</span>&gt;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Rút gọn giữ bảng cân đối và che bớt mã. Khi người dùng cần đối chiếu toàn bộ, cung cấp mã đầy đủ ở chi tiết hoặc chức năng sao chép.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Thử nhiều mã không có dấu ngắt và viewport hẹp. Xác nhận nút vẫn ở trong card và mã đầy đủ còn dùng được.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi kiểm kích thước của flex item trước. Ở đây phần chứa mã giữ minimum size theo nội dung nên ellipsis ở div con chưa có chỗ giới hạn. Đặt min-width bằng 0 đúng ở flex item để nó co được.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>HTML</td><td>Technical Skills</td><td>-</td><td>Có tên trong danh sách kỹ năng.</td><td>Chỉ có trong Technical Skills</td><td>Kiến thức bổ trợ phỏng vấn về parser, DOM và thời điểm script chạy.</td></tr><tr><td>CSS/SCSS</td><td>Technical Skills</td><td>-</td><td>Có tên trong danh sách kỹ năng.</td><td>Chỉ có trong Technical Skills</td><td>Kiến thức bổ trợ phỏng vấn về kích thước hộp, paint và compositing.</td></tr><tr><td>JavaScript</td><td>Technical Skills + Engineering Productivity</td><td>Engineering Productivity</td><td>Viết agent skills và local rules dựa trên SonarQube và quy tắc JavaScript/TypeScript.</td><td>Có minh chứng dự án</td><td>Dẫn chứng cho việc viết rule. Phân tích forced layout là kiến thức bổ trợ phỏng vấn.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">How does the browser build the DOM?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Trình duyệt xây DOM như thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>The browser reads HTML and builds a tree of nodes. JavaScript can read and change those nodes.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Trình duyệt đọc HTML và xây một cây node. JavaScript có thể đọc và sửa các node đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>tree /tri/ cây, node /noʊd/ nút</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Can</code> đi với động từ nguyên mẫu, như <code>can read</code>.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">What does the layout step calculate?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bước layout tính những gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>It calculates the size and position of boxes. A change in text can move other boxes when it makes a line wrap.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó tính kích thước và vị trí của các hộp. Văn bản thay đổi có thể đẩy các hộp khác nếu dòng chữ phải xuống hàng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>size /saɪz/ kích thước, wrap /ræp/ xuống dòng</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>When</code> nối sự thay đổi với thời điểm nó có tác động.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">What does rasterization produce?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Rasterization tạo ra gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>It turns drawing commands into pixels. The browser can reuse those pixels in later frames.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó chuyển lệnh vẽ thành pixel. Trình duyệt có thể dùng lại các pixel đó trong các frame sau.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>drawing /ˈdrɔɪŋ/ thao tác vẽ, pixel /ˈpɪksəl/ điểm ảnh</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Turn A into B</code> diễn tả chuyển A thành B.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">When can a transform avoid another paint?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào một transform có thể tránh thêm một lượt paint?</p></div><div class="en-field"><strong>Answer:</strong> <p>It can happen when the browser can reuse the content of a layer. I would check the layers and record the animation.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Điều đó có thể xảy ra khi trình duyệt dùng lại được nội dung của một layer. Tôi sẽ kiểm tra layer và ghi trace animation.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>reuse /riˈjuz/ dùng lại, layer /ˈleɪɚ/ lớp</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Would + động từ nguyên mẫu</code> nêu việc sẽ làm trong một tình huống giả định.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">How would you find a forced layout in a click handler?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn tìm forced layout trong handler bấm nút như thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would record the click in DevTools. Then I would open the layout event and look at the call stack.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ ghi lại lần bấm trong DevTools. Sau đó tôi mở sự kiện layout và xem call stack.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>forced /fɔrst/ bị buộc chạy, stack /stæk/ ngăn xếp</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Then</code> đưa bước sau vào một chuỗi thao tác.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">Why can a transparent overlay block a button?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao một lớp phủ trong suốt có thể chặn nút?</p></div><div class="en-field"><strong>Answer:</strong> <p>The overlay still has a box over the button. The browser can send the pointer event to that box.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Lớp phủ vẫn có hộp nằm phía trên nút. Trình duyệt có thể gửi sự kiện pointer tới hộp đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>transparent /trænˈspærənt/ trong suốt, pointer /ˈpɔɪntɚ/ con trỏ</p></div><div class="en-field"><strong>Grammar:</strong> <p>Trong <code>to that box</code>, <code>to</code> chỉ đích nhận sự kiện.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>DOM lưu cấu trúc tài liệu. CSSOM mô tả phần CSS và API thao tác. Cascade và inheritance góp phần tạo style dùng để xác định hộp.</li><li>Layout tính hình học. Paint ghi việc cần vẽ. Raster tạo pixel. Composite ghép nội dung và hiệu ứng cho frame.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Ghi thay đổi có thể đánh dấu vùng cần tính lại. Phép đọc hình học khi kết quả đã cũ có thể buộc xử lý ngay trong JavaScript.</li><li>Chuyển động dùng <code>transform</code> hoặc <code>opacity</code> có thể tránh layout và paint ở các frame sau khi layer phù hợp đã được tạo và nội dung còn tái sử dụng được.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Dùng thời gian chạy handler làm thời gian tới pixel mới. Những phần còn lại của frame có thể chạy sau đó.</li><li>Đổi animation sang transform rồi coi vấn đề đã hết dù trace vẫn có paint hoặc raster đáng kể.</li><li>Cho rằng phần tử trong suốt đã rời hit testing hoặc quên automatic minimum size khi chẩn đoán flex overflow.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Ghi trace đúng thao tác, giữ viewport và dữ liệu cố định, tìm stack dẫn tới forced layout.</li><li>Gom đọc và ghi theo ý nghĩa của số đo. Nếu cần đúng kích thước sau cập nhật, hãy ghi đủ trước khi đo.</li><li>Kiểm lại vùng Paint flashing, Layers, hình ảnh và hành vi click sau mỗi thay đổi.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>CSSOM, box, fragment, invalidation, forced layout, raster, layer promotion, compositing.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Khi chuyển một tooltip từ <code>left</code> sang <code>transform</code>, phần tử fixed bên trong có hệ tọa độ nào?</li><li>Vì sao một lần đọc rect trong callback thứ hai có thể flush lần ghi của callback thứ nhất?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 7.1:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="7.1" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 7: Performance Optimization</span>
+              <span data-part-progress-text="7">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="7" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">6.6 — Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">7.2 — Lighthouse và Core Web Vitals</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+  <script defer src="../../assets/js/simulators.js"></script>
+  <script defer src="../../assets/js/simulators/render-pipeline.js"></script>
+</body>
+</html>

@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1.4 Object Reference, Prototype và Copy — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="1.4" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson is-current" data-lesson-link="1.4" aria-current="page"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 1: JavaScript &amp; TypeScript</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 1.4</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 1.4</span>
+        <span class="badge badge-p1">P1</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">40 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="1.4" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Object Reference, Prototype và Copy</h1>
+      <div class="lesson-summary"><p>Thêm một dấu <code>...</code> đã đủ để một bản nháp sửa dữ liệu độc lập chưa? Vì sao instance gọi được method dù phép kiểm property riêng trả <code>false</code>? Bài này giúp bạn theo đúng danh tính object, đường tra property và hợp đồng copy khi chuyển dữ liệu giữa UI, API và worker.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Dự đoán được kết quả khi gán lại tham số object, sửa property và so danh tính bằng <code>===</code>.</li><li>Vẽ được prototype chain và xác định owner của một property hoặc method kế thừa.</li><li>Phân biệt được <code>Constructor.prototype</code>, <code>[[Prototype]]</code> của instance và tác dụng của <code>extends</code>.</li><li>Chọn được cách copy khi cần giữ nhánh dùng chung, kiểu dữ liệu đặc biệt hoặc quan hệ vòng.</li><li>Tái hiện được lỗi mutation qua alias và lỗi mất phương thức sau structured clone.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=javascript" class="chip chip-link">JavaScript</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="chip chip-link">1.2 Scope, Closure và this Binding</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-reference"><td>reference</td><td>/ˈrɛfərəns/</td><td>tham chiếu</td><td>Cách nói về việc nhiều nơi có thể giữ cùng một object</td></tr><tr id="term-identity"><td>identity</td><td>/aɪˈdɛntəti/</td><td>danh tính</td><td>Căn cứ để so hai giá trị object bằng <code>===</code></td></tr><tr id="term-alias"><td>alias</td><td>/ˈeɪliəs/</td><td>tên cùng trỏ</td><td>Binding hoặc property giữ cùng object với một đường truy cập khác</td></tr><tr id="term-prototype"><td>prototype</td><td>/ˈproʊtəˌtaɪp/</td><td>đối tượng nguyên mẫu</td><td>Object tiếp theo khi tra property chưa thấy trên object hiện tại</td></tr><tr id="term-inheritance"><td>inheritance</td><td>/ɪnˈhɛrətəns/</td><td>kế thừa</td><td>Tra property từ prototype và dùng lại hành vi qua chuỗi</td></tr><tr id="term-own-property"><td>own property</td><td>/oʊn ˈprɑpɚti/</td><td>thuộc tính riêng</td><td>Property được định nghĩa trực tiếp trên object được xét</td></tr><tr id="term-descriptor"><td>descriptor</td><td>/dɪˈskrɪptɚ/</td><td>mô tả thuộc tính</td><td>Thuộc tính như enumerable, writable hoặc cặp getter và setter</td></tr><tr id="term-shallow-copy"><td>shallow copy</td><td>/ˈʃæloʊ ˈkɑpi/</td><td>sao chép nông</td><td>Tạo lớp ngoài mới và dùng lại các giá trị object ở sâu hơn</td></tr><tr id="term-deep-copy"><td>deep copy</td><td>/dip ˈkɑpi/</td><td>sao chép sâu</td><td>Dựng lại dữ liệu lồng theo hợp đồng copy đã chọn</td></tr><tr id="term-transferable"><td>transferable</td><td>/trænsˈfɝəbəl/</td><td>có thể chuyển giao</td><td>Tài nguyên có thể chuyển quyền sử dụng, ví dụ <code>ArrayBuffer</code></td></tr><tr id="term-detach"><td>detach</td><td>/dɪˈtætʃ/</td><td>tách tài nguyên</td><td>Làm <code>ArrayBuffer</code> nguồn mất vùng byte truy cập được sau transfer</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-object-co-danh-tinh-con-property-co-noi-dinh-nghia">WHAT: Object có danh tính, còn property có nơi định nghĩa</h3>
+<p>Gán <code>const b = a</code> khi <code>a</code> chứa object làm <code>b</code> giữ cùng giá trị object. Khi gọi <code>fn(a)</code>, tham số nhận giá trị object đó. Gán lại tham số chỉ đổi binding cục bộ. Ghi property qua tham số có thể đổi object mà caller cũng đang dùng. ECMAScript dùng <code>Reference Record</code> để mô tả các thao tác như đọc và ghi tên hoặc property. Khi giải thích «hai biến giữ cùng object», từ reference chỉ quan hệ chia sẻ danh tính.</p>
+<p>Object thông thường có <code>[[Prototype]]</code> trỏ đến một object khác hoặc <code>null</code>. Tra property bắt đầu ở object nhận, sau đó đi dọc prototype chain tới khi thấy descriptor hoặc tới cuối. <code>Object.hasOwn(obj, key)</code> chỉ kiểm property trực tiếp, còn <code>key in obj</code> xét cả chuỗi. Với getter kế thừa, <code>this</code> thường vẫn là receiver ban đầu của phép đọc. Xem bài 1.2 để phân tích <code>this</code> khi gọi một method.</p>
+<h3 id="why-copy-sai-co-the-lam-hong-ca-du-lieu-lan-hanh-vi">WHY: Copy sai có thể làm hỏng cả dữ liệu lẫn hành vi</h3>
+<p>Copy lớp ngoài cho hai object có danh tính khác nhau. Nếu cả hai cùng giữ một object lồng, thao tác ghi trong bản nháp vẫn sửa dữ liệu gốc. Copy sâu mù quáng có rủi ro khác. Dữ liệu có thể chứa instance, accessor hoặc tài nguyên cần dùng ở hai nơi. Trước khi chọn API, xác định cần giữ dữ liệu, hành vi và quyền sở hữu nào.</p>
+<h3 id="how-xac-dinh-canh-dung-chung-truoc-khi-copy">HOW: Xác định cạnh dùng chung trước khi copy</h3>
+<p>Vẽ một node cho mỗi object. Đánh dấu đường sẽ sửa. Nếu chỉ cập nhật một nhánh trong state, copy mỗi lớp dọc đường đó, rồi dùng lại các nhánh giữ nguyên. Nếu cần snapshot độc lập của đồ thị dữ liệu, <code>structuredClone</code> hỗ trợ vòng, quan hệ chia sẻ trong đồ thị, <code>Date</code>, <code>Map</code>, <code>Set</code> và nhiều kiểu nhị phân. Clone một class tự định nghĩa chỉ mang dữ liệu enumerable có thể tuần tự hóa của instance. Prototype tùy chỉnh, private fields và descriptor gốc không được dựng lại. Getter enumerable được đọc để lấy giá trị và kết quả thành data property. <a href="https://html.spec.whatwg.org/multipage/structured-data.html#structuredserializeinternal" target="_blank" rel="noopener noreferrer">HTML, StructuredSerializeInternal</a>, <a href="https://html.spec.whatwg.org/multipage/structured-data.html#structureddeserialize" target="_blank" rel="noopener noreferrer">HTML, StructuredDeserialize</a></p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng <code>extends</code> khi subtype thực sự giữ hợp đồng hành vi của base class. Nếu chỉ muốn dùng chung một phép tính hoặc thay chính sách theo cấu hình, truyền dependency hoặc dùng composition.</li><li>Dùng spread cho record đơn giản hoặc copy theo đường cập nhật. Với chuỗi object miền nghiệp vụ có phương thức, viết phép chuyển DTO và khôi phục qua constructor hay factory có kiểm dữ liệu.</li><li>Dùng structured clone cho tập kiểu được host hỗ trợ. Function, <code>Proxy</code>, <code>WeakMap</code> và nhiều host object như DOM node có thể gây <code>DataCloneError</code>. Trong một đồ thị record, symbol-keyed properties bị bỏ qua và symbol làm giá trị sẽ báo lỗi.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li><code>const</code> giữ binding khỏi bị gán lại. Object trong binding vẫn có thể đổi property.</li><li>Property <code>C.prototype</code> của constructor và <code>Object.getPrototypeOf(C)</code> là hai quan hệ khác nhau. Với <code>class Child extends Parent</code>, constructor <code>Child</code> kế thừa static qua <code>Parent</code>, còn <code>Child.prototype</code> nối tới <code>Parent.prototype</code>.</li><li>Chuyển <code>ArrayBuffer</code> bằng tùy chọn <code>transfer</code> làm buffer nguồn bị detach. Chỉ đưa tài nguyên vào danh sách transfer nếu phía gửi đã xong việc với nó. <a href="https://html.spec.whatwg.org/multipage/structured-data.html#structuredserializewithtransfer" target="_blank" rel="noopener noreferrer">HTML, StructuredSerializeWithTransfer</a></li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Xét <code>const cfg = Object.create({ get label() { return this.code; } }); cfg.code = &quot;JP&quot;;</code>. Phép đọc <code>cfg.label</code> đi qua các bước dưới đây, với ordinary object và không có <code>Proxy</code>.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Cơ chế đặc tả</th><th>Kết quả quan sát</th></tr></thead><tbody><tr><td>1. Đọc từ instance</td><td><code>[[Get]]</code> bắt đầu với key <code>label</code>, receiver là <code>cfg</code></td><td>Property riêng <code>code</code> chưa liên quan tới phép tra <code>label</code></td></tr><tr><td>2. Kiểm property riêng</td><td><code>[[GetOwnProperty]]</code> không tìm thấy descriptor</td><td><code>Object.hasOwn(cfg, &quot;label&quot;)</code> là <code>false</code></td></tr><tr><td>3. Lên prototype</td><td><code>[[GetPrototypeOf]]</code> trả object cha, tiếp tục <code>[[Get]]</code> với receiver cũ</td><td><code>&quot;label&quot; in cfg</code> là <code>true</code></td></tr><tr><td>4. Thấy descriptor</td><td>Descriptor là accessor có getter</td><td>Gọi getter với receiver <code>cfg</code></td></tr><tr><td>5. Chạy thân getter</td><td><code>this.code</code> tra lại từ <code>cfg</code></td><td>Kết quả là <code>JP</code></td></tr></tbody></table></div>
+<p>Ordinary property assignment cũng xét descriptor. Một inherited setter có thể nhận phép gán với receiver là object con. Nếu kế thừa data property writable, phép gán trên object con thông thường tạo hoặc cập nhật property riêng trên con. Khi descriptor cấm ghi hoặc accessor thiếu setter, phép gán có thể thất bại và ném <code>TypeError</code> ở strict mode. Class syntax cung cấp thêm các quy tắc như <code>super</code> và private fields. Các method instance thông thường nằm trên <code>C.prototype</code>. Với <code>new C()</code> cho constructor thông thường, prototype được chọn qua <code>newTarget.prototype</code> nếu là object. <a href="https://tc39.es/ecma262/multipage/ordinary-and-exotic-objects-behaviours.html#sec-ordinaryget" target="_blank" rel="noopener noreferrer">ECMAScript, OrdinaryGet</a>, <a href="https://tc39.es/ecma262/multipage/ordinary-and-exotic-objects-behaviours.html#sec-ordinarysetwithowndescriptor" target="_blank" rel="noopener noreferrer">ECMAScript, OrdinarySetWithOwnDescriptor</a>, <a href="https://tc39.es/ecma262/multipage/ordinary-and-exotic-objects-behaviours.html#sec-getprototypefromconstructor" target="_blank" rel="noopener noreferrer">ECMAScript, GetPrototypeFromConstructor</a></p>
+<p>Với structured clone, mô hình là bảng ánh xạ node nguồn sang bản ghi và bảng node đích khi dựng lại. Gặp một node đã xử lý thì dùng lại bản ghi cũ. Vì vậy vòng <code>a.self = a</code> thành vòng trên bản sao và hai cạnh dẫn cùng một object nguồn dẫn tới cùng một object đích. Với <code>Map</code>, cả key và value được xử lý theo đồ thị. Object key cũ từ phía nguồn không tra được mục của <code>Map</code> đã clone bằng chính danh tính cũ.</p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Sơ đồ object và mũi tên đủ để suy luận alias và prototype. Đặc tả mô tả hành vi tra qua internal methods, không ấn định layout của object. V8 có thể dùng hidden class và tối ưu điểm đọc property. Thay prototype trong đường chạy nóng có thể buộc engine bỏ giả định tối ưu, nên cần đo ở runtime mục tiêu. Structured clone là thuật toán của host mô tả trong HTML, Node.js 22 cũng cung cấp API này. <a href="https://v8.dev/blog/fast-properties" target="_blank" rel="noopener noreferrer">V8, Fast properties</a>, <a href="https://nodejs.org/docs/latest-v22.x/api/globals.html#structuredclonevalue-options" target="_blank" rel="noopener noreferrer">Node.js 22, <code>structuredClone</code></a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-graph" data-diagram="graph"><figcaption class="diagram-title">Bản nháp copy lớp ngoài nhưng còn chung bộ lọc</figcaption><div class="diagram-scroll"><svg role="img" aria-labelledby="diag-title-graph-2" viewBox="0 0 372 194" width="372" height="194" class="diagram-svg diagram-graph"><title id="diag-title-graph-2">Bản nháp copy lớp ngoài nhưng còn chung bộ lọc</title><defs><marker id="graph-arrow-2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="diag-arrowhead"/></marker></defs><path d="M 109 60 C 109 95, 176 95, 176 130" fill="none" class="diag-edge" marker-end="url(#graph-arrow-2)"/><g class="graph-edge-label"><rect x="113.5" y="84.5" width="58" height="21" rx="4" class="diag-label-bg"/><text x="142.5" y="98.5" text-anchor="middle" class="diag-edge-text"><tspan x="142.5" dy="0">filters</tspan></text></g><path d="M 275 60 C 275 95, 196 95, 196 130" fill="none" class="diag-edge" marker-end="url(#graph-arrow-2)"/><g class="graph-edge-label"><rect x="206.5" y="84.5" width="58" height="21" rx="4" class="diag-label-bg"/><text x="235.5" y="98.5" text-anchor="middle" class="diag-edge-text"><tspan x="235.5" dy="0">filters</tspan></text></g><g class="graph-node"><rect x="36" y="20" width="146" height="40" rx="8" class="diag-node-box"/><text x="109" y="45" text-anchor="middle" class="diag-node-text"><tspan x="109" dy="0">Thiết lập đã lưu</tspan></text></g><g class="graph-node"><rect x="214" y="20" width="122" height="40" rx="8" class="diag-node-box"/><text x="275" y="45" text-anchor="middle" class="diag-node-text"><tspan x="275" dy="0">Bản nháp</tspan></text></g><g class="graph-node"><rect x="121" y="134" width="130" height="40" rx="8" class="diag-node-box"/><text x="186" y="159" text-anchor="middle" class="diag-node-text"><tspan x="186" dy="0">Object bộ lọc</tspan></text></g></svg></div></figure>
+<p>Đọc cạnh từ từng object ngoài xuống <code>filters</code>. Hai cạnh gặp một node nên ghi <code>draft.filters.region</code> cũng làm lần đọc từ <code>saved</code> thấy giá trị mới. Sau bản sửa, vẽ riêng hai node <code>filters</code>. Ở nhánh khác không sửa, dùng chung danh tính vẫn hợp lệ nếu không nơi nào mutate.</p>
+<p>Trong simulator <code>copy-lab</code>, thử sửa property lồng sau copy nông, đặt lại nguồn rồi chạy chế độ copy sâu nếu có. Trước mỗi lần sửa, đoán cặp nào có <code>===</code> là <code>true</code> ở lớp ngoài và ở lớp trong. Dùng ví dụ 3 để thử thêm vòng và object key trong <code>Map</code>.</p>
+      <div class="sim-stack"><div class="sim" data-sim="copy-lab"></div></div>
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-gan-lai-tham-so-sau-khi-sua-object">Ví dụ 1: Gán lại tham số sau khi sửa object</h3>
+<p>Theo dõi danh tính của object mà caller đang giữ và object thay thế trong hàm.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> item = { count: <span class="tk-num">1</span> };
+<span class="tk-kw">const</span> alias = item;
+
+<span class="tk-kw">function</span> <span class="tk-fn">update</span>(value) {
+  value.count++;
+  value = { count: <span class="tk-num">99</span> };
+  <span class="tk-kw">return</span> value;
+}
+
+<span class="tk-kw">const</span> replacement = <span class="tk-fn">update</span>(item);
+console.<span class="tk-fn">log</span>(alias === item, item.count);
+console.<span class="tk-fn">log</span>(replacement === item, replacement.count);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true 2
+false 99</code></pre></div>
+<p><code>value</code> nhận object caller đang có. Phép tăng thay property của object chung. Dòng gán sau chuyển binding <code>value</code> sang object mới và trả nó. Hai binding ở caller vẫn cùng thấy <code>count = 2</code>.</p>
+<p><strong>Lỗi thường gặp</strong> Diễn giải rằng gán lại tham số có thể làm biến <code>item</code> của caller trỏ tới object mới.</p>
+<p><strong>Ứng dụng production</strong> Khi helper cần tạo bản cập nhật, trả object mới và kiểm tra riêng việc đầu vào có bị mutate trước khi trả hay không.</p>
+<h3 id="vi-du-2-ke-thua-o-ca-constructor-va-instance">Ví dụ 2: Kế thừa ở cả constructor và instance</h3>
+<p>Một bộ dựng nhãn khai báo hành vi dùng chung ở class cha. Class con thêm tiền tố qua getter kế thừa.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">class</span> <span class="tk-type">Label</span> {
+  <span class="tk-kw">static</span> <span class="tk-fn">category</span>() { <span class="tk-kw">return</span> <span class="tk-str">&quot;label&quot;</span>; }
+  <span class="tk-kw">get</span> <span class="tk-fn">text</span>() { <span class="tk-kw">return</span> <span class="tk-kw">this</span>.prefix + <span class="tk-str">&quot;-7&quot;</span>; }
+}
+<span class="tk-kw">class</span> <span class="tk-type">RegionLabel</span> <span class="tk-kw">extends</span> <span class="tk-type">Label</span> {
+  prefix = <span class="tk-str">&quot;APAC&quot;</span>;
+}
+
+<span class="tk-kw">const</span> label = <span class="tk-kw">new</span> <span class="tk-fn">RegionLabel</span>();
+console.<span class="tk-fn">log</span>(<span class="tk-type">Object</span>.<span class="tk-fn">getPrototypeOf</span>(label) === <span class="tk-type">RegionLabel</span>.prototype);
+console.<span class="tk-fn">log</span>(<span class="tk-type">Object</span>.<span class="tk-fn">getPrototypeOf</span>(<span class="tk-type">RegionLabel</span>.prototype) === <span class="tk-type">Label</span>.prototype);
+console.<span class="tk-fn">log</span>(<span class="tk-type">Object</span>.<span class="tk-fn">getPrototypeOf</span>(<span class="tk-type">RegionLabel</span>) === <span class="tk-type">Label</span>);
+console.<span class="tk-fn">log</span>(<span class="tk-type">Object</span>.<span class="tk-fn">hasOwn</span>(label, <span class="tk-str">&quot;text&quot;</span>), <span class="tk-str">&quot;text&quot;</span> <span class="tk-kw">in</span> label, label.text);
+console.<span class="tk-fn">log</span>(<span class="tk-type">RegionLabel</span>.<span class="tk-fn">category</span>());</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true
+true
+true
+false true APAC-7
+label</code></pre></div>
+<p>Phép đọc <code>text</code> tìm getter trên <code>Label.prototype</code> và chạy với <code>this = label</code>. <code>prefix</code> được tạo riêng trên instance. Lời gọi static <code>category</code> dùng đường tra của constructor <code>RegionLabel</code> tới <code>Label</code>.</p>
+<p><strong>Lỗi thường gặp</strong> Tìm method static trên instance hoặc dùng <code>hasOwn</code> để kết luận method kế thừa không gọi được.</p>
+<p><strong>Ứng dụng production</strong> Khi debug object từ adapter, kiểm receiver và prototype riêng. Một field trùng tên có thể che implementation trên prototype.</p>
+<h3 id="vi-du-3-clone-giu-quan-he-trong-do-thi-va-doc-getter">Ví dụ 3: Clone giữ quan hệ trong đồ thị và đọc getter</h3>
+<p>Snapshot có vòng, một object key và một giá trị dẫn xuất cần đóng băng tại thời điểm copy.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> key = { id: <span class="tk-num">7</span> };
+<span class="tk-kw">const</span> source = {
+  key,
+  index: <span class="tk-kw">new</span> <span class="tk-type">Map</span>([[key, <span class="tk-kw">new</span> <span class="tk-type">Date</span>(<span class="tk-str">&quot;2024-01-01T00:00:00Z&quot;</span>)]]),
+  <span class="tk-kw">get</span> <span class="tk-fn">label</span>() { <span class="tk-kw">return</span> <span class="tk-str">&quot;row-&quot;</span> + <span class="tk-kw">this</span>.key.id; },
+};
+source.self = source;
+
+<span class="tk-kw">const</span> snapshot = <span class="tk-fn">structuredClone</span>(source);
+snapshot.key.id = <span class="tk-num">8</span>;
+console.<span class="tk-fn">log</span>(snapshot.self === snapshot, snapshot.key === key);
+console.<span class="tk-fn">log</span>(snapshot.index.<span class="tk-fn">has</span>(key), snapshot.index.<span class="tk-kw">get</span>(snapshot.key).<span class="tk-fn">getUTCFullYear</span>());
+console.<span class="tk-fn">log</span>(snapshot.label, <span class="tk-type">Object</span>.<span class="tk-fn">getOwnPropertyDescriptor</span>(snapshot, <span class="tk-str">&quot;label&quot;</span>).<span class="tk-kw">get</span>);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true false
+false 2024
+row-7 undefined</code></pre></div>
+<p>Bản sao có vòng riêng. Key trong <code>Map</code> trỏ đúng <code>snapshot.key</code> nhờ thuật toán giữ quan hệ đồ thị. Getter nguồn chạy trong lúc lấy dữ liệu nên nhãn snapshot giữ <code>row-7</code> sau khi ID trên bản sao đổi thành <code>8</code>.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng key nguồn để truy vấn <code>Map</code> đã copy hoặc kỳ vọng getter vẫn được gọi sau mỗi lần đổi ID.</p>
+<p><strong>Ứng dụng production</strong> Khi snapshot chứa index theo object key, chuyển cả index và key trong cùng một đồ thị hoặc đổi key sang ID nghiệp vụ ổn định.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cách copy</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Spread và copy theo nhánh</td><td>Giữ danh tính nhánh không đổi, chi phí theo nhánh được copy</td><td>Người viết phải copy đủ các lớp có mutation, mất descriptor gốc</td><td>Cập nhật một phần state dạng record</td></tr><tr><td><code>Object.assign(target, source)</code></td><td>Gộp property riêng enumerable vào target có sẵn</td><td>Mutate target, đọc getter nguồn và có thể gọi setter target</td><td>API chủ ý cập nhật target đã tạo</td></tr><tr><td><code>structuredClone(value)</code></td><td>Giữ vòng và quan hệ chia sẻ, hỗ trợ <code>Date</code>, <code>Map</code>, typed array</td><td>Đi qua đồ thị dữ liệu, giới hạn kiểu và hành vi của class</td><td>Snapshot dữ liệu thuần, giao tiếp với worker</td></tr><tr><td>Vòng JSON</td><td>Hợp hợp đồng wire chỉ gồm kiểu JSON</td><td>Mất hoặc đổi một số giá trị, lỗi với vòng và BigInt theo mặc định</td><td>Kiểm phép serialize qua ranh giới JSON thực tế</td></tr><tr><td>DTO và factory</td><td>Nêu field nào cần mang theo và tái lập invariant</td><td>Cần code chuyển đổi và tương thích schema</td><td>Object miền nghiệp vụ có phương thức hoặc private state</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">JavaScript truyền object theo giá trị hay tham chiếu?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Hàm nhận giá trị object và cùng dùng object đó với caller. Sửa một property có thể thấy được từ caller. Nếu tôi gán object khác cho tham số, chỉ biến tham số đổi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Hai binding độc lập có thể chứa cùng giá trị object. Với <code>a === b</code>, hai object khác nhau vẫn cho <code>false</code> dù field giống nhau. <strong>Bẫy follow-up.</strong> <code>const a</code> khóa phép gán lại tên <code>a</code>, còn <code>a.child</code> vẫn có thể được thay hoặc mutate nếu property cho phép.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Prototype trong JavaScript là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi hình dung prototype là object kế tiếp trong đường tra property. Nếu instance chưa có property đó, JavaScript tìm trên prototype rồi tìm tiếp lên trên cho tới khi thấy hoặc đến cuối chuỗi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>Object.getPrototypeOf(obj)</code> cho prototype trực tiếp. <code>Object.create(null)</code> tạo object có chuỗi dừng ngay sau bản thân. <strong>Bẫy follow-up.</strong> Property riêng có giá trị <code>undefined</code> vẫn chặn việc tra tiếp lên prototype. Kiểm owner bằng <code>Object.hasOwn</code>.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Prototype inheritance hoạt động thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Instance tìm method qua prototype của nó. Nhiều instance có thể gọi cùng function object trên prototype, còn mỗi lần <code>instance.method()</code> truyền receiver riêng cho method đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>extends</code> thiết lập hai chuỗi, constructor cho static lookup và prototype của instance cho lookup method. Class có thêm semantics riêng như private fields. <strong>Bẫy follow-up.</strong> Thay toàn bộ <code>Ctor.prototype</code> của constructor function có thể ảnh hưởng instance tạo sau, còn instance cũ giữ liên kết cũ.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Shallow copy và deep copy khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Shallow copy tạo lớp ngoài mới và giữ object lồng chung với nguồn. Deep copy dựng lại dữ liệu ở sâu hơn theo hợp đồng mình chọn. Tôi sẽ hỏi có cần giữ vòng, <code>Date</code> hay instance hay không trước khi chọn công cụ.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với nguồn có hai property cùng trỏ một node, <code>structuredClone</code> tạo một node đích dùng chung cho hai property đó. Copy hai nhánh hoàn toàn độc lập có thể đổi quan hệ của đồ thị. <strong>Bẫy follow-up.</strong> Deep copy dữ liệu không tự tái tạo phương thức trên prototype người dùng định nghĩa.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Object spread khác `Object.assign` ở đâu?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Cả hai lấy property riêng enumerable của nguồn và đọc giá trị ở đó. Spread đặt data property lên object literal mới. <code>Object.assign</code> ghi vào target bằng phép set, nên có thể kích hoạt setter trên target.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Cả hai xét cả symbol key enumerable và đều có thể gọi getter nguồn. <code>Object.assign</code> có thể sửa xong vài property rồi ném nếu gặp property mục tiêu không ghi được. <strong>Bẫy follow-up.</strong> Cả hai đều giữ cùng object lồng với nguồn. <a href="https://tc39.es/ecma262/multipage/fundamental-objects.html#sec-object.assign" target="_blank" rel="noopener noreferrer">ECMAScript, <code>Object.assign</code></a>, <a href="https://tc39.es/ecma262/multipage/abstract-operations.html#sec-copydataproperties" target="_blank" rel="noopener noreferrer">ECMAScript, CopyDataProperties</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">`structuredClone` có copy được mọi object không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi dùng nó cho kiểu dữ liệu mà thuật toán hỗ trợ, như record, vòng tham chiếu, <code>Map</code> hay <code>Date</code>. Một function trong dữ liệu có thể làm clone lỗi. Với class tự định nghĩa, tôi phải tái tạo hành vi riêng nếu cần dùng method.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Thuật toán tuần tự hóa và dựng lại theo kiểu được hỗ trợ. Với record thông thường, nó đọc property riêng enumerable có key chuỗi, không giữ descriptor hoặc prototype tùy chỉnh. <strong>Bẫy follow-up.</strong> Một getter có thể có side effect lúc clone lấy giá trị, dù class method trên prototype chỉ bị bỏ qua.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Khi nào `instanceof` trả false dù object được tạo bằng class cùng tên?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Mặc định, <code>instanceof</code> tìm đúng object <code>prototype</code> của constructor trong chuỗi prototype của giá trị. Hai class cùng tên ở hai realm hoặc hai bản module có thể có prototype khác danh tính.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>Symbol.hasInstance</code> có thể tùy chỉnh phép kiểm. Với class thông thường qua hai realm, so tên class không chứng minh quan hệ. <strong>Bẫy follow-up.</strong> Một object được tạo bằng <code>Object.create(C.prototype)</code> có thể qua <code>instanceof C</code> dù constructor chưa chạy. Với mảng qua realm, dùng <code>Array.isArray</code>.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Vì sao sửa một ô mà UI lại bỏ qua nhánh đã đổi?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu UI so danh tính <code>row</code>, tôi sẽ kiểm xem code có mutate hàng cũ rồi chỉ copy mảng ngoài không. Khi đó <code>row</code> vẫn là cùng object. Tôi sẽ tạo hàng mới cho đúng dòng đã sửa và giữ danh tính các dòng khác.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Copy theo đường cập nhật giúp tầng dùng identity nhìn thấy đúng vị trí thay đổi, với điều kiện trạng thái trước đó còn nguyên. Với nhánh thay đổi, so <code>prev.rows[i] === next.rows[i]</code> để xác nhận. <strong>Bẫy follow-up.</strong> Tạo hàng mới sau khi mutate hàng cũ vẫn làm hỏng snapshot trước. Phân tích cơ chế render cụ thể ở bài 2.1.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Khi nào nên copy buffer, khi nào nên transfer?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi copy khi bên gửi và bên nhận cùng cần đọc byte sau khi gửi. Tôi transfer khi bên gửi đã xong với buffer và có thể chuyển quyền sử dụng cho bên nhận. Sau transfer, buffer cũ bị detach.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với <code>ArrayBuffer</code>, transfer tránh nhân bản byte theo hợp đồng chuyển giao. Các view còn giữ buffer nguồn cũng chịu ảnh hưởng detach. <strong>Bẫy follow-up.</strong> Với typed array, resource chuyển là <code>view.buffer</code>. Các view cùng vùng nhớ cần được xét cùng nhau.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Khi nào bạn chọn composition thay cho extends?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu tôi chỉ cần dùng lại cách format, tôi sẽ truyền formatter vào thay vì tạo một dòng class con. Tôi dùng <code>extends</code> khi class con thực sự giữ hợp đồng của class cha và caller có thể dùng chúng thay cho nhau.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Composition để việc thay hành vi phụ thuộc một tham số hoặc property rõ ràng và dễ thử riêng. Kế thừa phù hợp nếu lifecycle, invariant và các điểm mở rộng của base được định nghĩa rõ. <strong>Bẫy follow-up.</strong> Khi truyền method làm collaborator, vẫn phải kiểm receiver lúc gọi, xem bài 1.2.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Hủy hộp thoại bộ lọc vẫn đổi thiết lập đã lưu</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">state</span>
+              
+              <span class="chip chip-sm">javascript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Hộp thoại mở bản nháp của trang báo cáo. Người dùng có thể chỉnh region rồi bấm hủy.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Trang đọc thiết lập đã lưu và thấy <code>EU</code> ngay sau khi hủy, dù ban đầu là <code>APAC</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Spread chỉ copy record lớp ngoài. <code>draft.filters</code> và <code>saved.filters</code> cùng giữ một object.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block như file <code>.mjs</code>. Sửa region bản nháp rồi mô phỏng hủy bằng cách chỉ đọc lại <code>saved</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So <code>draft === saved</code> và <code>draft.filters === saved.filters</code> trước phép ghi. Đặt breakpoint tại lần đổi <code>region</code>.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js để kiểm identity bằng <code>===</code> và breakpoint tại điểm sửa.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Tạo <code>filters</code> mới khi mở draft vì đó là nhánh hộp thoại được phép sửa.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> saved = { filters: { region: <span class="tk-str">&quot;APAC&quot;</span> }, layout: { columns: <span class="tk-num">2</span> } };
+<span class="tk-kw">const</span> draft = { ...saved };
+draft.filters.region = <span class="tk-str">&quot;EU&quot;</span>;
+console.<span class="tk-fn">log</span>(draft.filters.region, saved.filters.region);
+console.<span class="tk-fn">log</span>(draft.layout === saved.layout);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">EU EU
+true</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> saved = { filters: { region: <span class="tk-str">&quot;APAC&quot;</span> }, layout: { columns: <span class="tk-num">2</span> } };
+<span class="tk-kw">const</span> draft = { ...saved, filters: { ...saved.filters } };
+draft.filters.region = <span class="tk-str">&quot;EU&quot;</span>;
+console.<span class="tk-fn">log</span>(draft.filters.region, saved.filters.region);
+console.<span class="tk-fn">log</span>(draft.layout === saved.layout);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">EU APAC
+true</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Bản sửa vừa đủ cho schema hiện tại. Nếu hộp thoại được phép sửa thêm object lồng, phải copy đủ đường ghi hoặc thiết kế draft có biên rõ hơn.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm đường hủy trước đường lưu, gồm cả dữ liệu gốc và danh tính của nhánh mà UI có quyền sửa.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ so danh tính ở đúng nhánh <code>filters</code>. Hai object ngoài khác nhau nhưng vẫn giữ cùng bộ lọc. Copy thêm nhánh mà hộp thoại sửa giúp đóng bản nháp mà dữ liệu lưu vẫn giữ nguyên.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Xuất danh sách lấy nhầm cột kế thừa từ template</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">javascript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Cấu hình export kế thừa các mặc định từ template. Chỉ tùy chọn do người dùng ghi riêng mới được gửi đi.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Dữ liệu xuất có thêm <code>internalNote</code> dù cấu hình riêng chỉ có <code>sku</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>for...in</code> duyệt cả enumerable string key kế thừa. <code>internalNote</code> là property của object template trên prototype chain.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai bản độc lập. Tạo một template có <code>internalNote</code>, thêm <code>sku</code> vào object con rồi in danh sách key đã sắp xếp.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So <code>&quot;internalNote&quot; in options</code> với <code>Object.hasOwn(options, &quot;internalNote&quot;)</code>. Xem prototype để xác định owner.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Object inspector, <code>Object.getPrototypeOf</code> và kiểm danh sách kết quả bằng Node.js.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Duyệt <code>Object.keys(options)</code> để chỉ dùng enumerable string key riêng, đúng với hợp đồng export.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> options = <span class="tk-type">Object</span>.<span class="tk-fn">create</span>({ internalNote: <span class="tk-kw">true</span> });
+options.sku = <span class="tk-kw">true</span>;
+
+<span class="tk-kw">const</span> fields = [];
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> key <span class="tk-kw">in</span> options) {
+  <span class="tk-kw">if</span> (options[key]) fields.<span class="tk-fn">push</span>(key);
+}
+console.<span class="tk-fn">log</span>(fields.<span class="tk-fn">sort</span>().<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">internalNote,sku</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> options = <span class="tk-type">Object</span>.<span class="tk-fn">create</span>({ internalNote: <span class="tk-kw">true</span> });
+options.sku = <span class="tk-kw">true</span>;
+
+<span class="tk-kw">const</span> fields = [];
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> key <span class="tk-kw">of</span> <span class="tk-type">Object</span>.<span class="tk-fn">keys</span>(options)) {
+  <span class="tk-kw">if</span> (options[key]) fields.<span class="tk-fn">push</span>(key);
+}
+console.<span class="tk-fn">log</span>(fields.<span class="tk-fn">sort</span>().<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">sku</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Phép duyệt riêng bỏ luôn default kế thừa. Nếu export phải chứa cả default đã chọn, tính danh sách hiệu lực từ một tập field được hỗ trợ theo hợp đồng.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Tạo fixture có property kế thừa enumerable và property riêng để test phân biệt hai trường hợp.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm field thừa thuộc object nào. <code>for...in</code> đi qua cả key kế thừa có thể liệt kê. Vì màn hình chỉ xuất tùy chọn đã lưu riêng, tôi dùng <code>Object.keys</code> và test với một template có default.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Khôi phục dòng hóa đơn từ snapshot làm mất method tính tổng</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">javascript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Undo lưu dữ liệu dòng hóa đơn. Khi khôi phục, UI cần dùng tiếp method tính tổng của class.</p></div>
+<div class="case-field"><h4>Symptom</h4><p><code>quantity</code> và <code>unitPrice</code> vẫn có dữ liệu. Gọi <code>restored.total()</code> ném <code>TypeError</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>structuredClone</code> tạo record dữ liệu cho instance, còn method của class nằm trên prototype tùy chỉnh. Gán record vào biến <code>restored</code> chưa tái lập instance.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy mỗi block trên Node.js. Tạo một <code>Line</code>, clone, đọc số lượng và gọi <code>total()</code> trên đối tượng khôi phục.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So <code>Object.getPrototypeOf(snapshot)</code> với <code>Line.prototype</code>. Kiểm xem hai field constructor cần đều có trong snapshot.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js, <code>Object.getPrototypeOf</code> và breakpoint ở bước khôi phục undo.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Tạo instance qua constructor từ hai field đã lưu. Fixture dùng field số nội bộ đã hợp lệ.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">class</span> <span class="tk-type">Line</span> {
+  <span class="tk-fn">constructor</span>(quantity, unitPrice) {
+    <span class="tk-kw">this</span>.quantity = quantity;
+    <span class="tk-kw">this</span>.unitPrice = unitPrice;
+  }
+  <span class="tk-fn">total</span>() { <span class="tk-kw">return</span> <span class="tk-kw">this</span>.quantity * <span class="tk-kw">this</span>.unitPrice; }
+}
+
+<span class="tk-kw">const</span> snapshot = <span class="tk-fn">structuredClone</span>(<span class="tk-kw">new</span> <span class="tk-fn">Line</span>(<span class="tk-num">3</span>, <span class="tk-num">7</span>));
+<span class="tk-kw">const</span> restored = snapshot;
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;quantity:&quot;</span>, restored.quantity);
+<span class="tk-kw">try</span> {
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;total:&quot;</span>, restored.<span class="tk-fn">total</span>());
+} <span class="tk-kw">catch</span> (error) {
+  console.<span class="tk-fn">log</span>(error.name);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">quantity: 3
+TypeError</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">class</span> <span class="tk-type">Line</span> {
+  <span class="tk-fn">constructor</span>(quantity, unitPrice) {
+    <span class="tk-kw">this</span>.quantity = quantity;
+    <span class="tk-kw">this</span>.unitPrice = unitPrice;
+  }
+  <span class="tk-fn">total</span>() { <span class="tk-kw">return</span> <span class="tk-kw">this</span>.quantity * <span class="tk-kw">this</span>.unitPrice; }
+}
+
+<span class="tk-kw">const</span> snapshot = <span class="tk-fn">structuredClone</span>(<span class="tk-kw">new</span> <span class="tk-fn">Line</span>(<span class="tk-num">3</span>, <span class="tk-num">7</span>));
+<span class="tk-kw">const</span> restored = <span class="tk-kw">new</span> <span class="tk-fn">Line</span>(snapshot.quantity, snapshot.unitPrice);
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;quantity:&quot;</span>, restored.quantity);
+<span class="tk-kw">try</span> {
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;total:&quot;</span>, restored.<span class="tk-fn">total</span>());
+} <span class="tk-kw">catch</span> (error) {
+  console.<span class="tk-fn">log</span>(error.name);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">quantity: 3
+total: 21</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Khôi phục qua constructor cần quy ước field rõ ràng. Với dữ liệu cũ hoặc từ ngoài, factory cần kiểm schema. Gắn prototype thủ công không tạo private state hay chạy invariant của constructor.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test vòng lưu và khôi phục qua chính API undo. Gọi method nghiệp vụ sau khi dựng lại, bên cạnh kiểm các field.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm prototype của bản khôi phục. Snapshot còn đủ dữ liệu để tính tổng, nhưng method nằm trên prototype của <code>Line</code>. Tôi đưa dữ liệu qua constructor để instance khôi phục lại đúng hành vi.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Mất byte xem trước sau khi chuyển buffer cho bộ phân tích</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">state</span>
+              
+              <span class="chip chip-sm">javascript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Bộ phân tích nhận một bản dữ liệu nhị phân. UI vẫn cần dùng buffer gốc để hiện preview sau lần gửi.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Bộ phân tích đọc được byte <code>65</code>, trong khi buffer phía gửi có <code>byteLength</code> bằng <code>0</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Danh sách <code>transfer</code> chuyển <code>ArrayBuffer</code> sang phía nhận và detach buffer nguồn. Hai phía có yêu cầu sử dụng cùng lúc nhưng lệnh gửi áp dụng quyền sở hữu độc quyền.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block riêng. <code>structuredClone</code> với tùy chọn transfer tái hiện cơ chế chuyển buffer mà không cần worker thực.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đọc <code>byteLength</code> ngay trước và sau lệnh gửi. Kiểm tra các view mà preview tạo từ buffer nguồn.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js với <code>structuredClone</code> và giá trị <code>byteLength</code> cố định.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Bỏ tùy chọn transfer tại điểm gửi để nhận một buffer copy và giữ buffer gốc đọc được.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> buffer = <span class="tk-kw">new</span> <span class="tk-fn">Uint8Array</span>([<span class="tk-num">65</span>, <span class="tk-num">66</span>]).buffer;
+<span class="tk-kw">const</span> parserInput = <span class="tk-fn">structuredClone</span>(buffer, { transfer: [buffer] });
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;parser:&quot;</span>, <span class="tk-kw">new</span> <span class="tk-fn">Uint8Array</span>(parserInput)[<span class="tk-num">0</span>]);
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;preview bytes:&quot;</span>, buffer.byteLength);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">parser: 65
+preview bytes: 0</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> buffer = <span class="tk-kw">new</span> <span class="tk-fn">Uint8Array</span>([<span class="tk-num">65</span>, <span class="tk-num">66</span>]).buffer;
+<span class="tk-kw">const</span> parserInput = <span class="tk-fn">structuredClone</span>(buffer);
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;parser:&quot;</span>, <span class="tk-kw">new</span> <span class="tk-fn">Uint8Array</span>(parserInput)[<span class="tk-num">0</span>]);
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;preview bytes:&quot;</span>, buffer.byteLength);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">parser: 65
+preview bytes: 2</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Clone cần thêm chỗ cho byte của bản sao. Nếu preview chỉ cần một phần dữ liệu, tạo dữ liệu preview trước rồi transfer buffer lớn khi phía gửi đã dùng xong.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test parse và preview trong cùng chuỗi thao tác. Với API có transfer, ghi rõ caller có được dùng buffer sau lời gọi hay không.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ đo <code>byteLength</code> hai phía của lệnh gửi. Buffer gốc về <code>0</code> là dấu hiệu nó đã bị detach. Khi cả bộ phân tích lẫn preview còn cần byte, tôi chọn copy và tính đến phần bộ nhớ tăng thêm.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>JavaScript</td><td>Technical Skills + Engineering Productivity</td><td>Engineering Productivity</td><td>Viết agent skills và local rules dựa trên SonarQube và quy tắc phong cách JavaScript/TypeScript.</td><td>Có minh chứng dự án</td><td>Dẫn chứng cho việc viết quy tắc. Kiến thức bổ trợ phỏng vấn về review mutation, định nghĩa dữ liệu snapshot và lý giải property kế thừa.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">Can assigning a new object to a parameter change the caller&#39;s variable?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Gán object mới vào tham số có đổi biến của caller không?</p></div><div class="en-field"><strong>Answer:</strong> <p>No. The parameter is a local binding. It can change a property on the shared object, but a new assignment only changes that binding.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Không. Tham số là binding cục bộ. Nó có thể sửa property trên object chung, còn gán mới chỉ đổi binding đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>parameter /pəˈræmətɚ/ tham số, assignment /əˈsaɪnmənt/ phép gán</p></div><div class="en-field"><strong>Grammar:</strong> <p>Sau <code>can</code> dùng động từ nguyên mẫu như <code>change</code>.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">Where does JavaScript look for an inherited method?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>JavaScript tìm method kế thừa ở đâu?</p></div><div class="en-field"><strong>Answer:</strong> <p>It starts on the object. If the object has no such property, it checks the prototype and follows the chain.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó bắt đầu từ object. Nếu object không có property đó, nó kiểm prototype và đi tiếp theo chuỗi.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>inherited /ɪnˈhɛrətɪd/ được kế thừa, chain /tʃeɪn/ chuỗi</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>If + hiện tại đơn</code> mô tả bước tra tiếp khi điều kiện đúng.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">Why can a shallow copy still change the saved filters?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao copy nông vẫn có thể làm đổi bộ lọc đã lưu?</p></div><div class="en-field"><strong>Answer:</strong> <p>The copy has a new outer object. Both outer objects still hold the same filters object, so a change inside it is visible from both sides.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Bản sao có object ngoài mới. Hai object ngoài vẫn giữ cùng object bộ lọc, nên cả hai phía đều đọc được thay đổi bên trong nó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>shallow /ˈʃæloʊ/ nông, outer /ˈaʊtɚ/ bên ngoài</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Both + danh từ số nhiều</code> nói về cả hai đối tượng.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">Can a structured clone keep a cycle?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Structured clone giữ được vòng tham chiếu không?</p></div><div class="en-field"><strong>Answer:</strong> <p>Yes. It keeps track of objects it has already seen. A link back to a source object becomes a link back to the matching object in the copy.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Có. Nó theo dõi object đã gặp. Một liên kết trở lại object nguồn trở thành liên kết trở lại object tương ứng trong bản sao.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>cycle /ˈsaɪkəl/ vòng, matching /ˈmætʃɪŋ/ tương ứng</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>It has already seen</code> dùng hiện tại hoàn thành cho những object đã gặp tới thời điểm đang xét.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">How would you restore a class instance from saved data?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ khôi phục một class instance từ dữ liệu đã lưu như thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would read the fields that the class needs. Then I would pass them to a constructor or factory so the new object has the right behavior.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ đọc các field mà class cần. Sau đó tôi truyền chúng vào constructor hoặc factory để object mới có đúng hành vi.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>restore /rɪˈstɔr/ khôi phục, behavior /bɪˈheɪvjɚ/ hành vi</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>So + mệnh đề</code> diễn tả mục đích của việc truyền field vào constructor.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">What happens to an ArrayBuffer after you transfer it?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p><code>ArrayBuffer</code> phía gửi ra sao sau khi transfer?</p></div><div class="en-field"><strong>Answer:</strong> <p>The original buffer becomes detached. The receiver can use the bytes, and the sender needs a copy if it still wants to read them.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Buffer gốc bị detach. Bên nhận dùng được byte. Bên gửi cần một bản sao nếu vẫn muốn đọc chúng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>detached /dɪˈtætʃt/ đã bị tách, sender /ˈsɛndɚ/ bên gửi</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>After</code> trong câu hỏi đặt mốc thời gian sau hành động transfer.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Hai nơi giữ cùng giá trị object thì thấy cùng mutation vào object đó. Gán lại một binding tác động riêng binding ấy.</li><li>Lookup property thông thường đi qua prototype nếu chưa thấy property riêng. <code>Object.hasOwn</code> và <code>in</code> trả lời hai câu hỏi khác nhau.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Getter kế thừa nhận receiver của phép đọc. <code>extends</code> nối prototype của instance và nối constructor cho hai kiểu tra cứu khác nhau.</li><li>Spread tạo data property. <code>Object.assign</code> dùng phép set trên target. Hai cách đều đọc getter nguồn và copy nông.</li><li>Structured clone lưu ánh xạ của đồ thị để giữ cạnh vòng và cạnh chung. Transfer detach <code>ArrayBuffer</code> nguồn.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Copy lớp ngoài rồi ghi vào nhánh vẫn dùng chung. Chỉ so identity của lớp ngoài sẽ bỏ sót lỗi.</li><li>Clone class rồi gọi method, hoặc dùng object key gốc để tra <code>Map</code> đã clone.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Chỉ copy các lớp dọc đường cập nhật khi hợp đồng state cho phép chia sẻ nhánh giữ nguyên.</li><li>Kiểm schema và tái tạo instance từ DTO nếu cần method hay invariant. Đặt quyền dùng buffer rõ ở điểm gửi.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Object identity, own property, receiver, prototype chain, structural sharing, structured clone, transfer, detachment.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Khi owner của một property thay từ instance sang prototype, phép đọc getter và phép ghi qua setter nhận receiver nào?</li><li>Bạn sẽ viết phép kiểm nào để hai view cùng buffer vẫn trỏ tới vùng byte tương ứng sau khi clone một đồ thị?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 1.4:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="1.4" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 1: JavaScript &amp; TypeScript</span>
+              <span data-part-progress-text="1">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="1" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">1.3 — Event Loop, Promise và Async/Await</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">1.5 — Memory, Garbage Collection và Memory Leak</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+  <script defer src="../../assets/js/simulators.js"></script>
+  <script defer src="../../assets/js/simulators/copy-lab.js"></script>
+</body>
+</html>

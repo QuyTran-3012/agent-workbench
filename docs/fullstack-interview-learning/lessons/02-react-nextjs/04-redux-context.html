@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2.4 Redux Toolkit, Context API và State Management — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="2.4" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson is-current" data-lesson-link="2.4" aria-current="page"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 2: React &amp; Next.js</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 2.4</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 2.4</span>
+        <span class="badge badge-p1">P1</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">45 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="2.4" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Redux Toolkit, Context API và State Management</h1>
+      <div class="lesson-summary"><p>Một màn hình có nháp đang nhập, bộ lọc chia sẻ và dữ liệu do API sở hữu. Bạn sẽ đặt từng giá trị ở đâu, và làm sao biết component nào nhận cập nhật? Bài này đi từ quyền sở hữu state tới luồng dispatch, cách Redux Toolkit cập nhật bất biến và phạm vi cập nhật của Context.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Chọn được nơi lưu state dựa trên nguồn dữ liệu, người đọc và vòng đời.</li><li>Lần được action qua middleware, reducer, store và selector đến component.</li><li>Dự đoán nhánh nào đổi reference sau khi một case reducer của Redux Toolkit sửa draft.</li><li>Chứng minh vì sao đổi identity của Provider value cập nhật tất cả consumer tương ứng.</li><li>Tái hiện cache dùng sai key và giải thích cách RTK Query đồng bộ một query sau mutation.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=redux-toolkit" class="chip chip-link">Redux Toolkit</a><a href="../../cv-skill-mapping.html?skill=react" class="chip chip-link">React</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="chip chip-link">2.2 React Hooks, Lifecycle và Stale Closure</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-source-of-truth"><td>source of truth</td><td>/sɔrs əv truθ/</td><td>nguồn dữ liệu chuẩn</td><td>Nơi có quyền quyết định giá trị hiện tại</td></tr><tr id="term-store"><td>store</td><td>/stɔr/</td><td>kho state</td><td>Giữ state tree, hỗ trợ dispatch, đọc và đăng ký</td></tr><tr id="term-action"><td>action</td><td>/ˈækʃən/</td><td>mô tả sự kiện</td><td>Object có <code>type</code>, có thể mang payload</td></tr><tr id="term-dispatch"><td>dispatch</td><td>/dɪˈspætʃ/</td><td>gửi action</td><td>Đưa action vào luồng xử lý của store</td></tr><tr id="term-reducer"><td>reducer</td><td>/rɪˈdusɚ/</td><td>hàm chuyển state</td><td>Tính state kế tiếp từ state trước và action</td></tr><tr id="term-middleware"><td>middleware</td><td>/ˈmɪdəlˌwɛr/</td><td>tầng trung gian</td><td>Bao quanh dispatch để xử lý logging, thunk hoặc tác vụ khác</td></tr><tr id="term-selector"><td>selector</td><td>/səˈlɛktɚ/</td><td>hàm chọn state</td><td>Đọc hoặc tính dữ liệu từ state cho caller</td></tr><tr id="term-structural-sharing"><td>structural sharing</td><td>/ˈstrʌktʃərəl ˈʃɛrɪŋ/</td><td>chia sẻ cấu trúc</td><td>Bản state mới giữ reference của những nhánh giữ nguyên</td></tr><tr id="term-provider"><td>provider</td><td>/prəˈvaɪdɚ/</td><td>thành phần cung cấp</td><td>Đưa giá trị Context xuống một phần cây React</td></tr><tr id="term-consumer"><td>consumer</td><td>/kənˈsumɚ/</td><td>thành phần đọc</td><td>Component đăng ký đọc Context từ Provider tương ứng</td></tr><tr id="term-normalization"><td>normalization</td><td>/ˌnɔrmələˈzeɪʃən/</td><td>chuẩn hóa state</td><td>Lưu mỗi thực thể theo ID và dùng ID để biểu diễn quan hệ</td></tr><tr id="term-invalidation"><td>invalidation</td><td>/ɪnˌvæləˈdeɪʃən/</td><td>làm mất hiệu lực</td><td>Đánh dấu cache cần loại bỏ hoặc làm mới sau thay đổi dữ liệu</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-xac-dinh-ai-duoc-quyen-ghi-tung-gia-tri">WHAT: Xác định ai được quyền ghi từng giá trị</h3>
+<p>Nháp thuộc màn hình đang sửa. Bộ lọc cần chia sẻ bằng link có thể thuộc URL. Dữ liệu sản phẩm thuộc backend, còn frontend giữ cache và trạng thái request. Với dữ liệu dẫn xuất như số sản phẩm đang hiện, tính từ danh sách và bộ lọc. Nếu hai nơi cùng ghi một giá trị gốc, sẽ phải tự giải quyết chênh lệch sau reset, refetch hoặc quay lại trang.</p>
+<p>Redux Toolkit (RTK) là bộ API chuẩn để viết Redux. <code>configureStore</code> cấu hình reducer, middleware mặc định và hỗ trợ DevTools. <code>createSlice</code> nhóm reducer cùng tên action và sinh action creator. RTK Query là lớp quản lý dữ liệu server trong Redux. React Redux cung cấp <code>Provider</code>, <code>useDispatch</code> và <code>useSelector</code> để kết nối UI với store. <a href="https://redux.js.org/toolkit/api/configureStore" target="_blank" rel="noopener noreferrer">Redux Toolkit, configureStore</a>, <a href="https://redux.js.org/toolkit/api/createSlice" target="_blank" rel="noopener noreferrer">Redux Toolkit, createSlice</a>, <a href="https://redux.js.org/react-redux/api/hooks" target="_blank" rel="noopener noreferrer">React Redux, Hooks</a></p>
+<h3 id="why-state-chia-se-keo-theo-pham-vi-cap-nhat">WHY: State chia sẻ kéo theo phạm vi cập nhật</h3>
+<p>Context truyền giá trị từ Provider gần nhất tới consumer trong cây. Khi <code>value</code> đổi theo <code>Object.is</code>, React cập nhật tất cả consumer đang đọc giá trị từ Provider đó, kể cả consumer chỉ đọc một field giữ nguyên hoặc được bọc <code>memo</code>. Một Provider cùng Context lồng bên trong có giá trị riêng và che Provider ngoài đối với các consumer của nó. React Redux dùng Context để đưa store đến các component, sau đó <code>useSelector</code> đăng ký với store và lọc theo kết quả selector. <a href="https://react.dev/reference/react/useContext" target="_blank" rel="noopener noreferrer">React, useContext</a>, <a href="https://redux.js.org/react-redux/api/hooks" target="_blank" rel="noopener noreferrer">React Redux, Hooks</a></p>
+<h3 id="how-chon-muc-chia-se-nho-nhat-dap-ung-nghiep-vu">HOW: Chọn mức chia sẻ nhỏ nhất đáp ứng nghiệp vụ</h3>
+<p>Giữ state gần nơi dùng, nâng lên cha chung khi hai component cần phối hợp, xem bài 2.3. Dùng Context cho các giá trị theo cây như locale và vùng hiển thị. Provider có thể sở hữu state bằng <code>useState</code> hoặc <code>useReducer</code>. Với nhiều màn hình có action chung và cần đăng ký theo từng nhánh state, cân nhắc Redux. Với dữ liệu server cần dedup, theo dõi trạng thái tải và làm mới sau mutation, cân nhắc RTK Query hoặc lớp query cache tương đương.</p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng URL cho tiêu chí tìm kiếm cần back, forward hoặc bookmark. Nháp nhập trước khi bấm Apply có thể ở local state nếu UX có bước xác nhận riêng.</li><li>Tách Context khi các nhóm consumer thực sự đọc những giá trị có nhịp đổi khác nhau. Giữ một Context nếu các thành phần đều luôn cần cả hai giá trị và chúng thay đổi cùng nhau.</li><li>Đưa workflow nhiều màn hình vào Redux khi cần action rõ và quan sát được thứ tự cập nhật. Chi phí middleware, reducer, selector và hợp đồng store sẽ cao nếu tính năng chỉ có một component.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Redux Toolkit dùng Immer trong <code>createSlice</code> và <code>createReducer</code> cho state draftable. Phép gán trong case reducer tác động lên draft. Sửa object từ <code>store.getState()</code> ở bên ngoài reducer vi phạm hợp đồng immutable.</li><li>Context không tự chọn field. <code>useContext(Settings).locale</code> đăng ký với cả giá trị Context. Provider value giữ nguyên chỉ tránh cập nhật qua Context. Render từ cha hoặc state cục bộ vẫn có thể xảy ra, xem bài 2.5.</li><li>Redux dispatch và React commit là hai mốc. Với plain action đi qua middleware đến base dispatch, state mới có thể đọc ngay bằng <code>getState()</code> khi dispatch trả về. DOM theo lịch React riêng.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Giả sử màn hình gửi action <code>tasks/toggled</code> cho task A. Một component hiển thị task A, component khác hiển thị bộ lọc.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Cơ chế</th><th>Dấu hiệu kiểm tra</th></tr></thead><tbody><tr><td>1. Gửi action</td><td>Action creator dựng object với type và payload</td><td>DevTools hiện đúng ID A</td></tr><tr><td>2. Qua middleware</td><td>Middleware có thể xử lý trước hoặc sau <code>next(action)</code>, hay chặn một action</td><td>Log action và <code>getState()</code> đúng thời điểm</td></tr><tr><td>3. Tính state</td><td>Root reducer gọi các slice reducer. Immer hoàn tất bản mới từ draft đã đổi</td><td>Task A và đường dẫn tới A có reference mới</td></tr><tr><td>4. Thông báo</td><td>Store Redux cơ bản gọi subscriber sau khi reducer xử lý</td><td>Subscriber có thể đọc state mới</td></tr><tr><td>5. Chọn dữ liệu</td><td>React Redux đối chiếu kết quả <code>useSelector</code>, mặc định dùng <code>===</code></td><td>Selector trả task A đổi. Selector trả bộ lọc giữ nguyên</td></tr><tr><td>6. Lên lịch UI</td><td>Kết quả selector đổi yêu cầu cập nhật ở component tương ứng</td><td>Xem commit trong React DevTools</td></tr></tbody></table></div>
+<p>Với Immer, chọn một trong hai cách trong mỗi lượt case reducer: sửa draft hoặc trả state thay thế. Cú pháp <code>state =&gt; state.ids.push(id)</code> vô tình làm cả hai, vì <code>push</code> sửa mảng và trả độ dài mới. Khi thay toàn bộ state, <code>return next</code> có tác dụng, còn <code>state = next</code> chỉ gán lại tham số. Immer giữ reference của các nhánh không đổi. Với cấu trúc <code>{ ids, entities }</code>, có thể cho từng dòng chọn <code>entities[id]</code> để một lần sửa A giữ nguyên B. <code>createEntityAdapter</code> hỗ trợ các thao tác trên cấu trúc chuẩn hóa đó. <a href="https://redux.js.org/toolkit/usage/immer-reducers" target="_blank" rel="noopener noreferrer">Redux Toolkit, Writing Reducers with Immer</a>, <a href="https://redux.js.org/toolkit/api/createEntityAdapter" target="_blank" rel="noopener noreferrer">Redux Toolkit, createEntityAdapter</a></p>
+<p>Một selector cần thuần vì có thể chạy nhiều lần. <code>useSelector(s =&gt; ({ total: s.cart.total }))</code> thường sinh object mới sau mỗi thay đổi state liên quan tới việc chạy selector. Chọn trực tiếp primitive nếu chỉ cần một trường. Khi cần một kết quả dẫn xuất, <code>createSelector</code> cache theo các đầu vào và có thể giữ output cũ khi đầu vào giữ nguyên. <code>shallowEqual</code> là lựa chọn nếu muốn nhóm vài trường và hợp đồng chỉ cần so nông. <a href="https://redux.js.org/react-redux/api/hooks#equality-comparisons-and-updates" target="_blank" rel="noopener noreferrer">React Redux, Equality Comparisons and Updates</a>, <a href="https://redux.js.org/usage/deriving-data-selectors" target="_blank" rel="noopener noreferrer">Redux, Deriving Data with Selectors</a></p>
+<p>RTK Query định danh cache bằng endpoint và đối số đã serialize. Hai subscriber cùng key chia sẻ một entry và có thể dùng cùng request đang chạy. Khi subscriber cuối bỏ đăng ký, entry còn sống trong khoảng retention cấu hình. Query khai báo tag, mutation làm mất hiệu lực tag tương ứng. Entry có subscriber đang hoạt động được refetch khi invalidation được xử lý. Thời điểm xử lý còn phụ thuộc vào cấu hình như <code>invalidationBehavior</code>. <a href="https://redux.js.org/toolkit/rtk-query/usage/cache-behavior" target="_blank" rel="noopener noreferrer">RTK Query, Cache Behavior</a>, <a href="https://redux.js.org/toolkit/rtk-query/usage/automated-refetching" target="_blank" rel="noopener noreferrer">RTK Query, Automated Re-fetching</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Sơ đồ luồng dưới đây mô tả plain action đi tới store cơ bản. Middleware có thể trì hoãn hoặc dừng action, và enhancer như <code>autoBatchEnhancer</code> của RTK 2.x có thể trì hoãn thông báo cho một số action đánh dấu ưu tiên thấp. Simulator so kết quả selector bằng <code>Object.is</code>, trong khi mặc định của <code>useSelector</code> là <code>===</code>. Hai phép so cho kết quả giống nhau với các reference object trong bài. <a href="https://redux.js.org/api/store" target="_blank" rel="noopener noreferrer">Redux, Store API</a>, <a href="https://redux.js.org/toolkit/api/autoBatchEnhancer" target="_blank" rel="noopener noreferrer">Redux Toolkit, autoBatchEnhancer</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-seq" data-diagram="seq"><figcaption class="diagram-title">Theo một lần đánh dấu task đã xong</figcaption><div class="diagram-scroll"><svg role="img" aria-labelledby="diag-title-seq-4" viewBox="0 0 806 444" width="806" height="444" class="diagram-svg diagram-seq"><title id="diag-title-seq-4">Theo một lần đánh dấu task đã xong</title><defs><marker id="seq-arrow-4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="diag-arrowhead"/></marker></defs><line x1="82" y1="54" x2="82" y2="390" class="diag-lifeline"/><line x1="291" y1="54" x2="291" y2="390" class="diag-lifeline"/><line x1="504" y1="54" x2="504" y2="390" class="diag-lifeline"/><line x1="724" y1="54" x2="724" y2="390" class="diag-lifeline"/><g class="seq-actor"><rect x="28" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="40" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">UI</tspan></text></g><g class="seq-actor"><rect x="237" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="291" y="40" text-anchor="middle" class="diag-node-text"><tspan x="291" dy="0">Middleware</tspan></text></g><g class="seq-actor"><rect x="450" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="504" y="40" text-anchor="middle" class="diag-node-text"><tspan x="504" dy="0">Store</tspan></text></g><g class="seq-actor"><rect x="670" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="724" y="40" text-anchor="middle" class="diag-node-text"><tspan x="724" dy="0">Selector</tspan></text></g><g class="seq-msg"><line x1="82" y1="118" x2="287" y2="118" class="diag-arrow" marker-end="url(#seq-arrow-4)"/><rect x="99" y="76" width="175" height="36" rx="4" class="diag-label-bg"/><text x="186.5" y="89" text-anchor="middle" class="diag-edge-text"><tspan x="186.5" dy="0">dispatch tasks/toggled</tspan><tspan x="186.5" dy="16">với ID A</tspan></text></g><g class="seq-msg"><line x1="291" y1="182" x2="500" y2="182" class="diag-arrow" marker-end="url(#seq-arrow-4)"/><rect x="308" y="140" width="179" height="36" rx="4" class="diag-label-bg"/><text x="397.5" y="153" text-anchor="middle" class="diag-edge-text"><tspan x="397.5" dy="0">Chuyển plain action đến</tspan><tspan x="397.5" dy="16">reducer</tspan></text></g><g class="seq-note"><rect x="233" y="204" width="341" height="50" rx="6" class="diag-note-box"/><text x="403" y="222" text-anchor="middle" class="diag-note-text"><tspan x="403" dy="0">Reducer đổi A và giữ nguyên các nhánh không</tspan><tspan x="403" dy="17">liên quan</tspan></text></g><g class="seq-msg"><line x1="504" y1="314" x2="720" y2="314" class="diag-arrow" marker-end="url(#seq-arrow-4)"/><rect x="521" y="272" width="186" height="36" rx="4" class="diag-label-bg"/><text x="614" y="285" text-anchor="middle" class="diag-edge-text"><tspan x="614" dy="0">Subscriber đọc snapshot</tspan><tspan x="614" dy="16">mới</tspan></text></g><g class="seq-msg"><line x1="724" y1="362" x2="86" y2="362" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-4)"/><rect x="276.5" y="336" width="253" height="20" rx="4" class="diag-label-bg"/><text x="403" y="349" text-anchor="middle" class="diag-edge-text"><tspan x="403" dy="0">Kết quả của dòng A đổi reference</tspan></text></g><g class="seq-actor"><rect x="28" y="390" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="414" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">UI</tspan></text></g><g class="seq-actor"><rect x="237" y="390" width="108" height="38" rx="8" class="diag-node-box"/><text x="291" y="414" text-anchor="middle" class="diag-node-text"><tspan x="291" dy="0">Middleware</tspan></text></g><g class="seq-actor"><rect x="450" y="390" width="108" height="38" rx="8" class="diag-node-box"/><text x="504" y="414" text-anchor="middle" class="diag-node-text"><tspan x="504" dy="0">Store</tspan></text></g><g class="seq-actor"><rect x="670" y="390" width="108" height="38" rx="8" class="diag-node-box"/><text x="724" y="414" text-anchor="middle" class="diag-node-text"><tspan x="724" dy="0">Selector</tspan></text></g></svg></div></figure>
+<p>Đọc theo thứ tự từ trên xuống. Tại Store, đánh dấu nhánh thực sự đổi. Tại Selector, ghi riêng kết quả trước và sau của từng component. Trong <strong>Redux Data Flow &amp; Reference Equality</strong>, bấm <strong>Dispatch INC</strong> rồi <strong>Dispatch TOGGLE_FIRST</strong> khi checkbox đột biến đang tắt. So dòng log của root và items với bộ đếm render của CounterView và DoneCountView. Reset, bật <strong>Reducer đột biến state</strong>, rồi bấm <strong>Dispatch ADD_ITEM</strong>. Store có thêm phần tử, TodoListView vẫn giữ dữ liệu cũ do cùng reference. Reducer của simulator dùng JavaScript trực tiếp, không có draft Immer.</p>
+      <div class="sim-stack"><div class="sim" data-sim="redux-flow"></div></div>
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-doi-mot-thuc-the-va-giu-reference-cua-thuc-the-con-lai">Ví dụ 1: Đổi một thực thể và giữ reference của thực thể còn lại</h3>
+<p>Chạy mô hình cập nhật bất biến bằng JavaScript thuần. Hai dòng UI lần lượt đọc A và B.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> before = {
+  filter: <span class="tk-str">&quot;all&quot;</span>,
+  tasks: { A: { done: <span class="tk-kw">false</span> }, B: { done: <span class="tk-kw">false</span> } },
+};
+<span class="tk-kw">const</span> after = {
+  ...before,
+  tasks: { ...before.tasks, A: { ...before.tasks.A, done: <span class="tk-kw">true</span> } },
+};
+console.<span class="tk-fn">log</span>(before === after, before.tasks === after.tasks);
+console.<span class="tk-fn">log</span>(before.tasks.A === after.tasks.A, before.tasks.B === after.tasks.B);
+console.<span class="tk-fn">log</span>(before.tasks.A.done, after.tasks.A.done);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">false false
+false true
+false true</code></pre></div>
+<p>Root, bảng task và task A nhận object mới. B giữ nguyên identity. Snapshot cũ vẫn ghi A chưa xong. Case reducer của RTK có thể đạt cùng hình dạng thay đổi thông qua draft.</p>
+<p><strong>Lỗi thường gặp</strong> Spread root rồi sửa trực tiếp <code>after.tasks.A.done</code> khi <code>tasks</code> vẫn trỏ vào bảng cũ.</p>
+<p><strong>Ứng dụng production</strong> Chọn theo entity ID khi các dòng cập nhật độc lập. Giữ danh sách ID riêng để phép đổi nội dung một dòng không tự tạo danh sách ID mới.</p>
+<h3 id="vi-du-2-tu-createslice-toi-selector-duoc-cache">Ví dụ 2: Từ createSlice tới selector được cache</h3>
+<p>Chạy dưới dạng <code>.mjs</code> trong dự án có <code>@reduxjs/toolkit</code> 2.x. Tăng số lần mở màn hình rồi thay đổi danh sách.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { configureStore, createSelector, createSlice } <span class="tk-kw">from</span> <span class="tk-str">&quot;@reduxjs/toolkit&quot;</span>;
+
+<span class="tk-kw">const</span> tasks = <span class="tk-fn">createSlice</span>({
+  name: <span class="tk-str">&quot;tasks&quot;</span>,
+  initialState: { items: [{ id: <span class="tk-str">&quot;A&quot;</span>, done: <span class="tk-kw">false</span> }], visits: <span class="tk-num">0</span> },
+  reducers: {
+    <span class="tk-fn">visited</span>(state) { state.visits += <span class="tk-num">1</span>; },
+    <span class="tk-fn">completed</span>(state, action) {
+      <span class="tk-kw">const</span> task = state.items.<span class="tk-fn">find</span>(item =&gt; item.id === action.payload);
+      <span class="tk-kw">if</span> (task) task.done = <span class="tk-kw">true</span>;
+    },
+  },
+});
+<span class="tk-kw">const</span> store = <span class="tk-fn">configureStore</span>({ reducer: { tasks: tasks.reducer } });
+<span class="tk-kw">const</span> selectDoneIds = <span class="tk-fn">createSelector</span>(
+  [state =&gt; state.tasks.items],
+  items =&gt; items.<span class="tk-fn">filter</span>(item =&gt; item.done).<span class="tk-fn">map</span>(item =&gt; item.id),
+);
+<span class="tk-kw">const</span> first = <span class="tk-fn">selectDoneIds</span>(store.<span class="tk-fn">getState</span>());
+store.<span class="tk-fn">dispatch</span>(tasks.actions.<span class="tk-fn">visited</span>());
+console.<span class="tk-fn">log</span>(first === <span class="tk-fn">selectDoneIds</span>(store.<span class="tk-fn">getState</span>()));
+store.<span class="tk-fn">dispatch</span>(tasks.actions.<span class="tk-fn">completed</span>(<span class="tk-str">&quot;A&quot;</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">selectDoneIds</span>(store.<span class="tk-fn">getState</span>()).<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>));</code></pre></div>
+<p>Dòng đầu in <code>true</code>, dòng sau in <code>A</code>. <code>visited</code> làm root đổi nhưng <code>items</code> giữ reference, nên selector dùng lại output. <code>completed</code> sửa draft ở nhánh items, selector nhận đầu vào mới và tính lại.</p>
+<p><strong>Lỗi thường gặp</strong> Đặt <code>filter().map()</code> trong input selector. Kết quả đầu vào mới khiến lớp memo của phép tính phía sau mất tác dụng.</p>
+<p><strong>Ứng dụng production</strong> Giữ selector ổn định ngoài component nếu không cần cấu hình theo instance. Với selector có tham số, kiểm tra cách tạo selector và cache theo bộ đối số thực tế.</p>
+<h3 id="vi-du-3-context-chon-provider-gan-nhat">Ví dụ 3: Context chọn Provider gần nhất</h3>
+<p>Chạy component này trong app React 18/19 dùng JSX. Hai vùng nhìn thấy hai locale khác nhau. <code>.Provider</code> dùng được ở cả hai phiên bản, React 19 còn hỗ trợ cú pháp <code>&lt;Locale value=&quot;vi&quot;&gt;</code>.</p>
+<div class="code"><div class="code-head"><span class="code-lang">jsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-jsx"><span class="tk-kw">import</span> { createContext, useContext } <span class="tk-kw">from</span> <span class="tk-str">&quot;react&quot;</span>;
+
+<span class="tk-kw">const</span> <span class="tk-type">Locale</span> = <span class="tk-fn">createContext</span>(<span class="tk-str">&quot;en&quot;</span>);
+
+<span class="tk-kw">function</span> <span class="tk-fn">LocaleLabel</span>() {
+  <span class="tk-kw">return</span> &lt;output&gt;{<span class="tk-fn">useContext</span>(<span class="tk-type">Locale</span>)}&lt;/output&gt;;
+}
+
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">function</span> <span class="tk-fn">LocalePreview</span>() {
+  <span class="tk-kw">return</span> &lt;<span class="tk-type">Locale</span>.<span class="tk-type">Provider</span> value=<span class="tk-str">&quot;vi&quot;</span>&gt;
+    &lt;<span class="tk-type">LocaleLabel</span> /&gt;
+    &lt;<span class="tk-type">Locale</span>.<span class="tk-type">Provider</span> value=<span class="tk-str">&quot;ja&quot;</span>&gt;
+      &lt;<span class="tk-type">LocaleLabel</span> /&gt;
+    &lt;/<span class="tk-type">Locale</span>.<span class="tk-type">Provider</span>&gt;
+  &lt;/<span class="tk-type">Locale</span>.<span class="tk-type">Provider</span>&gt;;
+}</code></pre></div>
+<p>Nhãn ngoài hiện <code>vi</code>, nhãn trong hiện <code>ja</code>. Nếu bỏ cả Provider, consumer lấy fallback <code>en</code>. Thay Provider gần nhất bằng <code>value={undefined}</code> thì consumer nhận <code>undefined</code>, vì Provider hiện diện. <a href="https://react.dev/reference/react/createContext" target="_blank" rel="noopener noreferrer">React, createContext</a></p>
+<p><strong>Lỗi thường gặp</strong> Gọi <code>useContext</code> trong component rồi kỳ vọng Provider được chính component đó trả về cung cấp giá trị cho lần gọi này.</p>
+<p><strong>Ứng dụng production</strong> Preview có thể đặt locale riêng trong một vùng. Kiểm cả nhãn bên ngoài vùng preview để xác nhận phạm vi override.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Nơi lưu</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Local state hoặc reducer</td><td>Vòng đời đi cùng màn hình, dễ tìm nơi ghi</td><td>Cần truyền props nếu nhiều nhánh đọc</td><td>Nháp một form, tab đang mở</td></tr><tr><td>URL</td><td>Có thể chia sẻ link và phục hồi bằng lịch sử</td><td>Cần parse, validate và chọn cách serialize</td><td>Bộ lọc, trang hiện tại</td></tr><tr><td>Context và state trong Provider</td><td>Có phạm vi rõ theo cây, ít mã thiết lập</td><td>Đổi value cập nhật mọi consumer tương ứng</td><td>Locale, danh tính hiện tại, cấu hình theo vùng</td></tr><tr><td>Redux Toolkit</td><td>Action rõ, chọn theo slice và quan sát trên DevTools</td><td>Phải thiết kế action, shape state và selector</td><td>Workflow nhiều màn hình, state client chia sẻ</td></tr><tr><td>RTK Query</td><td>Quản lý cache, subscriber và làm mới sau mutation</td><td>Cần thiết kế key và invalidation đúng</td><td>Tài nguyên API được nhiều màn hình đọc</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Redux Toolkit là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">redux-toolkit</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Redux Toolkit là bộ công cụ chính thức để viết Redux. Tôi dùng <code>configureStore</code> để dựng store, <code>createSlice</code> để khai báo cách xử lý action và sinh action creator. Store vẫn cập nhật qua reducer và dispatch.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>RTK cung cấp middleware mặc định, hỗ trợ DevTools và tích hợp Immer cho reducer tạo bằng API của nó. React Redux là thư viện kết nối component với store. <strong>Bẫy follow-up.</strong> Dùng RTK trong một tác vụ Node là hợp lệ, kể cả khi không có React hay <code>Provider</code>.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Reducer trong Redux là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">redux-toolkit</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Reducer nhận state trước và action rồi tính state sau. Tôi giữ nó thuần để cùng đầu vào cho cùng kết quả, có thể chạy test trực tiếp. Việc gọi API thuộc luồng xử lý bên ngoài reducer.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Root reducer ghép state của các feature và trả snapshot mới khi cần. Case reducer trong slice dùng draft cho object và array để thể hiện dạng cập nhật bất biến. <strong>Bẫy follow-up.</strong> State kiểu số hay chuỗi cần trả giá trị mới. Gán lại tham số của reducer không thay state.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Context API là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">react</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Context cho một component đọc giá trị từ Provider gần nhất phía trên cây. Tôi dùng nó khi dữ liệu có phạm vi theo cây, như locale hoặc cấu hình vùng. Value có thể đến từ state của Provider.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Khi giá trị cung cấp đổi theo <code>Object.is</code>, React cập nhật mọi consumer đọc từ Provider đó. Consumer có thể đọc một field nhưng subscription vẫn theo toàn bộ value. <strong>Bẫy follow-up.</strong> Một Provider có <code>value={undefined}</code> vẫn thắng fallback truyền vào <code>createContext</code>.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Khi nào dùng Context, khi nào dùng Redux?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">react</span><span class="chip chip-sm">redux-toolkit</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi xem ai đọc, ai ghi và state sống bao lâu. Với locale đổi ít trong một phần cây, Context đủ rõ. Với workflow nhiều màn hình, cần theo dõi action và mỗi vùng chỉ đọc một nhánh thường xuyên đổi, tôi cân nhắc RTK.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Context có thể ghép với <code>useReducer</code> cho một tính năng có chuyển trạng thái rõ. Redux mang thêm middleware, DevTools và subscription theo kết quả selector. <strong>Bẫy follow-up.</strong> Nếu nguồn gốc là API, thêm một slice thường chưa giải quyết dedup, cache key hay thời điểm refetch.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Vì sao viết state.items.push vẫn hợp lệ trong createSlice?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">redux-toolkit</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Case reducer nhận draft do Immer quản lý. Khi tôi push vào draft, Immer tạo state bất biến mới cho các nhánh đổi. Các nhánh giữ nguyên tiếp tục dùng reference cũ để selector dễ nhận ra chúng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Viết thân block để <code>push</code> không trở thành giá trị trả về. Nếu muốn thay state bằng snapshot từ action, trả snapshot ấy và giữ draft nguyên trong lần xử lý đó. <strong>Bẫy follow-up.</strong> Object mới lấy từ payload rồi gán vào draft có thể còn là reference bên ngoài. Tránh tiếp tục mutate object đó như thể nó đã được draft hóa.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Dispatch xong có đọc được state mới ngay không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">redux-toolkit</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu là plain action đã đi qua middleware tới reducer đồng bộ, <code>getState()</code> đọc được state mới khi dispatch trả về. Biến selector trong handler React đang chạy vẫn thuộc snapshot cũ, và DOM có lịch commit riêng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Middleware đọc state trước và sau <code>next(action)</code> để thấy hai snapshot nếu action được chuyển tiếp đồng bộ. <code>dispatch(thunk)</code> có hợp đồng trả về theo thunk, có thể chạy công việc bất đồng bộ. <strong>Bẫy follow-up.</strong> Với <code>createAsyncThunk</code>, Promise do dispatch trả thường resolve thành action kết quả kể cả khi request thất bại. Dùng <code>.unwrap()</code> nếu caller cần nhận payload hoặc lỗi theo kiểu await.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Vì sao badge render lại khi action chỉ đổi cờ sidebar?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">react</span><span class="chip chip-sm">redux-toolkit</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi kiểm tra selector của badge trả primitive hay object cấp phát mỗi lần. Nếu nó chỉ cần tổng số, tôi chọn riêng con số đó. Sau action sidebar, tổng vẫn bằng trước nên đường cập nhật từ store không yêu cầu render badge.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Gọi selector hai lần trên cùng input để xem output có giữ reference không. Nếu cần phép lọc nặng, dùng selector memo với input nhỏ và ổn định. <strong>Bẫy follow-up.</strong> Selector không chặn render do cha render. Profiler cần phân biệt đường kích hoạt trước khi kết luận.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Payload sửa một dòng, nên normalize state thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">redux-toolkit</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi giữ danh sách ID và lưu mỗi dòng một lần dưới <code>entities[id]</code>. Dòng trên UI đọc theo ID riêng. Khi sửa A thì B có thể giữ reference, còn thay thứ tự chỉ cần cập nhật danh sách ID.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu một danh sách có bộ lọc riêng, có thể lưu ID theo từng tập kết quả hoặc tính từ những trường cần lọc. <code>createEntityAdapter</code> hỗ trợ các thao tác trên entity đã chuẩn hóa. <strong>Bẫy follow-up.</strong> Hai query khác key trong RTK Query vẫn có thể chứa cùng entity dưới hai bản cache. Invalidation theo tag giúp cập nhật những bản liên quan.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Sau mutation thành công, vì sao màn hình danh sách còn dữ liệu cũ?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">redux-toolkit</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi kiểm tra query cung cấp tag nào và mutation làm mất hiệu lực tag nào. Nếu cập nhật làm thay đổi tập phần tử của danh sách, tôi kiểm cả tag danh sách. Chỉ invalidate một ID chưa chắc làm query cần thiết chạy lại.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Khi query đang có subscriber và tag khớp, RTK Query sẽ refetch sau khi invalidation được xử lý. Nếu cần cập nhật lạc quan, phải quy định rollback hoặc refetch khi lỗi. <strong>Bẫy follow-up.</strong> Tạo item mới không thể trông chờ vào tag của ID đó nếu danh sách cũ chưa có item. Gắn tag cho tập kết quả.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Có nên lưu cả items lẫn filteredItems trong store?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">redux-toolkit</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nếu <code>filteredItems</code> chỉ là phép tính từ <code>items</code> và bộ lọc, tôi lưu hai đầu vào rồi tính qua selector. Như vậy thay bộ lọc hay sửa item đều đi theo cùng công thức và không cần thêm action để đồng bộ hai bản.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu backend trả một tập kết quả phân trang, tập đó thuộc cache theo query, kèm metadata như cursor. Lọc một trang trên client không thể tái tạo toàn bộ kết quả server. <strong>Bẫy follow-up.</strong> Nếu API cung cấp tổng toàn bộ tập, đếm số phần tử của trang hiện tại sẽ cho một nghĩa khác.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Thêm thẻ xong slice báo lỗi vì reducer trả độ dài mảng</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">redux-toolkit</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một slice lưu thẻ đang chọn. Case reducer viết dưới dạng arrow một biểu thức.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Dispatch <code>tags/added</code> ném lỗi ở bản phát triển của RTK và danh sách vẫn rỗng.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>push</code> vừa sửa draft, vừa trả độ dài mảng. Arrow trả ngầm giá trị đó. Immer nhận cả thay đổi draft lẫn state thay thế trong cùng lượt.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy mỗi block trong file <code>.mjs</code> riêng với <code>@reduxjs/toolkit</code> 2.x. Hai bản đều dispatch cùng một action. Bản sửa in <code>urgent</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đặt breakpoint trong case reducer và xem giá trị trả từ <code>push</code>. Kiểm state sau khi catch để xác nhận action lỗi chưa áp dụng.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node debugger và test chạy qua <code>store.dispatch</code> thật.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đổi arrow thành thân block, giữ thao tác push và để hàm trả <code>undefined</code>.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { configureStore, createSlice } <span class="tk-kw">from</span> <span class="tk-str">&quot;@reduxjs/toolkit&quot;</span>;
+<span class="tk-kw">const</span> tags = <span class="tk-fn">createSlice</span>({
+  name: <span class="tk-str">&quot;tags&quot;</span>,
+  initialState: { ids: [] },
+  reducers: { added: (state, action) =&gt; state.ids.<span class="tk-fn">push</span>(action.payload) },
+});
+<span class="tk-kw">const</span> store = <span class="tk-fn">configureStore</span>({ reducer: tags.reducer });
+<span class="tk-kw">try</span> {
+  store.<span class="tk-fn">dispatch</span>(tags.actions.<span class="tk-fn">added</span>(<span class="tk-str">&quot;urgent&quot;</span>));
+  console.<span class="tk-fn">log</span>(store.<span class="tk-fn">getState</span>().ids.<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>));
+} <span class="tk-kw">catch</span> (error) {
+  console.<span class="tk-fn">log</span>(error.name, store.<span class="tk-fn">getState</span>().ids.length);
+}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { configureStore, createSlice } <span class="tk-kw">from</span> <span class="tk-str">&quot;@reduxjs/toolkit&quot;</span>;
+<span class="tk-kw">const</span> tags = <span class="tk-fn">createSlice</span>({
+  name: <span class="tk-str">&quot;tags&quot;</span>,
+  initialState: { ids: [] },
+  reducers: { added: (state, action) =&gt; { state.ids.<span class="tk-fn">push</span>(action.payload); } },
+});
+<span class="tk-kw">const</span> store = <span class="tk-fn">configureStore</span>({ reducer: tags.reducer });
+<span class="tk-kw">try</span> {
+  store.<span class="tk-fn">dispatch</span>(tags.actions.<span class="tk-fn">added</span>(<span class="tk-str">&quot;urgent&quot;</span>));
+  console.<span class="tk-fn">log</span>(store.<span class="tk-fn">getState</span>().ids.<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>));
+} <span class="tk-kw">catch</span> (error) {
+  console.<span class="tk-fn">log</span>(error.name, store.<span class="tk-fn">getState</span>().ids.length);
+}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Sửa draft giữ thao tác ngắn. Trả object thay thế phù hợp khi reducer nhận toàn bộ snapshot mới. Cả hai cách đều cần test action và state sau reducer.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Xem giá trị trả về trong code review của arrow reducer. Test action thay đổi mảng qua slice reducer hoặc store thật.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi kiểm tra arrow có trả gì hay không. Ở đây <code>push</code> trả một số trong lúc draft cũng bị sửa. Thêm thân block để giữ đúng một cơ chế, rồi chạy lại action và kiểm danh sách.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Đổi độ rộng thanh bên làm nhãn ngôn ngữ render lại</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">rendering</span>
+              
+              <span class="chip chip-sm">react</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một Provider gộp locale với độ rộng sidebar. Hai consumer memo hóa đọc hai giá trị riêng.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Mỗi lần bấm đổi độ rộng, console in thêm <code>locale render</code> dù nhãn còn là <code>vi</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Provider tạo object value mới có width mới. Context truyền thay đổi tới cả hai consumer của object. <code>memo</code> không chặn bản cập nhật Context.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block JSX với React 18/19, tắt Compiler và Strict Mode để đọc log. Sau mount, bấm nút tăng width. Ở bản sau, chỉ width đổi trong UI, nhãn memo không nhận update Context vì locale giữ nguyên.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So value bằng <code>Object.is</code> và kiểm tra consumer đang gọi <code>useContext</code> trên context nào.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Console hoặc React DevTools Profiler. So commit từ một lần bấm duy nhất.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Tách đúng hai miền giá trị thành hai Context. Giữ nơi sở hữu width và hành vi nút như trước.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">jsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-jsx"><span class="tk-kw">import</span> { createContext, memo, useContext, useState } <span class="tk-kw">from</span> <span class="tk-str">&quot;react&quot;</span>;
+<span class="tk-kw">const</span> <span class="tk-type">Settings</span> = <span class="tk-fn">createContext</span>(<span class="tk-kw">null</span>);
+<span class="tk-kw">const</span> <span class="tk-type">Locale</span> = <span class="tk-fn">memo</span>(<span class="tk-kw">function</span> <span class="tk-fn">Locale</span>() {
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;locale render&quot;</span>);
+  <span class="tk-kw">return</span> &lt;p&gt;{<span class="tk-fn">useContext</span>(<span class="tk-type">Settings</span>).locale}&lt;/p&gt;;
+});
+<span class="tk-kw">const</span> <span class="tk-type">Width</span> = <span class="tk-fn">memo</span>(<span class="tk-kw">function</span> <span class="tk-fn">Width</span>() {
+  <span class="tk-kw">return</span> &lt;p&gt;{<span class="tk-fn">useContext</span>(<span class="tk-type">Settings</span>).width}&lt;/p&gt;;
+});
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">function</span> <span class="tk-fn">Layout</span>() {
+  <span class="tk-kw">const</span> [width, setWidth] = <span class="tk-fn">useState</span>(<span class="tk-num">200</span>);
+  <span class="tk-kw">return</span> &lt;<span class="tk-type">Settings</span>.<span class="tk-type">Provider</span> value={{ locale: <span class="tk-str">&quot;vi&quot;</span>, width }}&gt;
+    &lt;button onClick={() =&gt; <span class="tk-fn">setWidth</span>(w =&gt; w + <span class="tk-num">10</span>)}&gt;Tăng width&lt;/button&gt;
+    &lt;<span class="tk-type">Locale</span> /&gt;&lt;<span class="tk-type">Width</span> /&gt;
+  &lt;/<span class="tk-type">Settings</span>.<span class="tk-type">Provider</span>&gt;;
+}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">jsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-jsx"><span class="tk-kw">import</span> { createContext, memo, useContext, useState } <span class="tk-kw">from</span> <span class="tk-str">&quot;react&quot;</span>;
+<span class="tk-kw">const</span> <span class="tk-type">LocaleValue</span> = <span class="tk-fn">createContext</span>(<span class="tk-str">&quot;vi&quot;</span>);
+<span class="tk-kw">const</span> <span class="tk-type">WidthValue</span> = <span class="tk-fn">createContext</span>(<span class="tk-num">200</span>);
+<span class="tk-kw">const</span> <span class="tk-type">Locale</span> = <span class="tk-fn">memo</span>(<span class="tk-kw">function</span> <span class="tk-fn">Locale</span>() {
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;locale render&quot;</span>);
+  <span class="tk-kw">return</span> &lt;p&gt;{<span class="tk-fn">useContext</span>(<span class="tk-type">LocaleValue</span>)}&lt;/p&gt;;
+});
+<span class="tk-kw">const</span> <span class="tk-type">Width</span> = <span class="tk-fn">memo</span>(<span class="tk-kw">function</span> <span class="tk-fn">Width</span>() {
+  <span class="tk-kw">return</span> &lt;p&gt;{<span class="tk-fn">useContext</span>(<span class="tk-type">WidthValue</span>)}&lt;/p&gt;;
+});
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">function</span> <span class="tk-fn">Layout</span>() {
+  <span class="tk-kw">const</span> [width, setWidth] = <span class="tk-fn">useState</span>(<span class="tk-num">200</span>);
+  <span class="tk-kw">return</span> &lt;<span class="tk-type">LocaleValue</span>.<span class="tk-type">Provider</span> value=<span class="tk-str">&quot;vi&quot;</span>&gt;
+    &lt;<span class="tk-type">WidthValue</span>.<span class="tk-type">Provider</span> value={width}&gt;
+      &lt;button onClick={() =&gt; <span class="tk-fn">setWidth</span>(w =&gt; w + <span class="tk-num">10</span>)}&gt;Tăng width&lt;/button&gt;
+      &lt;<span class="tk-type">Locale</span> /&gt;&lt;<span class="tk-type">Width</span> /&gt;
+    &lt;/<span class="tk-type">WidthValue</span>.<span class="tk-type">Provider</span>&gt;
+  &lt;/<span class="tk-type">LocaleValue</span>.<span class="tk-type">Provider</span>&gt;;
+}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Hai Provider làm dài composition nhưng giúp mỗi consumer đăng ký đúng miền. Nếu hai field thường đi cùng nhau, đo lại trước khi tách thêm.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Xem nhóm reader khi thiết kế value. Test cập nhật field nóng và kiểm render của consumer chỉ đọc field ổn định.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi thấy <code>Locale</code> đã có <code>memo</code>, nên kiểm tra đường Context. Width đổi làm cả value đổi. Tách hai giá trị cho phép nhãn ngôn ngữ giữ subscription riêng, rồi tôi đo lại thao tác tăng width.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Selector của giỏ hàng trả object mới khi chỉ bật menu</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">performance</span>
+              
+              <span class="chip chip-sm">redux-toolkit</span><span class="chip chip-sm">react</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Badge ở cạnh menu đăng ký Redux để đọc số sản phẩm đã chọn.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Mở và đóng menu làm badge chạy lại dù số sản phẩm không đổi.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Selector tạo một object mới mỗi lần đọc. React Redux so kết quả mặc định bằng <code>===</code>. Store cập nhật menu và snapshot đổi, nên kết quả mới bị xem là khác.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy mỗi bản JSX trong app có <code>react-redux</code> và RTK 2.x. Tắt Compiler và Strict Mode. Sau mount, bấm «Đổi menu» rồi xem log <code>badge render</code>. Bản sửa giữ nguyên số 2 và không cần cập nhật badge từ store.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Gọi selector hai lần với cùng snapshot và kiểm tra reference. Xác nhận nút chỉ dispatch action của menu.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Redux DevTools để xem diff, React DevTools Profiler để kiểm commit và cảnh báo ổn định selector trong development.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Chọn trực tiếp con số. Giữ cấu trúc store và action menu.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">jsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-jsx"><span class="tk-kw">import</span> { configureStore } <span class="tk-kw">from</span> <span class="tk-str">&quot;@reduxjs/toolkit&quot;</span>;
+<span class="tk-kw">import</span> { <span class="tk-type">Provider</span>, useDispatch, useSelector } <span class="tk-kw">from</span> <span class="tk-str">&quot;react-redux&quot;</span>;
+
+<span class="tk-kw">const</span> store = <span class="tk-fn">configureStore</span>({
+  reducer: (s = { total: <span class="tk-num">2</span>, open: <span class="tk-kw">false</span> }, a) =&gt;
+    a.<span class="tk-kw">type</span> === <span class="tk-str">&quot;menu/toggled&quot;</span> ? { ...s, open: !s.open } : s,
+});
+<span class="tk-kw">function</span> <span class="tk-fn">Menu</span>() {
+  <span class="tk-kw">const</span> dispatch = <span class="tk-fn">useDispatch</span>();
+  <span class="tk-kw">return</span> &lt;button onClick={() =&gt; <span class="tk-fn">dispatch</span>({ <span class="tk-kw">type</span>: <span class="tk-str">&quot;menu/toggled&quot;</span> })}&gt;Đổi menu&lt;/button&gt;;
+}
+<span class="tk-kw">function</span> <span class="tk-fn">Badge</span>() {
+  <span class="tk-kw">const</span> { total } = <span class="tk-fn">useSelector</span>(s =&gt; ({ total: s.total }));
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;badge render&quot;</span>);
+  <span class="tk-kw">return</span> &lt;output&gt;{total}&lt;/output&gt;;
+}
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">function</span> <span class="tk-fn">Header</span>() {
+  <span class="tk-kw">return</span> &lt;<span class="tk-type">Provider</span> store={store}&gt;&lt;<span class="tk-type">Menu</span> /&gt;&lt;<span class="tk-type">Badge</span> /&gt;&lt;/<span class="tk-type">Provider</span>&gt;;
+}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">jsx</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-jsx"><span class="tk-kw">import</span> { configureStore } <span class="tk-kw">from</span> <span class="tk-str">&quot;@reduxjs/toolkit&quot;</span>;
+<span class="tk-kw">import</span> { <span class="tk-type">Provider</span>, useDispatch, useSelector } <span class="tk-kw">from</span> <span class="tk-str">&quot;react-redux&quot;</span>;
+
+<span class="tk-kw">const</span> store = <span class="tk-fn">configureStore</span>({
+  reducer: (s = { total: <span class="tk-num">2</span>, open: <span class="tk-kw">false</span> }, a) =&gt;
+    a.<span class="tk-kw">type</span> === <span class="tk-str">&quot;menu/toggled&quot;</span> ? { ...s, open: !s.open } : s,
+});
+<span class="tk-kw">function</span> <span class="tk-fn">Menu</span>() {
+  <span class="tk-kw">const</span> dispatch = <span class="tk-fn">useDispatch</span>();
+  <span class="tk-kw">return</span> &lt;button onClick={() =&gt; <span class="tk-fn">dispatch</span>({ <span class="tk-kw">type</span>: <span class="tk-str">&quot;menu/toggled&quot;</span> })}&gt;Đổi menu&lt;/button&gt;;
+}
+<span class="tk-kw">function</span> <span class="tk-fn">Badge</span>() {
+  <span class="tk-kw">const</span> total = <span class="tk-fn">useSelector</span>(s =&gt; s.total);
+  console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;badge render&quot;</span>);
+  <span class="tk-kw">return</span> &lt;output&gt;{total}&lt;/output&gt;;
+}
+<span class="tk-kw">export</span> <span class="tk-kw">default</span> <span class="tk-kw">function</span> <span class="tk-fn">Header</span>() {
+  <span class="tk-kw">return</span> &lt;<span class="tk-type">Provider</span> store={store}&gt;&lt;<span class="tk-type">Menu</span> /&gt;&lt;<span class="tk-type">Badge</span> /&gt;&lt;/<span class="tk-type">Provider</span>&gt;;
+}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Chọn primitive là thay đổi nhỏ khi badge cần đúng một trường. Nếu cần nhiều trường, nhiều selector riêng, <code>shallowEqual</code> hay selector memo phù hợp tùy hợp đồng dữ liệu và chi phí tính toán.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm cả update liên quan lẫn không liên quan. Đọc cảnh báo selector trả kết quả khác nhau trên cùng input.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Action chỉ đổi menu nhưng selector tạo một object mới nên badge nhận kết quả khác theo <code>===</code>. Tôi chọn thẳng con số, rồi thử nút menu và đường cập nhật tổng để kiểm cả hai phía.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Đổi ngôn ngữ tài liệu nhưng cache vẫn trả bản tiếng Việt</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">redux-toolkit</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Endpoint đọc tiêu đề theo ID và ngôn ngữ. Query trước và sau đều thành công.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Đọc tài liệu <code>A</code> tiếng Việt rồi chọn Nhật, lần hai vẫn nhận <code>A:vi</code> và mock API chỉ in một lần tải.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>serializeQueryArgs</code> chỉ giữ ID, nên hai đối số khác locale trỏ đến cùng cache entry. Với cache đã fulfilled và không ép refetch, lần hai dùng lại kết quả đầu.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block bằng Node dưới dạng <code>.mjs</code> với RTK 2.x. Bản lỗi in một dòng <code>load</code> và hai kết quả <code>A:vi</code>. Bản sửa có hai lần tải, lần hai trả <code>A:ja</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So đối số đi vào query và key trong API slice. Đếm số lần mock <code>baseQuery</code> được gọi.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node console, RTK Query state trong Redux DevTools hoặc log <code>getState()[api.reducerPath].queries</code> trước khi reset fixture.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Bỏ serialize tùy chỉnh để RTK Query dùng toàn bộ đối số theo mặc định. Giữ logic tải và đầu vào hai lần gọi.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { configureStore } <span class="tk-kw">from</span> <span class="tk-str">&quot;@reduxjs/toolkit&quot;</span>;
+<span class="tk-kw">import</span> { createApi } <span class="tk-kw">from</span> <span class="tk-str">&quot;@reduxjs/toolkit/query&quot;</span>;
+
+<span class="tk-kw">const</span> api = <span class="tk-fn">createApi</span>({
+  baseQuery: <span class="tk-kw">async</span> ({ id, locale }) =&gt; {
+    console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;load&quot;</span>, locale);
+    <span class="tk-kw">return</span> { data: id + <span class="tk-str">&quot;:&quot;</span> + locale };
+  },
+  endpoints: build =&gt; ({
+    title: build.<span class="tk-fn">query</span>({
+      query: args =&gt; args,
+      serializeQueryArgs: ({ queryArgs }) =&gt; ({ id: queryArgs.id }),
+    }),
+  }),
+});
+<span class="tk-kw">const</span> store = <span class="tk-fn">configureStore</span>({
+  reducer: { [api.reducerPath]: api.reducer },
+  middleware: getDefault =&gt; <span class="tk-fn">getDefault</span>().<span class="tk-fn">concat</span>(api.middleware),
+});
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> locale <span class="tk-kw">of</span> [<span class="tk-str">&quot;vi&quot;</span>, <span class="tk-str">&quot;ja&quot;</span>]) {
+  <span class="tk-kw">const</span> result = store.<span class="tk-fn">dispatch</span>(api.endpoints.title.<span class="tk-fn">initiate</span>({ id: <span class="tk-str">&quot;A&quot;</span>, locale }));
+  console.<span class="tk-fn">log</span>(<span class="tk-kw">await</span> result.<span class="tk-fn">unwrap</span>());
+  result.<span class="tk-fn">unsubscribe</span>();
+}
+store.<span class="tk-fn">dispatch</span>(api.util.<span class="tk-fn">resetApiState</span>());</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">import</span> { configureStore } <span class="tk-kw">from</span> <span class="tk-str">&quot;@reduxjs/toolkit&quot;</span>;
+<span class="tk-kw">import</span> { createApi } <span class="tk-kw">from</span> <span class="tk-str">&quot;@reduxjs/toolkit/query&quot;</span>;
+
+<span class="tk-kw">const</span> api = <span class="tk-fn">createApi</span>({
+  baseQuery: <span class="tk-kw">async</span> ({ id, locale }) =&gt; {
+    console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;load&quot;</span>, locale);
+    <span class="tk-kw">return</span> { data: id + <span class="tk-str">&quot;:&quot;</span> + locale };
+  },
+  endpoints: build =&gt; ({
+    title: build.<span class="tk-fn">query</span>({
+      query: args =&gt; args,
+    }),
+  }),
+});
+<span class="tk-kw">const</span> store = <span class="tk-fn">configureStore</span>({
+  reducer: { [api.reducerPath]: api.reducer },
+  middleware: getDefault =&gt; <span class="tk-fn">getDefault</span>().<span class="tk-fn">concat</span>(api.middleware),
+});
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> locale <span class="tk-kw">of</span> [<span class="tk-str">&quot;vi&quot;</span>, <span class="tk-str">&quot;ja&quot;</span>]) {
+  <span class="tk-kw">const</span> result = store.<span class="tk-fn">dispatch</span>(api.endpoints.title.<span class="tk-fn">initiate</span>({ id: <span class="tk-str">&quot;A&quot;</span>, locale }));
+  console.<span class="tk-fn">log</span>(<span class="tk-kw">await</span> result.<span class="tk-fn">unwrap</span>());
+  result.<span class="tk-fn">unsubscribe</span>();
+}
+store.<span class="tk-fn">dispatch</span>(api.util.<span class="tk-fn">resetApiState</span>());</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Thêm chiều locale tạo nhiều entry hơn. Nếu caller gửi cả dữ liệu phụ không ảnh hưởng kết quả, xét bỏ riêng phần phụ khỏi cache key và giữ các trường xác định response.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Thử đổi từng tham số ảnh hưởng dữ liệu trong lúc cache còn sống. Kiểm cả hai điều kiện: cùng key thực sự chia sẻ cache và khác key không trả nhầm nội dung.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm key trước khi tìm lỗi ở backend. Truy vấn đổi locale nhưng key chỉ còn ID, nên lần hai trúng cache cũ. Tôi sửa key rồi xác nhận cùng ID nhưng khác locale tạo hai kết quả đúng.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>Redux Toolkit</td><td>Technical Skills</td><td>-</td><td>CV liệt kê Redux Toolkit trong Technical Skills.</td><td>Chỉ có trong Technical Skills</td><td>Kiến thức bổ trợ phỏng vấn về slice, Immer, selector và RTK Query.</td></tr><tr><td>React</td><td>Technical Skills + Experience</td><td>PIM</td><td>Xây màn hình React để cấu hình schema trích xuất web và thử trích xuất từ PDF và web.</td><td>Có minh chứng dự án</td><td>Mô tả bối cảnh UI có trong CV. Kiến thức bổ trợ phỏng vấn về cách chọn nơi sở hữu state và phạm vi Context.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">What is the source of truth for a product returned by an API?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Nguồn dữ liệu chuẩn của sản phẩm do API trả về là gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>The backend owns the product data. The frontend can keep a cached copy and fetch it again after a change.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Backend sở hữu dữ liệu sản phẩm. Frontend có thể giữ một bản cache và tải lại sau khi có thay đổi.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>source /sɔrs/ nguồn; copy /ˈkɑpi/ bản sao</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Can + động từ nguyên mẫu</code> diễn tả điều frontend có thể làm.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">What happens after a plain action reaches the store?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Điều gì xảy ra sau khi plain action đến store?</p></div><div class="en-field"><strong>Answer:</strong> <p>The reducer calculates the next state. Subscribers can then read that state and check the values they use.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Reducer tính state kế tiếp. Subscriber sau đó có thể đọc state và kiểm tra giá trị mình dùng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>subscriber /səbˈskraɪbɚ/ bên đăng ký; calculate /ˈkælkjəˌleɪt/ tính toán</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Then</code> nối hai bước theo thứ tự thời gian.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">Why is it safe to change an Immer draft in a slice reducer?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao có thể sửa draft Immer trong slice reducer?</p></div><div class="en-field"><strong>Answer:</strong> <p>Immer tracks changes to the draft. It creates a new state for the changed parts and keeps references for the other parts.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Immer theo dõi thay đổi trên draft. Nó tạo state mới cho các nhánh thay đổi và giữ reference của các nhánh còn lại.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>draft /dræft/ bản nháp; reference /ˈrɛfərəns/ tham chiếu</p></div><div class="en-field"><strong>Grammar:</strong> <p>Hai động từ <code>creates</code> và <code>keeps</code> dùng chung chủ ngữ <code>it</code>.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">Which Context value does a component read?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Component đọc giá trị Context nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>It reads the value from the closest matching provider above it. If there is no provider, it reads the default value.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó đọc giá trị từ Provider tương ứng gần nhất phía trên. Nếu không có Provider, nó đọc giá trị mặc định.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>closest /ˈkloʊsəst/ gần nhất; default /dɪˈfɔlt/ mặc định</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>If + mệnh đề</code> chỉ điều kiện để dùng fallback.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">Why can a selector cause an update after an unrelated action?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao selector có thể gây cập nhật sau một action không liên quan?</p></div><div class="en-field"><strong>Answer:</strong> <p>The selector may return a new object every time. React Redux compares the returned values, so the new object can trigger an update.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Selector có thể trả object mới mỗi lần. React Redux so các kết quả trả về, nên object mới có thể kích hoạt cập nhật.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>unrelated /ˌʌnrɪˈleɪtɪd/ không liên quan; trigger /ˈtrɪɡɚ/ kích hoạt</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>May + động từ nguyên mẫu</code> nói về một khả năng.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">Why should the query key include the locale?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao query key nên chứa locale?</p></div><div class="en-field"><strong>Answer:</strong> <p>Different locales can return different text for the same ID. The cache needs a separate entry for each language.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Các locale khác nhau có thể trả văn bản khác nhau cho cùng ID. Cache cần entry riêng cho mỗi ngôn ngữ.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>locale /loʊˈkæl/ thiết lập ngôn ngữ vùng; separate /ˈsɛpərət/ riêng</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Each + danh từ số ít</code> dùng để nói đến từng đối tượng trong một tập.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Bắt đầu bằng chủ sở hữu, thời hạn và phạm vi đọc. Lưu state dẫn xuất dưới dạng công thức nếu có thể tính từ dữ liệu gốc.</li><li>Context truyền một value theo cây. Redux tập trung chuyển trạng thái qua action, reducer và subscription. Server data có vòng đời cache riêng.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Sau plain action đồng bộ, reducer tính state, store thông báo, selector so kết quả, React lên lịch cập nhật. Immer tạo reference mới trên đường tới nhánh đã sửa.</li><li>Context so value bằng <code>Object.is</code>, React Redux <code>useSelector</code> mặc định so kết quả bằng <code>===</code>. Tag của RTK Query nối thay đổi do mutation với query bị ảnh hưởng.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Sửa draft rồi vô tình return kết quả của <code>push</code>. Trả object từ selector mỗi khi snapshot thay đổi dù component chỉ cần một trường.</li><li>Bỏ tham số ảnh hưởng response khỏi cache key. Đọc một field từ Context rồi kỳ vọng Context tự chọn đúng field đó.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Dùng Redux DevTools để lần action và diff. Dùng React Profiler để xác nhận component nhận cập nhật nào.</li><li>Chọn state theo ID, tách Context khi miền cập nhật khác nhau, kiểm invalidation bằng subscriber đang hoạt động.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Source of truth, dispatch, slice, Immer draft, structural sharing, selector equality, normalization, cache key, tag invalidation.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Khi click Apply thay cả URL và Redux, nơi nào nên là nguồn chuẩn nếu người dùng bấm Back?</li><li>Nếu mutation chuyển một thực thể từ nhóm A sang B, cần làm mới những query nào để hai danh sách đều nhất quán?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 2.4:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="2.4" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 2: React &amp; Next.js</span>
+              <span data-part-progress-text="2">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="2" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">2.3 — Component Design, Communication và Custom Hooks</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/02-react-nextjs/05-react-performance.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">2.5 — React Performance và Memoization</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+  <script defer src="../../assets/js/simulators.js"></script>
+  <script defer src="../../assets/js/simulators/redux-flow.js"></script>
+</body>
+</html>

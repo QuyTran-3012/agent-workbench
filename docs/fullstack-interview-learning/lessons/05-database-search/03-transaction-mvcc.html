@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5.3 Transaction, MVCC, Isolation và Deadlock — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="5.3" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson is-current" data-lesson-link="5.3" aria-current="page"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (11)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 5: Database &amp; Search Engine</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 5.3</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 5.3</span>
+        <span class="badge badge-p0">P0</span>
+        <span class="badge badge-neutral">Senior</span>
+        <span class="badge badge-neutral">50 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="5.3" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Transaction, MVCC, Isolation và Deadlock</h1>
+      <div class="lesson-summary"><p>Hai request đều đọc dữ liệu hợp lệ, vì sao kết quả sau khi cả hai ghi có thể sai? Bài này dùng lịch chạy hai session để phân biệt snapshot, thời gian chờ khóa và lỗi mà ứng dụng phải xử lý. Bạn sẽ luyện trả lời về PostgreSQL từ hành vi quan sát được, như một request phải chờ hay một transaction cần chạy lại.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Xác định được ranh giới transaction và giải thích từng thuộc tính ACID qua một thao tác nhiều bước.</li><li>Vẽ được các phiên bản của một dòng và dự đoán kết quả hai lần SELECT dưới READ COMMITTED và REPEATABLE READ.</li><li>Tái hiện được lỗi <code>40001</code> khi ghi cạnh tranh và giải thích cách SSI xử lý write skew.</li><li>Chọn được UPDATE có điều kiện, <code>FOR UPDATE</code> hoặc <code>SKIP LOCKED</code> theo quy tắc nghiệp vụ cụ thể.</li><li>Tạo được chu trình chờ gây <code>40P01</code>, rồi phá chu trình bằng thứ tự lấy khóa chung.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=postgresql" class="chip chip-link">PostgreSQL</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="chip chip-link">5.1 PostgreSQL, SQL, Relationship và Normalization</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-transaction"><td>transaction</td><td>/trænˈzækʃən/</td><td>giao dịch</td><td>Đơn vị công việc kết thúc bằng commit hoặc rollback</td></tr><tr id="term-atomicity"><td>atomicity</td><td>/ˌætəˈmɪsəti/</td><td>tính nguyên tử</td><td>Toàn bộ thay đổi thuộc transaction thành công cùng nhau hoặc bị hoàn tác</td></tr><tr id="term-durability"><td>durability</td><td>/ˌdʊrəˈbɪləti/</td><td>tính bền vững</td><td>Bảo toàn commit đã được xác nhận theo cam kết lưu bền của hệ thống</td></tr><tr id="term-isolation-level"><td>isolation level</td><td>/ˌaɪsəˈleɪʃən ˈlɛvəl/</td><td>mức cô lập</td><td>Quy định hành vi thấy và tương tác với giao dịch đồng thời</td></tr><tr id="term-concurrency-control"><td>concurrency control</td><td>/kənˈkɝənsi kənˈtroʊl/</td><td>kiểm soát đồng thời</td><td>Cơ chế phối hợp đọc và ghi giữa các transaction</td></tr><tr id="term-snapshot"><td>snapshot</td><td>/ˈsnæpˌʃɑt/</td><td>ảnh chụp khả kiến</td><td>Thông tin PostgreSQL dùng để xét phiên bản nào một lượt đọc có thể thấy</td></tr><tr id="term-row-lock"><td>row lock</td><td>/roʊ lɑk/</td><td>khóa dòng</td><td>Điều phối các thao tác ghi hoặc lấy khóa xung đột trên cùng dòng</td></tr><tr id="term-write-skew"><td>write skew</td><td>/raɪt skju/</td><td>lệch ghi</td><td>Hai giao dịch sửa các dòng khác nhau dựa trên giả định chung rồi phá quy tắc liên dòng</td></tr><tr id="term-serialization-failure"><td>serialization failure</td><td>/ˌsɪriələˈzeɪʃən ˈfeɪljɚ/</td><td>lỗi tuần tự hóa</td><td>Lỗi <code>40001</code> mà ứng dụng có thể cần xử lý bằng cách chạy lại toàn bộ transaction</td></tr><tr id="term-deadlock"><td>deadlock</td><td>/ˈdɛdˌlɑk/</td><td>khóa chết</td><td>Chu trình chờ khiến các bên trong chu trình không tự tiến tiếp được</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-transaction-va-bon-thuoc-tinh-acid">WHAT: Transaction và bốn thuộc tính ACID</h3>
+<p><code>BEGIN</code> mở transaction tường minh. <code>COMMIT</code> kết thúc thành công, còn <code>ROLLBACK</code> hoàn tác công việc của transaction. Khi gửi từng statement ngoài khối transaction trong chế độ autocommit, mỗi statement thường là một transaction riêng. Các lệnh của một transaction ứng dụng cần đi trên cùng kết nối PostgreSQL.</p>
+<ul><li><strong>Atomicity.</strong> Khi chuyển giá trị giữa hai tài khoản, hai thay đổi cùng được commit hoặc được hoàn tác.</li><li><strong>Consistency.</strong> Transaction phải đưa dữ liệu từ trạng thái hợp lệ sang trạng thái hợp lệ. Database kiểm các constraint đã khai báo. Ứng dụng vẫn phải mô tả quy tắc liên dòng như «luôn có ít nhất một người trực».</li><li><strong>Isolation.</strong> Mức cô lập xác định các ảnh hưởng đồng thời được phép quan sát, chẳng hạn hai lần đọc có được thấy dữ liệu khác nhau hay không.</li><li><strong>Durability.</strong> Với cấu hình lưu bền thông thường, WAL giúp khôi phục thay đổi đã commit sau sự cố. Các tùy chọn như <code>synchronous_commit = off</code> thay đổi thời điểm xác nhận commit so với việc flush WAL, nên có thể mất một số commit mới được xác nhận khi server gặp sự cố. <a href="https://www.postgresql.org/docs/17/tutorial-transactions.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, Transactions</a>, <a href="https://www.postgresql.org/docs/17/wal-async-commit.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, Asynchronous Commit</a></li></ul>
+<h3 id="why-bao-nhieu-lenh-trong-begin-roi-commit-van-co-the-sai">WHY: Bao nhiều lệnh trong BEGIN rồi COMMIT vẫn có thể sai</h3>
+<p>Nếu hai request cùng đọc tồn kho bằng 10 rồi gửi <code>SET stock = 9</code>, cả hai có thể báo thành công trong READ COMMITTED. Khóa dòng làm hai lệnh UPDATE lần lượt chạy, còn số 9 đã được tính từ dữ kiện cũ ở ứng dụng. Với quy tắc gói trong một dòng, dùng <code>SET stock = stock - 1 WHERE stock &gt; 0 RETURNING stock</code> để kiểm và cập nhật trên phiên bản mà database thực sự ghi.</p>
+<h3 id="how-tach-visibility-lock-va-quyet-dinh-retry">HOW: Tách visibility, lock và quyết định retry</h3>
+<p>MVCC là Multi-Version Concurrency Control. Một UPDATE trên bảng heap thông thường tạo phiên bản tuple mới và đánh dấu phiên bản cũ. Plain SELECT dựa vào snapshot để quyết định phiên bản nào visible, nên thông thường vẫn đọc được bản đã commit trong khi writer còn giữ khóa dòng. UPDATE và locking SELECT vẫn có thể phải chờ giao dịch khác. Snapshot không phải bản sao đầy đủ của bảng. <a href="https://www.postgresql.org/docs/17/mvcc-intro.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, MVCC</a></p>
+<ul><li><strong>READ COMMITTED, mặc định.</strong> Plain SELECT dùng snapshot mới mỗi statement, thấy dữ liệu đã commit trước lúc câu lệnh bắt đầu và các thay đổi trước đó của chính transaction. Khi UPDATE đụng dòng bị thay đổi đồng thời, nó có thể chờ rồi đánh giá lại WHERE trên phiên bản mới đã commit.</li><li><strong>REPEATABLE READ.</strong> PostgreSQL triển khai Snapshot Isolation. Snapshot ổn định từ statement đầu tiên ngoài nhóm lệnh điều khiển transaction lấy snapshot. Các lần SELECT theo cùng điều kiện không thấy phantom do giao dịch khác commit sau snapshot đó. Nếu định ghi hoặc khóa một dòng đã đổi kể từ snapshot, transaction có thể nhận <code>40001</code>. Hai giao dịch sửa các dòng khác nhau vẫn có thể gây write skew.</li><li><strong>SERIALIZABLE.</strong> PostgreSQL dùng Serializable Snapshot Isolation, gọi tắt là SSI. Nó theo dõi phụ thuộc đọc–ghi, gồm cả phạm vi đọc, rồi hủy một transaction khi phát hiện mẫu phụ thuộc có nguy cơ phá tính tuần tự hóa. Những transaction SERIALIZABLE commit thành công có hiệu ứng tương đương một thứ tự chạy tuần tự. SQLSTATE <code>40001</code> có thể đến khi chạy lệnh hoặc lúc commit. PostgreSQL xử lý READ UNCOMMITTED như READ COMMITTED. <a href="https://www.postgresql.org/docs/17/transaction-iso.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, Transaction Isolation</a></li></ul>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Giữ READ COMMITTED cho thao tác đơn giản có thể viết thành một câu ghi có điều kiện, và kiểm kết quả <code>RETURNING</code>.</li><li>Dùng REPEATABLE READ khi báo cáo nhiều statement cần chung một snapshot. Nếu có ghi, xử lý lỗi cập nhật cạnh tranh và giữ transaction đủ ngắn để PostgreSQL có thể dọn phiên bản cũ.</li><li>Dùng SERIALIZABLE khi các đường ghi cùng cần bảo vệ quy tắc qua nhiều dòng và có thể retry. Nếu chọn khóa tường minh, mọi đường ghi liên quan cần khóa cùng một đối tượng đại diện cho quy tắc trước khi kiểm.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li><code>FOR UPDATE</code> khóa các dòng được chọn. Truy vấn trả rỗng chưa khóa được một dòng đại diện cho đối tượng chưa tồn tại. Dùng unique constraint khi quy tắc là cấm tạo trùng.</li><li><code>SKIP LOCKED</code> bỏ qua khóa dòng xung đột, có thể đi qua công việc cũ nhất để nhận công việc tiếp theo. PostgreSQL vẫn lấy khóa ở cấp bảng như bình thường. <a href="https://www.postgresql.org/docs/17/sql-select.html#SQL-FOR-UPDATE-SHARE" target="_blank" rel="noopener noreferrer">PostgreSQL 17, SELECT Locking Clause</a></li><li>Một giao dịch chờ khóa chưa phải deadlock. Deadlock có chu trình chờ; SQLSTATE là <code>40P01</code>. Lỗi <code>40001</code> liên quan đến tính nhất quán của lịch giao dịch và có thể xảy ra khi không có chu trình chờ khóa. <a href="https://www.postgresql.org/docs/17/errcodes-appendix.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, Error Codes</a></li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Xét bảng tồn kho với dòng <code>id = 1</code>. Tồn kho ban đầu là 10. Transaction A đọc trước, B đổi tồn kho thành 9, rồi A đọc và thử ghi lại.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Điều PostgreSQL xem xét</th><th>Kết quả quan sát được</th></tr></thead><tbody><tr><td>1. A đọc stock</td><td>Executor lấy snapshot thích hợp với mức cô lập</td><td>Cả READ COMMITTED và REPEATABLE READ thấy 10</td></tr><tr><td>2. B UPDATE</td><td>B tạo phiên bản mới và giữ khóa ghi đến khi kết thúc transaction</td><td>Plain SELECT của A vẫn có thể thấy bản đã commit là 10 trong lúc B chưa commit</td></tr><tr><td>3. B COMMIT</td><td>Phiên bản B tạo có thể visible cho snapshot đủ mới</td><td>Câu SELECT mới ở READ COMMITTED thấy 9, REPEATABLE READ vẫn thấy 10</td></tr><tr><td>4. A tìm và ghi dòng</td><td>READ COMMITTED có thể áp lên bản mới. REPEATABLE READ phát hiện bản mục tiêu đã đổi kể từ snapshot</td><td>Với <code>SET stock = stock - 1</code>, READ COMMITTED có thể ghi 8. REPEATABLE READ trong lịch này báo <code>40001</code></td></tr><tr><td>5. Kết thúc</td><td>Commit công việc hợp lệ, hoặc rollback giao dịch lỗi</td><td>Khi retry sau <code>40001</code>, tạo transaction mới và tính lại từ dữ liệu đọc mới</td></tr></tbody></table></div>
+<p>Khóa dòng <code>FOR UPDATE</code> xung đột với các writer và mọi chế độ locking SELECT trên cùng dòng. Nó thường được giữ đến khi transaction kết thúc. Rollback về savepoint cũng có thể giải phóng khóa đã lấy sau savepoint. <code>FOR NO KEY UPDATE</code> yếu hơn và có thể cùng tồn tại với <code>FOR KEY SHARE</code>. Deadlock có thể xảy ra với UPDATE thông thường vì lệnh ghi tự lấy khóa. <a href="https://www.postgresql.org/docs/17/explicit-locking.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, Explicit Locking</a></p>
+<p>Với SSI, một phụ thuộc đọc–ghi xuất hiện khi A đọc một dòng hoặc phạm vi và B ghi thay đổi có thể ảnh hưởng kết quả A đã đọc. Hai người cùng đọc danh sách trực rồi mỗi người tự bỏ trực có thể tạo phụ thuộc theo cả hai chiều. PostgreSQL ghi nhận thông tin đọc bằng predicate locks, có thể xuất hiện dưới tên <code>SIReadLock</code> trong <code>pg_locks</code>. Các khóa theo dõi này không chặn writer như khóa dòng. Chúng cho PostgreSQL dữ liệu để phát hiện mẫu nguy hiểm và hủy giao dịch khi cần. <a href="https://www.postgresql.org/docs/17/transaction-iso.html#XACT-SERIALIZABLE" target="_blank" rel="noopener noreferrer">PostgreSQL 17, Serializable Isolation Level</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Khi vẽ lịch, đánh dấu «bản 10» và «bản 9» giúp dự đoán kết quả. PostgreSQL thật xét metadata bên trong tuple, trong đó có thông tin transaction tạo hoặc sửa tuple, kết hợp trạng thái transaction và snapshot. Snapshot cũ có thể giữ một phiên bản còn cần đọc, ảnh hưởng lúc VACUUM dọn được dòng cũ. Chuẩn SQL mô tả các mức cô lập theo hành vi được bảo đảm. Chi tiết snapshot và SSI trong bài là cách PostgreSQL triển khai các mức đó.</p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-seq" data-diagram="seq"><figcaption class="diagram-title">Đọc thường và đọc có khóa khi A chưa commit</figcaption><div class="diagram-scroll"><svg role="img" aria-labelledby="diag-title-seq-13" viewBox="0 0 626 571" width="626" height="571" class="diagram-svg diagram-seq"><title id="diag-title-seq-13">Đọc thường và đọc có khóa khi A chưa commit</title><defs><marker id="seq-arrow-13" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" class="diag-arrowhead"/></marker></defs><line x1="82" y1="54" x2="82" y2="517" class="diag-lifeline"/><line x1="312" y1="54" x2="312" y2="517" class="diag-lifeline"/><line x1="544" y1="54" x2="544" y2="517" class="diag-lifeline"/><g class="seq-actor"><rect x="28" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="40" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">A</tspan></text></g><g class="seq-actor"><rect x="255" y="16" width="114" height="38" rx="8" class="diag-node-box"/><text x="312" y="40" text-anchor="middle" class="diag-node-text"><tspan x="312" dy="0">PostgreSQL</tspan></text></g><g class="seq-actor"><rect x="490" y="16" width="108" height="38" rx="8" class="diag-node-box"/><text x="544" y="40" text-anchor="middle" class="diag-node-text"><tspan x="544" dy="0">B</tspan></text></g><g class="seq-msg"><line x1="82" y1="118" x2="308" y2="118" class="diag-arrow" marker-end="url(#seq-arrow-13)"/><rect x="99" y="76" width="196" height="36" rx="4" class="diag-label-bg"/><text x="197" y="89" text-anchor="middle" class="diag-edge-text"><tspan x="197" dy="0">BEGIN và UPDATE stock 10</tspan><tspan x="197" dy="16">thành 9</tspan></text></g><g class="seq-msg"><line x1="544" y1="166" x2="316" y2="166" class="diag-arrow" marker-end="url(#seq-arrow-13)"/><rect x="372.5" y="140" width="111" height="20" rx="4" class="diag-label-bg"/><text x="428" y="153" text-anchor="middle" class="diag-edge-text"><tspan x="428" dy="0">SELECT stock</tspan></text></g><g class="seq-msg"><line x1="312" y1="230" x2="540" y2="230" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-13)"/><rect x="355.5" y="188" width="145" height="36" rx="4" class="diag-label-bg"/><text x="428" y="201" text-anchor="middle" class="diag-edge-text"><tspan x="428" dy="0">10 từ phiên bản đã</tspan><tspan x="428" dy="16">commit</tspan></text></g><g class="seq-msg"><line x1="544" y1="294" x2="316" y2="294" class="diag-arrow" marker-end="url(#seq-arrow-13)"/><rect x="329" y="252" width="198" height="36" rx="4" class="diag-label-bg"/><text x="428" y="265" text-anchor="middle" class="diag-edge-text"><tspan x="428" dy="0">BEGIN READ COMMITTED rồi</tspan><tspan x="428" dy="16">SELECT FOR UPDATE</tspan></text></g><g class="seq-note"><rect x="222" y="316" width="182" height="33" rx="6" class="diag-note-box"/><text x="313" y="334" text-anchor="middle" class="diag-note-text"><tspan x="313" dy="0">B chờ khóa dòng A giữ</tspan></text></g><g class="seq-msg"><line x1="82" y1="393" x2="308" y2="393" class="diag-arrow" marker-end="url(#seq-arrow-13)"/><rect x="165" y="367" width="64" height="20" rx="4" class="diag-label-bg"/><text x="197" y="380" text-anchor="middle" class="diag-edge-text"><tspan x="197" dy="0">COMMIT</tspan></text></g><g class="seq-msg"><line x1="312" y1="441" x2="540" y2="441" class="diag-arrow is-dashed" marker-end="url(#seq-arrow-13)"/><rect x="346" y="415" width="164" height="20" rx="4" class="diag-label-bg"/><text x="428" y="428" text-anchor="middle" class="diag-edge-text"><tspan x="428" dy="0">9 và B giữ khóa dòng</tspan></text></g><g class="seq-msg"><line x1="544" y1="489" x2="316" y2="489" class="diag-arrow" marker-end="url(#seq-arrow-13)"/><rect x="396" y="463" width="64" height="20" rx="4" class="diag-label-bg"/><text x="428" y="476" text-anchor="middle" class="diag-edge-text"><tspan x="428" dy="0">COMMIT</tspan></text></g><g class="seq-actor"><rect x="28" y="517" width="108" height="38" rx="8" class="diag-node-box"/><text x="82" y="541" text-anchor="middle" class="diag-node-text"><tspan x="82" dy="0">A</tspan></text></g><g class="seq-actor"><rect x="255" y="517" width="114" height="38" rx="8" class="diag-node-box"/><text x="312" y="541" text-anchor="middle" class="diag-node-text"><tspan x="312" dy="0">PostgreSQL</tspan></text></g><g class="seq-actor"><rect x="490" y="517" width="108" height="38" rx="8" class="diag-node-box"/><text x="544" y="541" text-anchor="middle" class="diag-node-text"><tspan x="544" dy="0">B</tspan></text></g></svg></div></figure>
+<p>Đọc từ trên xuống. Lần SELECT thường của B kết thúc được ngay. Sau đó B mở transaction để khóa dòng, phải chờ A, rồi nhận phiên bản mới nếu dòng vẫn khớp điều kiện. Tách hai chuyện khi phân tích. Một phiên bản có thể được đọc trong snapshot, còn quyền khóa dòng để làm tiếp phải chờ.</p>
+<p>Trong simulator <code>tx-lock</code>, bấm <strong>Mẫu: deadlock</strong> và tìm trong log thời điểm T1 chờ T2 trước khi xuất hiện <code>40P01</code>. Nếu muốn dừng ở từng bước, dùng <strong>Thực thi statement</strong> để cho T1 ghi dòng A, T2 ghi dòng B, rồi lần lượt yêu cầu dòng của bên kia. Đối chiếu với case hai tài khoản trên PostgreSQL thật. Khi thử lại, transaction bị chọn hủy có thể khác với mô phỏng. Dùng <strong>Mẫu: lỗi 40001</strong> để so với việc ghi vào một dòng đã đổi dưới REPEATABLE READ.</p>
+      <div class="sim-stack"><div class="sim" data-sim="tx-lock"></div></div>
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <p>Dùng PostgreSQL 17 và hai cửa sổ <code>psql</code> trỏ vào cùng database thử nghiệm khi ví dụ có session A và B. Gửi từng câu theo thứ tự ghi bên dưới. Với bảng thường dùng cho nhiều session, có thể <code>DROP TABLE</code> đúng bảng fixture sau khi các transaction kết thúc. Bật <code>\set VERBOSITY verbose</code> trong <code>psql</code> nếu muốn thấy SQLSTATE ngay trên dòng lỗi.</p>
+<h3 id="vi-du-1-hai-phep-ghi-duoc-rollback-cung-nhau">Ví dụ 1: Hai phép ghi được rollback cùng nhau</h3>
+<p>Chuyển 5 đơn vị trong cùng transaction, rồi mô phỏng việc hủy thao tác trước lúc commit.</p>
+<div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">CREATE</span> TEMP <span class="tk-kw">TABLE</span> tx_balance (id integer <span class="tk-kw">PRIMARY</span> <span class="tk-kw">KEY</span>, amount integer <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> tx_balance <span class="tk-kw">VALUES</span> (<span class="tk-num">1</span>, <span class="tk-num">20</span>), (<span class="tk-num">2</span>, <span class="tk-num">10</span>);
+
+<span class="tk-kw">BEGIN</span>;
+<span class="tk-kw">UPDATE</span> tx_balance <span class="tk-kw">SET</span> amount = amount - <span class="tk-num">5</span> <span class="tk-kw">WHERE</span> id = <span class="tk-num">1</span>;
+<span class="tk-kw">UPDATE</span> tx_balance <span class="tk-kw">SET</span> amount = amount + <span class="tk-num">5</span> <span class="tk-kw">WHERE</span> id = <span class="tk-num">2</span>;
+<span class="tk-kw">SELECT</span> id, amount <span class="tk-kw">FROM</span> tx_balance <span class="tk-kw">ORDER</span> <span class="tk-kw">BY</span> id;
+<span class="tk-kw">ROLLBACK</span>;
+
+<span class="tk-kw">SELECT</span> id, amount <span class="tk-kw">FROM</span> tx_balance <span class="tk-kw">ORDER</span> <span class="tk-kw">BY</span> id;</code></pre></div>
+<p>Lần đọc trong transaction trả <code>(1, 15), (2, 15)</code>. Sau rollback, kết quả trở về <code>(1, 20), (2, 10)</code>. Hai phép ghi cùng thuộc một transaction và phiên hiện tại thấy thay đổi của chính mình trước khi commit.</p>
+<p><strong>Lỗi thường gặp</strong> Để từng lời gọi tự lấy kết nối từ pool, khiến BEGIN, các UPDATE và COMMIT có thể chạy ở các session khác nhau.</p>
+<p><strong>Ứng dụng production</strong> Giữ một kết nối đến khi commit hoặc rollback. Chỉ báo giao dịch thành công sau khi đã nhận xác nhận commit.</p>
+<h3 id="vi-du-2-cung-mot-lich-doc-hai-ket-qua-snapshot">Ví dụ 2: Cùng một lịch đọc, hai kết quả snapshot</h3>
+<p>Đoán lần SELECT thứ hai của A khi B đã commit. Block JS mô phỏng giá trị của hai snapshot, rồi đối chiếu với SQL.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">readTwice</span>(reuseSnapshot) {
+  <span class="tk-kw">let</span> committedStock = <span class="tk-num">10</span>;
+  <span class="tk-kw">const</span> firstRead = committedStock;
+  committedStock = <span class="tk-num">9</span>;
+  <span class="tk-kw">const</span> secondRead = reuseSnapshot ? firstRead : committedStock;
+  <span class="tk-kw">return</span> [firstRead, secondRead].<span class="tk-fn">join</span>(<span class="tk-str">&quot; &quot;</span>);
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;READ COMMITTED&quot;</span>, <span class="tk-fn">readTwice</span>(<span class="tk-kw">false</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;REPEATABLE READ&quot;</span>, <span class="tk-fn">readTwice</span>(<span class="tk-kw">true</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">READ COMMITTED 10 9
+REPEATABLE READ 10 10</code></pre></div>
+<div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-cmt">-- Setup, chạy một lần ở ngoài transaction</span>
+<span class="tk-kw">CREATE</span> <span class="tk-kw">TABLE</span> tx_snapshot_stock (id integer <span class="tk-kw">PRIMARY</span> <span class="tk-kw">KEY</span>, stock integer <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> tx_snapshot_stock <span class="tk-kw">VALUES</span> (<span class="tk-num">1</span>, <span class="tk-num">10</span>);
+
+<span class="tk-cmt">-- A: chạy hai lệnh đầu</span>
+<span class="tk-kw">BEGIN</span> <span class="tk-kw">ISOLATION</span> <span class="tk-kw">LEVEL</span> <span class="tk-kw">REPEATABLE</span> READ;
+<span class="tk-kw">SELECT</span> stock <span class="tk-kw">FROM</span> tx_snapshot_stock <span class="tk-kw">WHERE</span> id = <span class="tk-num">1</span>;
+
+<span class="tk-cmt">-- B: chạy ở autocommit sau khi A đọc xong</span>
+<span class="tk-kw">UPDATE</span> tx_snapshot_stock <span class="tk-kw">SET</span> stock = <span class="tk-num">9</span> <span class="tk-kw">WHERE</span> id = <span class="tk-num">1</span>;
+
+<span class="tk-cmt">-- A: quay lại chạy hai lệnh cuối</span>
+<span class="tk-kw">SELECT</span> stock <span class="tk-kw">FROM</span> tx_snapshot_stock <span class="tk-kw">WHERE</span> id = <span class="tk-num">1</span>;
+<span class="tk-kw">COMMIT</span>;</code></pre></div>
+<p>Lần đầu ra <code>10</code>, lần hai vẫn <code>10</code>. Đặt lại stock bằng 10 sau COMMIT, rồi chạy lịch với READ COMMITTED để lần hai ra <code>9</code>. Mô hình JS chỉ giữ hai giá trị đã commit để minh họa kết quả, còn PostgreSQL giữ thông tin khả kiến của phiên bản.</p>
+<p><strong>Lỗi thường gặp</strong> Cho B commit sau BEGIN của A nhưng trước SELECT đầu tiên, rồi kỳ vọng REPEATABLE READ chắc chắn thấy giá trị từ trước BEGIN.</p>
+<p><strong>Ứng dụng production</strong> Khi hai truy vấn báo cáo phải đồng bộ theo cùng một snapshot, xác định lúc lượt đọc đầu tiên thực sự chạy.</p>
+<h3 id="vi-du-3-lay-khoa-trong-snapshot-cu-nhan-40001">Ví dụ 3: Lấy khóa trong snapshot cũ nhận 40001</h3>
+<p>Dùng bảng <code>tx_snapshot_stock</code> của ví dụ 2. Đặt lại stock thành 10 bên ngoài transaction rồi làm theo lịch. Đọc thường và khóa dòng xảy ra trên cùng session A.</p>
+<div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-cmt">-- A</span>
+<span class="tk-kw">BEGIN</span> <span class="tk-kw">ISOLATION</span> <span class="tk-kw">LEVEL</span> <span class="tk-kw">REPEATABLE</span> READ;
+<span class="tk-kw">SELECT</span> stock <span class="tk-kw">FROM</span> tx_snapshot_stock <span class="tk-kw">WHERE</span> id = <span class="tk-num">1</span>;
+
+<span class="tk-cmt">-- B: thực thi và commit ở autocommit</span>
+<span class="tk-kw">UPDATE</span> tx_snapshot_stock <span class="tk-kw">SET</span> stock = <span class="tk-num">9</span> <span class="tk-kw">WHERE</span> id = <span class="tk-num">1</span>;
+
+<span class="tk-cmt">-- A</span>
+<span class="tk-kw">SELECT</span> stock <span class="tk-kw">FROM</span> tx_snapshot_stock <span class="tk-kw">WHERE</span> id = <span class="tk-num">1</span> <span class="tk-kw">FOR</span> <span class="tk-kw">UPDATE</span>;
+<span class="tk-kw">ROLLBACK</span>;</code></pre></div>
+<p>A đọc <code>10</code> ban đầu rồi nhận <code>40001</code> ở locking SELECT vì B đã cập nhật dòng kể từ snapshot của A. Với cùng lịch dưới READ COMMITTED, locking SELECT lấy được dòng hiện có và trả <code>9</code>. Trước khi chạy lại, kết thúc transaction đang lỗi bằng rollback.</p>
+<p><strong>Lỗi thường gặp</strong> Retry riêng câu SELECT FOR UPDATE trong cùng transaction đã lỗi. Một lần retry cần đọc lại dữ kiện làm cơ sở cho quyết định.</p>
+<p><strong>Ứng dụng production</strong> Đặt số lần retry có giới hạn quanh toàn bộ giao dịch. Xem bài 4.7 cho idempotency và chính sách retry ở biên API. <a href="https://www.postgresql.org/docs/17/mvcc-serialization-failure-handling.html" target="_blank" rel="noopener noreferrer">PostgreSQL 17, Serialization Failure Handling</a></p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Mức cô lập PostgreSQL</th><th>Snapshot cho SELECT thường</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>READ COMMITTED</td><td>Một snapshot mới cho mỗi statement</td><td>Phù hợp nhiều câu ghi có điều kiện trên một dòng</td><td>Hai lần đọc có thể khác, quyết định qua nhiều câu dễ dùng giá trị cũ</td><td>Luồng CRUD thường, giảm tồn có điều kiện</td></tr><tr><td>REPEATABLE READ</td><td>Snapshot giao dịch, thấy thêm thay đổi của chính mình</td><td>Đọc ổn định và tránh phantom trong PostgreSQL</td><td>Có thể gặp <code>40001</code> khi ghi cùng dòng, vẫn có write skew</td><td>Báo cáo nhiều câu SELECT cần một snapshot</td></tr><tr><td>SERIALIZABLE</td><td>Snapshot giao dịch và theo dõi phụ thuộc bằng SSI</td><td>Giao dịch commit có hiệu ứng tương đương thực thi tuần tự</td><td>Có chi phí theo dõi và cần retry khi bị hủy</td><td>Quy tắc liên dòng hoặc predicate cần chống write skew giữa các đường giao dịch tham gia</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Cách điều phối</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>UPDATE có điều kiện và RETURNING</td><td>Kiểm và ghi trong cùng câu lệnh</td><td>Phù hợp nhất khi đủ dữ kiện kiểm trực tiếp trên dòng đích</td><td>Trừ tồn, đổi trạng thái theo trạng thái hiện tại</td></tr><tr><td>SELECT FOR UPDATE</td><td>Giữ quyền cập nhật khi quyết định qua nhiều câu lệnh</td><td>Giữ khóa lâu làm request khác phải chờ, có rủi ro deadlock</td><td>Chọn và khóa bản ghi đã tồn tại để làm nhiều bước ngắn</td></tr><tr><td>FOR UPDATE SKIP LOCKED</td><td>Worker lấy được việc khác khi đầu hàng đang bị khóa</td><td>Kết quả có thể thiếu dòng và thứ tự xử lý có thể đổi</td><td>Nhiều worker giành việc theo cơ chế claim</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (11)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Transaction là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Transaction là một đơn vị công việc của database. Tôi dùng BEGIN khi muốn nhiều câu SQL cùng thành công ở COMMIT hoặc cùng được hủy bằng ROLLBACK.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Session khác thường chỉ đọc thấy các thay đổi đã được commit theo snapshot của nó. Connection pool phải giữ nguyên kết nối cho transaction. <strong>Bẫy follow-up.</strong> Gọi HTTP trong khoảng BEGIN đến COMMIT không biến thao tác HTTP thành một phần có thể rollback.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">ACID là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Atomicity là cùng thành công hoặc cùng hủy. Consistency là giữ các quy tắc dữ liệu, isolation quy định những gì giao dịch đồng thời có thể ảnh hưởng, còn durability là khả năng giữ commit đã xác nhận theo cam kết lưu bền.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với chuyển giá trị, hai UPDATE thuộc cùng một transaction để tránh trừ mà chưa cộng. Quy tắc như số dư tối thiểu vẫn cần biểu diễn bằng constraint hoặc câu ghi có điều kiện. <strong>Bẫy follow-up.</strong> Isolation theo mặc định READ COMMITTED vẫn cho phép hai lần đọc khác nhau.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">MVCC là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>PostgreSQL giữ nhiều phiên bản của dòng để mỗi lượt đọc chọn bản phù hợp với snapshot. Vì vậy SELECT thường có thể đọc giá trị cũ đã commit trong khi một transaction khác đang ghi giá trị mới.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>UPDATE tạo tuple mới và thông tin transaction trên các phiên bản giúp quyết định visibility. VACUUM dọn bản cũ khi không còn lượt đọc cần nó. <strong>Bẫy follow-up.</strong> Hai writer cập nhật cùng một dòng vẫn có thể phải chờ nhau.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Deadlock là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Deadlock là một chu trình chờ. Ví dụ A giữ dòng 1 và chờ dòng 2, B giữ dòng 2 và chờ dòng 1. PostgreSQL hủy một giao dịch và báo 40P01 để giao dịch còn lại có thể tiến tiếp.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Khóa có thể đến từ UPDATE, DELETE hoặc các thao tác gián tiếp, nên kiểm toàn bộ thứ tự lấy khóa. <strong>Bẫy follow-up.</strong> Có thể nhìn thấy A chờ B trong một request chậm mà chưa có deadlock nếu B vẫn tiến được.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">READ COMMITTED khác REPEATABLE READ thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>READ COMMITTED lấy snapshot mới cho mỗi SELECT. REPEATABLE READ giữ một snapshot cho các lần đọc trong giao dịch, nên vẫn thấy dữ liệu cũ nếu người khác commit sau snapshot. Khi tranh ghi cùng dòng, REPEATABLE READ có thể trả 40001.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Cả hai thấy thay đổi đã thực hiện của chính transaction. PostgreSQL lấy snapshot REPEATABLE READ ở statement thích hợp đầu tiên, thường là SELECT đầu. <strong>Bẫy follow-up.</strong> REPEATABLE READ của PostgreSQL giữ luôn tập dòng theo predicate khi chỉ có giao dịch khác chèn thêm sau snapshot.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Vì sao hai UPDATE trên hai dòng vẫn có thể dẫn tới lỗi 40001 ở SERIALIZABLE?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Hai transaction có thể đọc chung một quy tắc, rồi mỗi bên ghi một dòng dựa vào dữ liệu cũ của bên kia. Với SERIALIZABLE, SSI có thể phát hiện phụ thuộc đó và buộc một bên retry.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu A thấy B trực và B thấy A trực rồi cả hai xin nghỉ, cả hai UPDATE đều hợp lệ trên snapshot riêng. Kết quả hai người cùng nghỉ không thể đến từ một lượt chạy tuần tự có kiểm điều kiện. <strong>Bẫy follow-up.</strong> Chỉ đổi isolation cho một đường ghi chưa đủ để áp cam kết SERIALIZABLE cho mọi tác nhân cùng sửa quy tắc đó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">SELECT FOR UPDATE dùng để làm gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi dùng nó để khóa các dòng đã chọn khi phần xử lý sau còn cần dựa vào dữ liệu đó để ghi. Khóa sống trong transaction và chặn các thao tác ghi hoặc lấy khóa xung đột trên cùng dòng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Để lấy khóa và cập nhật trong hai câu, mở transaction tường minh trên cùng kết nối. <strong>Bẫy follow-up.</strong> Plain SELECT từ session khác vẫn có thể đọc bản visible, và locking SELECT chạy riêng dưới autocommit sẽ nhả khóa trước câu ghi tiếp theo.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">SKIP LOCKED phù hợp với worker queue vì sao?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Worker có thể bỏ qua dòng đang bị worker khác khóa và claim dòng sẵn tiếp theo. Tôi cập nhật trạng thái nhận việc trong cùng transaction rồi commit sớm để phần xử lý dài chạy sau.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Khi không còn dòng sẵn, lúc đó có thể chỉ còn việc đang bị khóa. Cần chính sách thu hồi việc khi worker chết sau commit. <strong>Bẫy follow-up.</strong> SKIP LOCKED chỉ tác động khóa dòng và không bảo đảm FIFO nghiêm ngặt hay xử lý đúng một lần.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Nhận 40001 hoặc 40P01 tại backend thì retry đoạn nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi kết thúc transaction lỗi rồi thử lại cả luồng đọc, tính và ghi trong transaction mới nếu thao tác cho phép. Tôi đặt giới hạn số lần thử và tránh lặp tác động bên ngoài.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>40001</code> và <code>40P01</code> có thể được xử lý bằng retry transaction, nhưng deadlock lặp lại cần rà thứ tự khóa. Không xác nhận thành công trước COMMIT. <strong>Bẫy follow-up.</strong> Nếu mất kết nối ngay lúc COMMIT và chưa rõ đã commit chưa, vấn đề là xác minh kết quả hoặc dùng khóa idempotency. Nó khác trường hợp server trả mã xác nhận transaction bị hủy. Xem bài 4.7 cho retry ở API.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Tại sao SELECT FOR UPDATE trả rỗng chưa ngăn được hai request cùng INSERT?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Khi chưa có dòng khớp, không có dòng mục tiêu để khóa. Nếu quy tắc là chỉ tạo một bản ghi cho một mã, tôi đặt UNIQUE trên mã đó rồi xử lý kết quả khi hai lượt chèn cạnh tranh.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu quy tắc là giới hạn số dòng theo nhóm, có thể khóa bản ghi cha đã tồn tại rồi kiểm số dòng, miễn các đường ghi tuân theo cùng quy ước. <strong>Bẫy follow-up.</strong> Predicate lock ở SSI dùng để theo dõi phụ thuộc ngay cả khi phép đọc trả rỗng. Nó không buộc writer chờ như FOR UPDATE.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q11" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q11</span>
+            <span class="qa-title">Bạn truy ngược request bị chờ khóa bằng gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">postgresql</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi dùng pg_stat_activity để tìm backend đang chờ, rồi dùng pg_blocking_pids để tìm phiên chặn nó. Tôi xem tuổi transaction và query của phiên đó trước khi quyết định sửa đường ghi nào.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Một backend có thể đang idle in transaction mà vẫn giữ khóa. <code>pg_locks</code> bổ sung thông tin về lock mode và đối tượng chờ. <strong>Bẫy follow-up.</strong> Lỗi timeout khi lấy khóa phản ánh giới hạn chờ đã đặt. Deadlock cần bằng chứng về chu trình hoặc SQLSTATE <code>40P01</code>.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Hai lượt đặt hàng cùng thành công nhưng tồn kho chỉ giảm một</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">race-condition</span>
+              
+              <span class="chip chip-sm">postgresql</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Hai request đều đọc stock rồi tính giá trị mới ở ứng dụng. Mỗi request muốn trừ một đơn vị từ cùng một mặt hàng.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Cả hai lệnh ghi báo thành công. Stock cuối là 9 thay vì 8.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Hai request cùng đọc 10 và gửi giá trị tuyệt đối 9. Khóa lúc UPDATE tuần tự hóa thao tác ghi lên cùng dòng, nhưng không tính lại số 9 của ứng dụng.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy setup một lần. Trong mỗi biến thể, cho cả A và B chạy BEGIN và SELECT trước. Cho A UPDATE và COMMIT rồi cho B UPDATE và COMMIT. Đặt lại stock thành 10 giữa hai biến thể.</p>
+<div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">CREATE</span> <span class="tk-kw">TABLE</span> tx_inventory (
+  id integer <span class="tk-kw">PRIMARY</span> <span class="tk-kw">KEY</span>, stock integer <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span> <span class="tk-kw">CHECK</span> (stock &gt;= <span class="tk-num">0</span>)
+);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> tx_inventory <span class="tk-kw">VALUES</span> (<span class="tk-num">1</span>, <span class="tk-num">10</span>);</code></pre></div></div>
+<div class="case-field"><h4>Debugging</h4><p>Đối chiếu stock đọc được với SQL đã phát đi. Hai lần UPDATE có giá trị gán giống nhau dù là hai lượt đặt độc lập.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Hai cửa sổ <code>psql</code>, log tham số SQL và giá trị <code>RETURNING</code>.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đưa phép trừ và guard số lượng vào câu UPDATE. Nếu không có dòng trả về, lượt đặt không giữ được tồn kho.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-cmt">-- Chạy cùng khối này ở cả A lẫn B, theo lịch ở trên</span>
+<span class="tk-kw">BEGIN</span> <span class="tk-kw">ISOLATION</span> <span class="tk-kw">LEVEL</span> READ COMMITTED;
+<span class="tk-kw">SELECT</span> stock <span class="tk-kw">FROM</span> tx_inventory <span class="tk-kw">WHERE</span> id = <span class="tk-num">1</span>;
+<span class="tk-kw">UPDATE</span> tx_inventory <span class="tk-kw">SET</span> stock = <span class="tk-num">9</span> <span class="tk-kw">WHERE</span> id = <span class="tk-num">1</span> <span class="tk-kw">RETURNING</span> stock;
+<span class="tk-kw">COMMIT</span>;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-cmt">-- Chạy cùng khối này ở cả A lẫn B, theo lịch ở trên</span>
+<span class="tk-kw">BEGIN</span> <span class="tk-kw">ISOLATION</span> <span class="tk-kw">LEVEL</span> READ COMMITTED;
+<span class="tk-kw">SELECT</span> stock <span class="tk-kw">FROM</span> tx_inventory <span class="tk-kw">WHERE</span> id = <span class="tk-num">1</span>;
+<span class="tk-kw">UPDATE</span> tx_inventory <span class="tk-kw">SET</span> stock = stock - <span class="tk-num">1</span> <span class="tk-kw">WHERE</span> id = <span class="tk-num">1</span> <span class="tk-kw">AND</span> stock &gt; <span class="tk-num">0</span> <span class="tk-kw">RETURNING</span> stock;
+<span class="tk-kw">COMMIT</span>;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Phép kiểm trên một dòng gọn và chính xác. Nếu một lượt đặt gồm nhiều mặt hàng, cần xác định cách rollback cả đơn khi thiếu một mặt hàng và lấy khóa theo thứ tự chung.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test với stock ban đầu bằng 1. Hai lượt cạnh tranh phải cho đúng một <code>RETURNING</code> có dòng. SELECT trước đó có thể bỏ nếu ứng dụng chỉ cần kết quả giữ chỗ.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm tra app đang gửi một giá trị đã tính hay yêu cầu database trừ trên dòng hiện tại. Tôi đặt guard cùng câu UPDATE và dùng RETURNING để biết request nào thực sự giữ được một đơn vị.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Hai người tự bỏ trực khiến ca làm không còn ai</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">postgresql</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Mỗi ca luôn phải có một người trực. Mỗi người có thể bỏ trực nếu một người khác vẫn đang trực trong ca.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Hai transaction dưới REPEATABLE READ cùng commit. Cả hai dòng cuối cùng có <code>on_call = false</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Hai transaction thấy trạng thái ban đầu giống nhau và sửa hai dòng khác nhau. Snapshot Isolation cho phép lịch write skew này.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Tạo bảng và chạy khối chung ở hai cửa sổ. Trong A, gõ <code>\set doctor 1</code>. Trong B, gõ <code>\set doctor 2</code>. Chạy BEGIN và SELECT ở cả hai trước khi cho A rồi B chạy UPDATE. Sau đó thử COMMIT ở cả hai. Đặt cả hai dòng về true giữa hai biến thể. Ở bản SERIALIZABLE, một bên có thể lỗi ngay ở UPDATE hoặc ở COMMIT. Rollback giao dịch lỗi và đếm lại số người đang trực.</p>
+<div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">CREATE</span> <span class="tk-kw">TABLE</span> tx_roster (id integer <span class="tk-kw">PRIMARY</span> <span class="tk-kw">KEY</span>, on_call boolean <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> tx_roster <span class="tk-kw">VALUES</span> (<span class="tk-num">1</span>, <span class="tk-kw">true</span>), (<span class="tk-num">2</span>, <span class="tk-kw">true</span>);</code></pre></div></div>
+<div class="case-field"><h4>Debugging</h4><p>Ghi lại hai tập dòng được đọc và hai ID được ghi. Cả hai bên đều dùng trạng thái của dòng bên kia để quyết định.</p></div>
+<div class="case-field"><h4>Tools</h4><p><code>psql</code>, SQLSTATE <code>40001</code> và truy vấn <code>SELECT COUNT(*) FROM tx_roster WHERE on_call</code>.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Chạy cả hai đường đổi ca dưới SERIALIZABLE. Retry cả transaction với cùng quy tắc. Khi retry sau khi người kia đã nghỉ, UPDATE có điều kiện trả 0 dòng.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">BEGIN</span> <span class="tk-kw">ISOLATION</span> <span class="tk-kw">LEVEL</span> <span class="tk-kw">REPEATABLE</span> READ;
+<span class="tk-kw">SELECT</span> id <span class="tk-kw">FROM</span> tx_roster <span class="tk-kw">WHERE</span> on_call <span class="tk-kw">ORDER</span> <span class="tk-kw">BY</span> id;
+<span class="tk-kw">UPDATE</span> tx_roster <span class="tk-kw">SET</span> on_call = <span class="tk-kw">false</span>
+<span class="tk-kw">WHERE</span> id = :doctor
+  <span class="tk-kw">AND</span> <span class="tk-kw">EXISTS</span> (<span class="tk-kw">SELECT</span> <span class="tk-num">1</span> <span class="tk-kw">FROM</span> tx_roster <span class="tk-kw">WHERE</span> id &lt;&gt; :doctor <span class="tk-kw">AND</span> on_call)
+<span class="tk-kw">RETURNING</span> id;
+<span class="tk-kw">COMMIT</span>;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">BEGIN</span> <span class="tk-kw">ISOLATION</span> <span class="tk-kw">LEVEL</span> <span class="tk-kw">SERIALIZABLE</span>;
+<span class="tk-kw">SELECT</span> id <span class="tk-kw">FROM</span> tx_roster <span class="tk-kw">WHERE</span> on_call <span class="tk-kw">ORDER</span> <span class="tk-kw">BY</span> id;
+<span class="tk-kw">UPDATE</span> tx_roster <span class="tk-kw">SET</span> on_call = <span class="tk-kw">false</span>
+<span class="tk-kw">WHERE</span> id = :doctor
+  <span class="tk-kw">AND</span> <span class="tk-kw">EXISTS</span> (<span class="tk-kw">SELECT</span> <span class="tk-num">1</span> <span class="tk-kw">FROM</span> tx_roster <span class="tk-kw">WHERE</span> id &lt;&gt; :doctor <span class="tk-kw">AND</span> on_call)
+<span class="tk-kw">RETURNING</span> id;
+<span class="tk-kw">COMMIT</span>;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>SSI có chi phí theo dõi phụ thuộc và có thể hủy giao dịch để retry. Nếu có bản ghi đại diện cho ca, khóa bản ghi đó trước khi kiểm là một cách tuần tự hóa các thay đổi trong ca.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm bằng lịch xen kẽ có kiểm soát. Xác nhận ít nhất một người còn trực sau commit, rồi chạy retry để kiểm nhánh điều kiện không còn thỏa.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Hai người sửa hai dòng nên không có xung đột ghi cùng dòng, nhưng mỗi người lại dựa vào trạng thái của người kia. Tôi sẽ để SERIALIZABLE phát hiện lịch đó, rồi retry toàn bộ thao tác để tính lại điều kiện còn người trực.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Worker thứ hai đứng đợi đầu hàng dù vẫn còn việc</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">postgresql</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Hai worker cùng claim một công việc pending. Worker A vừa đổi trạng thái job 1 và chưa commit.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Worker B chờ job 1 trong khi job 2 đang sẵn sàng.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Locking SELECT theo thứ tự ID gặp job 1 đang được khóa. Theo mặc định nó chờ thay vì tìm job sẵn tiếp theo.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Tạo bảng. Với mỗi biến thể, chạy BEGIN và câu WITH ở A, giữ transaction mở. Chạy BEGIN và câu WITH ở B. Bản trước đợi đến lúc A COMMIT rồi mới lấy job 2. Bản sau lấy job 2 ngay khi A chưa commit. Commit ở cả hai rồi đặt hai dòng về pending để so lại.</p>
+<div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">CREATE</span> <span class="tk-kw">TABLE</span> tx_job (id integer <span class="tk-kw">PRIMARY</span> <span class="tk-kw">KEY</span>, status text <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> tx_job <span class="tk-kw">VALUES</span> (<span class="tk-num">1</span>, <span class="tk-str">&#39;pending&#39;</span>), (<span class="tk-num">2</span>, <span class="tk-str">&#39;pending&#39;</span>);</code></pre></div></div>
+<div class="case-field"><h4>Debugging</h4><p>Kiểm session B đang chờ ai và so thời điểm câu WITH trả kết quả với thời điểm A commit.</p></div>
+<div class="case-field"><h4>Tools</h4><p><code>psql</code>, <code>pg_stat_activity</code>, <code>pg_blocking_pids</code>.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Thêm SKIP LOCKED vào truy vấn chọn việc và giữ việc cập nhật claim trong cùng statement.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">BEGIN</span> <span class="tk-kw">ISOLATION</span> <span class="tk-kw">LEVEL</span> READ COMMITTED;
+<span class="tk-kw">WITH</span> next <span class="tk-kw">AS</span> (
+  <span class="tk-kw">SELECT</span> id <span class="tk-kw">FROM</span> tx_job <span class="tk-kw">WHERE</span> status = <span class="tk-str">&#39;pending&#39;</span>
+  <span class="tk-kw">ORDER</span> <span class="tk-kw">BY</span> id <span class="tk-kw">LIMIT</span> <span class="tk-num">1</span> <span class="tk-kw">FOR</span> <span class="tk-kw">UPDATE</span>
+)
+<span class="tk-kw">UPDATE</span> tx_job <span class="tk-kw">AS</span> j <span class="tk-kw">SET</span> status = <span class="tk-str">&#39;running&#39;</span>
+<span class="tk-kw">FROM</span> next <span class="tk-kw">WHERE</span> j.id = next.id <span class="tk-kw">RETURNING</span> j.id;
+<span class="tk-kw">COMMIT</span>;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">BEGIN</span> <span class="tk-kw">ISOLATION</span> <span class="tk-kw">LEVEL</span> READ COMMITTED;
+<span class="tk-kw">WITH</span> next <span class="tk-kw">AS</span> (
+  <span class="tk-kw">SELECT</span> id <span class="tk-kw">FROM</span> tx_job <span class="tk-kw">WHERE</span> status = <span class="tk-str">&#39;pending&#39;</span>
+  <span class="tk-kw">ORDER</span> <span class="tk-kw">BY</span> id <span class="tk-kw">LIMIT</span> <span class="tk-num">1</span> <span class="tk-kw">FOR</span> <span class="tk-kw">UPDATE</span> SKIP LOCKED
+)
+<span class="tk-kw">UPDATE</span> tx_job <span class="tk-kw">AS</span> j <span class="tk-kw">SET</span> status = <span class="tk-str">&#39;running&#39;</span>
+<span class="tk-kw">FROM</span> next <span class="tk-kw">WHERE</span> j.id = next.id <span class="tk-kw">RETURNING</span> j.id;
+<span class="tk-kw">COMMIT</span>;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Việc bị giữ khóa có thể chạy sau dù ID nhỏ hơn. Worker chết sau khi claim cần cơ chế thu hồi việc, như mốc hết hạn claim và xử lý lặp an toàn.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Thử hai worker khi đang có hai việc và khi chỉ còn một việc bị khóa. Theo dõi tuổi job pending và running để phát hiện job bị kẹt.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ kiểm worker thứ hai đang chờ dòng nào. Nếu thứ tự xử lý cho phép, tôi dùng SKIP LOCKED để lấy việc khác và đổi trạng thái ngay trong lúc claim. Worker chỉ thực thi việc sau khi commit thành công.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Hai lượt chuyển ngược chiều tạo chu trình chờ</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">database</span>
+              
+              <span class="chip chip-sm">postgresql</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Một lượt chuyển 5 từ tài khoản 1 sang 2. Lượt kia chuyển 7 từ 2 sang 1. Mỗi lượt cập nhật tài khoản nguồn trước.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Một session bị hủy với <code>40P01</code>, session còn lại tiếp tục.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>A đầu tiên giữ dòng 1, B đầu tiên giữ dòng 2. Sau đó mỗi bên đòi dòng do bên kia giữ.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy setup. Trước sửa, chạy BEGIN và UPDATE đầu mỗi bên. Gửi UPDATE thứ hai ở A rồi B. Một bên lỗi và cần ROLLBACK, bên sống sót có thể COMMIT. Đặt lại cả hai số dư bằng 100. Sau sửa, cho A chạy BEGIN và câu khóa, rồi cho B chạy BEGIN và câu khóa. B chờ ngay tại câu khóa. Cho A chạy hai UPDATE và COMMIT, rồi cho B hoàn tất. Kết quả sau cả hai commit là <code>(1, 102), (2, 98)</code>.</p>
+<div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-kw">CREATE</span> <span class="tk-kw">TABLE</span> tx_transfer (id integer <span class="tk-kw">PRIMARY</span> <span class="tk-kw">KEY</span>, amount integer <span class="tk-kw">NOT</span> <span class="tk-kw">NULL</span>);
+<span class="tk-kw">INSERT</span> <span class="tk-kw">INTO</span> tx_transfer <span class="tk-kw">VALUES</span> (<span class="tk-num">1</span>, <span class="tk-num">100</span>), (<span class="tk-num">2</span>, <span class="tk-num">100</span>);</code></pre></div></div>
+<div class="case-field"><h4>Debugging</h4><p>Tái tạo đến khi A chờ B, dùng session quan sát để xác nhận cạnh chờ. Khi cạnh thứ hai xuất hiện, ghi nhận thông báo deadlock và thứ tự câu lệnh trong mỗi session.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Hai cửa sổ <code>psql</code> cho A và B, thêm một cửa sổ xem <code>pg_blocking_pids</code>, và log PostgreSQL.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Mỗi bên khóa cả hai tài khoản theo thứ tự ID ổn định trước khi chạy các UPDATE. Mọi đường chuyển cần tuân theo quy ước này.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-cmt">-- A</span>
+<span class="tk-kw">BEGIN</span> <span class="tk-kw">ISOLATION</span> <span class="tk-kw">LEVEL</span> READ COMMITTED;
+<span class="tk-kw">UPDATE</span> tx_transfer <span class="tk-kw">SET</span> amount = amount - <span class="tk-num">5</span> <span class="tk-kw">WHERE</span> id = <span class="tk-num">1</span>;
+<span class="tk-kw">UPDATE</span> tx_transfer <span class="tk-kw">SET</span> amount = amount + <span class="tk-num">5</span> <span class="tk-kw">WHERE</span> id = <span class="tk-num">2</span>;
+<span class="tk-kw">COMMIT</span>;
+
+<span class="tk-cmt">-- B</span>
+<span class="tk-kw">BEGIN</span> <span class="tk-kw">ISOLATION</span> <span class="tk-kw">LEVEL</span> READ COMMITTED;
+<span class="tk-kw">UPDATE</span> tx_transfer <span class="tk-kw">SET</span> amount = amount - <span class="tk-num">7</span> <span class="tk-kw">WHERE</span> id = <span class="tk-num">2</span>;
+<span class="tk-kw">UPDATE</span> tx_transfer <span class="tk-kw">SET</span> amount = amount + <span class="tk-num">7</span> <span class="tk-kw">WHERE</span> id = <span class="tk-num">1</span>;
+<span class="tk-kw">COMMIT</span>;</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">sql</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-sql"><span class="tk-cmt">-- A</span>
+<span class="tk-kw">BEGIN</span> <span class="tk-kw">ISOLATION</span> <span class="tk-kw">LEVEL</span> READ COMMITTED;
+<span class="tk-kw">SELECT</span> id <span class="tk-kw">FROM</span> tx_transfer <span class="tk-kw">WHERE</span> id <span class="tk-kw">IN</span> (<span class="tk-num">1</span>, <span class="tk-num">2</span>) <span class="tk-kw">ORDER</span> <span class="tk-kw">BY</span> id <span class="tk-kw">FOR</span> <span class="tk-kw">UPDATE</span>;
+<span class="tk-kw">UPDATE</span> tx_transfer <span class="tk-kw">SET</span> amount = amount - <span class="tk-num">5</span> <span class="tk-kw">WHERE</span> id = <span class="tk-num">1</span>;
+<span class="tk-kw">UPDATE</span> tx_transfer <span class="tk-kw">SET</span> amount = amount + <span class="tk-num">5</span> <span class="tk-kw">WHERE</span> id = <span class="tk-num">2</span>;
+<span class="tk-kw">COMMIT</span>;
+
+<span class="tk-cmt">-- B</span>
+<span class="tk-kw">BEGIN</span> <span class="tk-kw">ISOLATION</span> <span class="tk-kw">LEVEL</span> READ COMMITTED;
+<span class="tk-kw">SELECT</span> id <span class="tk-kw">FROM</span> tx_transfer <span class="tk-kw">WHERE</span> id <span class="tk-kw">IN</span> (<span class="tk-num">1</span>, <span class="tk-num">2</span>) <span class="tk-kw">ORDER</span> <span class="tk-kw">BY</span> id <span class="tk-kw">FOR</span> <span class="tk-kw">UPDATE</span>;
+<span class="tk-kw">UPDATE</span> tx_transfer <span class="tk-kw">SET</span> amount = amount - <span class="tk-num">7</span> <span class="tk-kw">WHERE</span> id = <span class="tk-num">2</span>;
+<span class="tk-kw">UPDATE</span> tx_transfer <span class="tk-kw">SET</span> amount = amount + <span class="tk-num">7</span> <span class="tk-kw">WHERE</span> id = <span class="tk-num">1</span>;
+<span class="tk-kw">COMMIT</span>;</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Phiên đến sau vẫn chờ. Lấy khóa sớm chỉ phù hợp nếu giữ phần còn lại ngắn và các ID dùng để sắp thứ tự ổn định. Những bảng hoặc luồng ghi khác vẫn có thể gây chu trình khác.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Đặt một quy ước thứ tự khóa dùng chung. Test hai chiều chuyển và quan sát cả thời gian chờ lẫn số transaction bị hủy.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ vẽ ai giữ dòng nào và đang đợi ai. Ở đây hai lượt chuyển đụng cùng hai tài khoản theo thứ tự ngược. Tôi khóa cả hai theo ID trước khi ghi, để bên đến sau chờ ngay đầu giao dịch và không giữ dòng còn lại.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>PostgreSQL</td><td>Technical Skills + Experience</td><td>DNA Explorer</td><td>Đóng gói ứng dụng Node.js và PostgreSQL bằng Docker Compose.</td><td>Có minh chứng dự án</td><td>Dẫn chứng khi giới thiệu stack. Kiến thức bổ trợ phỏng vấn về isolation, khóa và retry có thể giải thích bằng các lịch chạy hai session trong bài.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">When would you group two writes in one transaction?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào bạn gom hai thao tác ghi vào một transaction?</p></div><div class="en-field"><strong>Answer:</strong> <p>I do that when both changes must succeed together. For a transfer, the debit and the credit should be part of the same transaction.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi làm vậy khi hai thay đổi phải cùng thành công. Khi chuyển tiền, thao tác trừ và cộng nên thuộc cùng transaction.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>debit /ˈdɛbɪt/ khoản ghi nợ; credit /ˈkrɛdɪt/ khoản ghi có</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Should + động từ nguyên mẫu</code> diễn tả cách nên làm.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">Can two reads see different values in Read Committed?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Hai lần đọc có thể thấy giá trị khác nhau trong READ COMMITTED không?</p></div><div class="en-field"><strong>Answer:</strong> <p>Yes. Each statement gets a new snapshot. The second read can see a change that another transaction committed between the two reads.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Có. Mỗi statement nhận snapshot mới. Lần đọc thứ hai có thể thấy thay đổi mà giao dịch khác commit giữa hai lần đọc.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>statement /ˈsteɪtmənt/ câu lệnh; between /bɪˈtwin/ ở giữa</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>That another transaction committed</code> là mệnh đề bổ nghĩa cho <code>a change</code>.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">Why can two writes to different rows still break a rule?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao hai thao tác ghi khác dòng vẫn có thể phá một quy tắc?</p></div><div class="en-field"><strong>Answer:</strong> <p>Both transactions can read the same old state. Each change can look safe on its own, but the two changes together can break the rule.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Cả hai giao dịch có thể đọc cùng một trạng thái cũ. Mỗi thay đổi có vẻ hợp lệ khi xét riêng, nhưng hai thay đổi cộng lại có thể phá quy tắc.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>state /steɪt/ trạng thái; together /təˈɡɛðɚ/ cùng nhau</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>On its own</code> diễn tả một thứ được xét riêng.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">What happens when two transactions wait for each other?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Điều gì xảy ra khi hai transaction chờ lẫn nhau?</p></div><div class="en-field"><strong>Answer:</strong> <p>They form a deadlock. PostgreSQL aborts one transaction so the other can continue.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Hai giao dịch tạo deadlock. PostgreSQL hủy một giao dịch để giao dịch còn lại tiếp tục.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>abort /əˈbɔrt/ hủy; continue /kənˈtɪnju/ tiếp tục</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>So + mệnh đề</code> liên kết hành động với kết quả.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">Why would a worker skip a locked row?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao một worker có thể bỏ qua dòng đang bị khóa?</p></div><div class="en-field"><strong>Answer:</strong> <p>The row may belong to a job another worker is claiming. With SKIP LOCKED, this worker can try to claim the next available job.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Dòng có thể tương ứng với việc mà worker khác đang nhận. Với SKIP LOCKED, worker này có thể thử nhận việc sẵn tiếp theo.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>claim /kleɪm/ nhận việc; available /əˈveɪləbəl/ đang sẵn</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Is claiming</code> chỉ hành động đang diễn ra.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">What do you retry after a serialization failure?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn thử lại phần nào sau serialization failure?</p></div><div class="en-field"><strong>Answer:</strong> <p>I retry the whole transaction when it is safe to do so. I read the data again and make the decision with the new values.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi thử lại toàn bộ transaction khi có thể làm an toàn. Tôi đọc lại dữ liệu và quyết định dựa trên các giá trị mới.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>retry /ˌriˈtraɪ/ thử lại; decision /dɪˈsɪʒən/ quyết định</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>When it is safe to do so</code> chỉ điều kiện, với <code>do so</code> thay cho hành động retry.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Transaction gom công việc cần cùng commit. Snapshot chọn phiên bản có thể đọc. Row lock điều phối quyền ghi và lấy khóa.</li><li>READ COMMITTED dùng snapshot theo statement. REPEATABLE READ là snapshot isolation. SERIALIZABLE thêm theo dõi phụ thuộc bằng SSI.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>READ COMMITTED có thể chờ writer rồi kiểm lại WHERE trên phiên bản mới của dòng mục tiêu.</li><li>Hai transaction ghi hai dòng khác nhau vẫn có thể phá quy tắc liên dòng. SSI theo dõi đọc–ghi và có thể hủy một giao dịch.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Tính giá trị tuyệt đối ở ứng dụng rồi UPDATE từ số cũ. Giữ FOR UPDATE qua một lệnh HTTP chậm.</li><li>Dùng SKIP LOCKED cho màn hình cần đủ bản ghi hoặc cho hệ thống yêu cầu FIFO nghiêm ngặt.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Dùng UPDATE có điều kiện và RETURNING cho quyết định trên một dòng. Khóa theo thứ tự chung khi phải đụng nhiều dòng.</li><li>Theo dõi <code>40001</code>, <code>40P01</code> và thời gian chờ. Khi retry, chạy lại từ bước đọc mà quyết định phụ thuộc.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Snapshot isolation, write skew, SSI, row lock, wait-for cycle, full transaction retry.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu B commit sau BEGIN nhưng trước SELECT đầu của A, REPEATABLE READ của A thấy phiên bản nào?</li><li>Nếu hai transaction cùng cần kiểm «chưa có dòng nào», bạn chọn constraint, khóa dòng cha hay SSI theo loại quy tắc nào?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 5.3:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="5.3" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 5: Database &amp; Search Engine</span>
+              <span data-part-progress-text="5">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="5" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/05-database-search/02-index-query-optimization.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">5.2 — Index, EXPLAIN ANALYZE và N+1 Query</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/05-database-search/04-elasticsearch.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">5.4 — Elasticsearch: Inverted Index, Mapping, Query DSL</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (11)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+  <script defer src="../../assets/js/simulators.js"></script>
+  <script defer src="../../assets/js/simulators/tx-lock.js"></script>
+</body>
+</html>

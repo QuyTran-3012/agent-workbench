@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>4.6 DTO, Validation, Error Handling và Logging — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="4.6" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson is-current" data-lesson-link="4.6" aria-current="page"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 4: Backend Engineering</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 4.6</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 4.6</span>
+        <span class="badge badge-p1">P1</span>
+        <span class="badge badge-neutral">Middle</span>
+        <span class="badge badge-neutral">40 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="4.6" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>DTO, Validation, Error Handling và Logging</h1>
+      <div class="lesson-summary"><p>Khi API nhận JSON từ form, đâu là chỗ kiểm kiểu dữ liệu, đâu là chỗ kiểm nghiệp vụ và lỗi nào UI có thể dùng để chỉ đúng trường cần sửa? Bài này đi từ DTO của NestJS đến response lỗi, log có cấu trúc và cấu hình được kiểm tra lúc khởi động. Bạn có thể nối kinh nghiệm dựng form với phần việc NestJS và REST API ghi trong CV bằng cách giải thích một request bị từ chối đi qua những bước nào.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Viết được input DTO có validation cho object lồng nhau và tách được output DTO khỏi dữ liệu lưu trữ.</li><li>Dự đoán được handler nhận gì khi đổi <code>whitelist</code>, <code>forbidNonWhitelisted</code> và <code>transform</code> trong <code>ValidationPipe</code>.</li><li>Phân loại được lỗi parse, lỗi field, lỗi do trạng thái hiện tại và lỗi server, rồi thiết kế mã lỗi để UI xử lý.</li><li>Dựng được một sự kiện log JSON có request ID và kiểm tra đầu ra không chứa thông tin nhạy cảm.</li><li>Kiểm tra biến môi trường lúc bootstrap và truyền cấu hình đã đổi kiểu cho provider.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=nestjs" class="chip chip-link">NestJS</a><a href="../../cv-skill-mapping.html?skill=rest-api" class="chip chip-link">REST APIs</a><a href="../../cv-skill-mapping.html?skill=ai-backend" class="chip chip-link">AI-assisted Backend Development</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="chip chip-link">4.4 NestJS Request Lifecycle</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-data-transfer-object"><td>data transfer object</td><td>/ˈdeɪtə ˈtrænsfɚ ˈɑbdʒɛkt/</td><td>đối tượng truyền dữ liệu</td><td>Biểu diễn dữ liệu đi vào hoặc ra khỏi một ranh giới</td></tr><tr id="term-runtime-metadata"><td>runtime metadata</td><td>/ˈrʌnˌtaɪm ˈmɛtəˌdeɪtə/</td><td>siêu dữ liệu lúc chạy</td><td>Cho framework biết class gắn với tham số handler khi metadata được phát sinh</td></tr><tr id="term-validation"><td>validation</td><td>/ˌvæləˈdeɪʃən/</td><td>kiểm tra hợp lệ</td><td>Áp điều kiện cho giá trị đầu vào trước khi dùng</td></tr><tr id="term-transformation"><td>transformation</td><td>/ˌtrænsfɚˈmeɪʃən/</td><td>biến đổi</td><td>Tạo instance hoặc đổi biểu diễn, ví dụ từ query string sang số</td></tr><tr id="term-coercion"><td>coercion</td><td>/koʊˈɝʒən/</td><td>ép kiểu</td><td>Chuyển kiểu theo quy tắc có thể chấp nhận cả giá trị gây bất ngờ</td></tr><tr id="term-allowlist"><td>allowlist</td><td>/əˈlaʊˌlɪst/</td><td>danh sách cho phép</td><td>Tập trường đầu vào hoặc trường log được nhận theo chính sách</td></tr><tr id="term-invariant"><td>invariant</td><td>/ɪnˈvɛriənt/</td><td>bất biến</td><td>Điều kiện nghiệp vụ phải đúng sau mọi lần ghi</td></tr><tr id="term-exception-filter"><td>exception filter</td><td>/ɪkˈsɛpʃən ˈfɪltɚ/</td><td>bộ lọc ngoại lệ</td><td>Thành phần NestJS chuyển ngoại lệ chưa được bắt thành response theo chính sách</td></tr><tr id="term-structured-log"><td>structured log</td><td>/ˈstrʌktʃɚd lɔɡ/</td><td>log có cấu trúc</td><td>Bản ghi có tên trường và kiểu để tìm, lọc và tổng hợp</td></tr><tr id="term-correlation-id"><td>correlation ID</td><td>/ˌkɔrəˈleɪʃən ˌaɪˈdi/</td><td>mã liên kết</td><td>Mã dùng để nối các bản ghi cùng một luồng xử lý</td></tr><tr id="term-redaction"><td>redaction</td><td>/rɪˈdækʃən/</td><td>che hoặc bỏ dữ liệu nhạy cảm</td><td>Giới hạn nội dung được ghi trước khi chuyển đến nơi lưu log</td></tr><tr id="term-fail-fast"><td>fail fast</td><td>/ˌfeɪl ˈfæst/</td><td>dừng sớm khi có lỗi</td><td>Từ chối khởi động nếu cấu hình bắt buộc sai</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-dat-hop-dong-o-ranh-gioi-http">WHAT: Đặt hợp đồng ở ranh giới HTTP</h3>
+<p>Input DTO mô tả trường client được gửi, kiểu và điều kiện kiểm tra. Output DTO mô tả biểu diễn mà client được đọc. Một entity có thể có cả trường nội bộ như khóa lưu trữ hoặc trạng thái vận hành. Map sang output DTO bằng danh sách trường công khai để field mới trong entity không tự xuất hiện trên wire. Với NestJS và bộ decorator TypeScript truyền thống, DTO dạng class có constructor ở runtime. Interface và type alias chỉ giúp kiểm tra lúc biên dịch.</p>
+<h3 id="why-dau-vao-hop-le-van-co-the-bi-tu-choi">WHY: Đầu vào hợp lệ vẫn có thể bị từ chối</h3>
+<p><code>title</code> đúng kiểu chuỗi mới qua kiểm tra cấu trúc. Quy tắc «phiếu đã đóng thì không sửa tiêu đề» cần trạng thái hiện tại, nên thuộc use case. Nếu trạng thái có thể đổi giữa hai lượt truy cập, bảo vệ điều kiện ngay lúc ghi, chẳng hạn cập nhật có điều kiện trong DB. Dùng <code>400</code> cho JSON hỏng, hoặc cho lỗi DTO theo mặc định của <code>ValidationPipe</code>. API có thể chọn <code>422</code> cho nội dung đã hiểu kiểu media và cú pháp nhưng chỉ dẫn trong đó không xử lý được, ví dụ ngày kết thúc trước ngày bắt đầu. Dùng <code>409</code> khi thao tác vướng trạng thái hiện tại của tài nguyên, ví dụ phiếu đã đóng. Bài 4.5 trình bày bảng status đầy đủ. <a href="https://docs.nestjs.com/techniques/validation" target="_blank" rel="noopener noreferrer">NestJS, Validation</a>, <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5" target="_blank" rel="noopener noreferrer">RFC 9110, Client Error</a></p>
+<h3 id="how-kiem-du-lieu-tra-loi-cong-khai-giu-ngu-canh-chan-doan">HOW: Kiểm dữ liệu, trả lỗi công khai, giữ ngữ cảnh chẩn đoán</h3>
+<ul><li>DTO giữ quy tắc hình dạng, độ dài và kiểu. Use case giữ quy tắc liên trường và điều kiện phụ thuộc trạng thái khi quy tắc đó còn được dùng ngoài HTTP. Database giữ ràng buộc cần đúng với mọi đường ghi.</li><li>Chuyển lỗi đã biết thành status và mã ổn định như <code>DRAFT_CLOSED</code>. Trả mã cùng đường dẫn field khi client sửa được. Với lỗi bất ngờ, trả thông báo chung và request ID, rồi ghi nguyên nhân nội bộ đã lọc ở ranh giới xử lý lỗi. Exception filter có thể chuẩn hóa body, đồng thời giữ các header thuộc hợp đồng HTTP như <code>WWW-Authenticate</code> trên <code>401</code>. <a href="https://docs.nestjs.com/exception-filters" target="_blank" rel="noopener noreferrer">NestJS, Exception filters</a>, <a href="https://www.rfc-editor.org/rfc/rfc9457.html#section-5" target="_blank" rel="noopener noreferrer">RFC 9457, Security Considerations</a></li><li>Chọn trường log như <code>event</code>, <code>requestId</code>, <code>route</code>, <code>status</code>, <code>errorCode</code> và <code>durationMs</code>. Dùng route template thay URL thô nếu path hoặc query chứa dữ liệu người dùng. Chọn request ID tại biên tin cậy hoặc kiểm định ID từ upstream đã tin cậy. Cấu hình log có thể phát JSON, nhưng chính dữ liệu đưa vào logger quyết định có lộ secret hay không. <a href="https://docs.nestjs.com/techniques/logger" target="_blank" rel="noopener noreferrer">NestJS, Logger</a></li><li>Đọc cấu hình lúc bootstrap, parse và kiểm tra khoảng giá trị rồi cấp cho provider qua <code>ConfigService</code> hoặc config token. Dùng mặc định cho tùy chọn có mặc định an toàn. Thiếu cấu hình bắt buộc thì dừng khởi động với tên biến bị lỗi. Đọc secret từ nguồn triển khai cung cấp và giữ giá trị ngoài log. <a href="https://docs.nestjs.com/techniques/configuration" target="_blank" rel="noopener noreferrer">NestJS, Configuration</a></li></ul>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng <code>ValidationPipe</code> global khi các route có chính sách chung. Nếu một route cũ còn phụ thuộc vào trường thừa bị bỏ qua, đánh giá payload hiện có trước khi bật chế độ từ chối toàn cục.</li><li>Dùng <code>ParseIntPipe</code> hoặc một phép parse tường minh cho path hay query đơn lẻ khi cần rõ quy tắc chuyển kiểu. Với body, chọn rõ trường nào chấp nhận chuỗi số. Điểm kiểm tra có thể giữ nguyên kiểu JSON nghiêm ngặt.</li><li>Dùng response lỗi có cấu trúc cho client công khai. Nếu chọn Problem Details, dùng media type <code>application/problem+json</code>, một URI <code>type</code> ổn định và extension như <code>errors</code> khi cần danh sách vi phạm. <code>detail</code> phục vụ người đọc, UI dựa vào mã để chọn hành động. <a href="https://www.rfc-editor.org/rfc/rfc9457.html#section-3.1" target="_blank" rel="noopener noreferrer">RFC 9457, Members of a Problem Details Object</a></li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Kiểu TypeScript trên <code>@Body()</code> không tự kiểm JSON. Một interface hoặc import DTO chỉ bằng <code>import type</code> làm mất class runtime mà pipe cần.</li><li><code>whitelist</code> của class-validator dựa trên metadata decorator kiểm tra, kể cả <code>@Allow()</code>, chứ không dựa riêng vào khai báo property. <code>forbidNonWhitelisted</code> đi cùng <code>whitelist</code> để từ chối trường ngoài danh sách. Kiểm tra quyền vẫn cần guard hoặc use case theo bài 4.4 và 8.3.</li><li><code>transform: true</code> có thể đổi tham số path hoặc query đơn theo kiểu phản chiếu. Với property của body DTO, conversion phụ thuộc cấu hình class-transformer hoặc decorator tường minh. Ví dụ <code>Boolean(&quot;false&quot;)</code> là <code>true</code>, nên tập chuỗi hợp lệ cần được parse theo hợp đồng.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Xét <code>POST /drafts</code> trả lỗi từ input DTO hoặc từ quy tắc nghiệp vụ. Request lifecycle tổng quát xem bài 4.4. Bảng này đi theo dữ liệu trong phần kiểm tra và cách lỗi được chuyển sang wire.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Cơ chế</th><th>Điểm kiểm chứng</th></tr></thead><tbody><tr><td>1. Parse body</td><td>Adapter chọn parser theo cấu hình và media type. JSON sai cú pháp bị parser từ chối trước khi gọi handler</td><td>Gửi JSON thiếu dấu đóng và so với JSON hợp lệ có một field sai</td></tr><tr><td>2. Lấy metatype</td><td>Nest truyền kiểu tham số đọc từ metadata cho pipe. <code>ValidationPipe</code> áp validation theo class cho kiểu DTO phù hợp</td><td>Dùng class cụ thể và bật metadata trong cấu hình TypeScript của Nest</td></tr><tr><td>3. Dựng instance</td><td>Với DTO class, pipe dùng class-transformer để dựng instance phục vụ validation. <code>@Type(() =&gt; LineDto)</code> cung cấp kiểu cho phần tử mảng lồng</td><td>Quan sát prototype của phần tử sau transform và chạy ca có field con sai</td></tr><tr><td>4. Kiểm constraint</td><td>class-validator đọc metadata validation, áp chính sách whitelist và theo <code>@ValidateNested</code> để kiểm bên trong. Khi bật <code>transform</code>, pipe trả instance đã xử lý nếu validation thành công</td><td>Thử field thừa ở cấp gốc, rồi thử field thừa ở một phần tử</td></tr><tr><td>5. Kiểm nghiệp vụ</td><td>Handler nhận DTO đã qua pipe. Use case kiểm trạng thái hoặc thử ghi có ràng buộc</td><td>Request hợp lệ về kiểu vẫn có thể ra <code>409</code> hoặc gặp lỗi DB</td></tr><tr><td>6. Tạo response</td><td>Pipe dùng <code>exceptionFactory</code> khi có lỗi validation. Filter hoặc lớp xử lý mặc định của Nest chuyển ngoại lệ HTTP thành response</td><td>Kiểm status thật, mã lỗi công khai và request ID trong log</td></tr></tbody></table></div>
+<p>Khi tạo error envelope riêng, chuyển mỗi lỗi field thành đường dẫn xác định được, ví dụ <code>lines.0.quantity</code>. Với class-validator, hãy duyệt cả <code>children</code> của <code>ValidationError</code> và đặt <code>validationError: { target: false, value: false }</code> nếu đội dự định xử lý các đối tượng đó. Giới hạn dữ liệu nhiều tầng và chọn nội dung message công khai. Một message tự viết có thể chèn lại giá trị nhập, nên tắt <code>target</code> và <code>value</code> chưa đủ để log thẳng toàn bộ lỗi. <a href="https://github.com/typestack/class-validator#validation-errors" target="_blank" rel="noopener noreferrer">class-validator, Validation errors</a>, <a href="https://github.com/typestack/class-transformer#working-with-nested-objects" target="_blank" rel="noopener noreferrer">class-transformer, Working with nested objects</a></p>
+<p>Ở đường bootstrap, <code>ConfigModule.forRoot({ validate })</code> đưa cấu hình đã nạp vào hàm validate đồng bộ. Hàm có thể trả giá trị đã ép kiểu hoặc ném lỗi để chặn bootstrap. Với cách nạp <code>.env</code> mặc định, biến đã có trong môi trường tiến trình có quyền ưu tiên khi trùng tên. <code>ConfigService.get&lt;number&gt;()</code> chỉ mô tả kiểu kỳ vọng cho TypeScript, nên kết quả kiểu số phải đến từ bước validate hoặc config factory thực sự trả số. <a href="https://docs.nestjs.com/techniques/configuration" target="_blank" rel="noopener noreferrer">NestJS, Configuration</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Sơ đồ dưới gộp parser và việc lấy tham số vào một đường đi dữ liệu. Thứ tự hook và cách ghi response thuộc NestJS và HTTP adapter. RFC quy định ý nghĩa status trên wire. Các mã <code>INPUT_INVALID</code> và <code>DRAFT_CLOSED</code>, nội dung log, quy tắc lấy request ID và cách map field đều do API thiết kế. Ví dụ JavaScript bên dưới dùng hàm thuần cho những phần chính sách này. Ví dụ NestJS dùng pipe thật để kiểm cả metadata của DTO lồng.</p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="5"><div class="diagram-head"><figcaption class="diagram-title">Từ lỗi của trường nhập đến log tra cứu được</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 5</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Nhận JSON</span></button><p class="flow-step-desc">Adapter đọc body và thiết lập ngữ cảnh request.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Kiểm DTO</span></button><p class="flow-step-desc">Pipe phát hiện số lượng sai tại lines.0.quantity.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Tạo lỗi công khai</span></button><p class="flow-step-desc">API chọn mã INPUT_INVALID, đường dẫn trường và status theo hợp đồng.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Ghi log JSON</span></button><p class="flow-step-desc">Logger ghi mã lỗi và request ID từ ngữ cảnh đã kiểm soát.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Trả lỗi cho UI</span></button><p class="flow-step-desc">Form đọc mã và đường dẫn để đánh dấu dòng bị lỗi.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Nhận JSON</div><p class="flow-active-desc" data-flow-active-desc>Adapter đọc body và thiết lập ngữ cảnh request.</p></div></figure>
+<p>Đọc từ trên xuống và giữ cùng một request ID ở hai bước cuối. Nếu JSON hỏng cú pháp, bước nhận body sẽ thất bại và pipe không có DTO để kiểm. Nếu DTO hợp lệ, use case mới đọc trạng thái phiếu và có thể phát sinh lỗi khác. Khi điều tra, đối chiếu response trong tab Network với log theo request ID để biết lỗi xảy ra ở parser, pipe hay use case.</p>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-kiem-dto-co-mang-object-long-nhau">Ví dụ 1: Kiểm DTO có mảng object lồng nhau</h3>
+<p>Thêm file làm entry point của một app NestJS 11 dùng adapter Express mặc định, với <code>class-validator</code>, <code>class-transformer</code>, <code>experimentalDecorators</code> và <code>emitDecoratorMetadata</code>. Đây là ví dụ framework, chạy bằng quy trình build của app NestJS.</p>
+<div class="code"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">import</span> <span class="tk-str">&quot;reflect-metadata&quot;</span>;
+<span class="tk-kw">import</span> { <span class="tk-type">Body</span>, <span class="tk-type">Controller</span>, <span class="tk-type">Module</span>, <span class="tk-type">Post</span>, <span class="tk-type">ValidationPipe</span> } <span class="tk-kw">from</span> <span class="tk-str">&quot;@nestjs/common&quot;</span>;
+<span class="tk-kw">import</span> { <span class="tk-type">NestFactory</span> } <span class="tk-kw">from</span> <span class="tk-str">&quot;@nestjs/core&quot;</span>;
+<span class="tk-kw">import</span> { <span class="tk-type">Type</span> } <span class="tk-kw">from</span> <span class="tk-str">&quot;class-transformer&quot;</span>;
+<span class="tk-kw">import</span> { <span class="tk-type">ArrayNotEmpty</span>, <span class="tk-type">IsArray</span>, <span class="tk-type">IsInt</span>, <span class="tk-type">Min</span>, <span class="tk-type">ValidateNested</span> } <span class="tk-kw">from</span> <span class="tk-str">&quot;class-validator&quot;</span>;
+
+<span class="tk-kw">class</span> <span class="tk-type">LineDto</span> {
+  <span class="tk-prop">@IsInt</span>()
+  <span class="tk-prop">@Min</span>(<span class="tk-num">1</span>)
+  quantity!: <span class="tk-type">number</span>;
+}
+
+<span class="tk-kw">class</span> <span class="tk-type">DraftDto</span> {
+  <span class="tk-prop">@IsArray</span>()
+  <span class="tk-prop">@ArrayNotEmpty</span>()
+  <span class="tk-prop">@ValidateNested</span>({ each: <span class="tk-kw">true</span> })
+  <span class="tk-prop">@Type</span>(() =&gt; <span class="tk-type">LineDto</span>)
+  lines!: <span class="tk-type">LineDto</span>[];
+}
+
+<span class="tk-prop">@Controller</span>(<span class="tk-str">&quot;draft-previews&quot;</span>)
+<span class="tk-kw">class</span> <span class="tk-type">DraftController</span> {
+  <span class="tk-prop">@Post</span>()
+  <span class="tk-fn">preview</span>(<span class="tk-prop">@Body</span>() draft: <span class="tk-type">DraftDto</span>) {
+    <span class="tk-kw">return</span> { total: draft.lines.<span class="tk-fn">reduce</span>((sum, line) =&gt; sum + line.quantity, <span class="tk-num">0</span>) };
+  }
+}
+
+<span class="tk-prop">@Module</span>({ controllers: [<span class="tk-type">DraftController</span>] })
+<span class="tk-kw">class</span> <span class="tk-type">AppModule</span> {}
+
+<span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">bootstrap</span>() {
+  <span class="tk-kw">const</span> app = <span class="tk-kw">await</span> <span class="tk-type">NestFactory</span>.<span class="tk-fn">create</span>(<span class="tk-type">AppModule</span>);
+  app.<span class="tk-fn">useGlobalPipes</span>(<span class="tk-kw">new</span> <span class="tk-fn">ValidationPipe</span>({
+    whitelist: <span class="tk-kw">true</span>,
+    forbidNonWhitelisted: <span class="tk-kw">true</span>,
+    transform: <span class="tk-kw">true</span>,
+  }));
+  <span class="tk-kw">await</span> app.<span class="tk-fn">listen</span>(<span class="tk-num">3000</span>);
+}
+
+<span class="tk-kw">void</span> <span class="tk-fn">bootstrap</span>();</code></pre></div>
+<p>Gửi <code>POST /draft-previews</code> với <code>Content-Type: application/json</code> và body <code>{&quot;lines&quot;:[{&quot;quantity&quot;:2},{&quot;quantity&quot;:3}]}</code>. Kết quả mong đợi là <code>201</code> với <code>{&quot;total&quot;:5}</code> vì đây là handler <code>@Post()</code> dùng status mặc định của Nest. Gửi lại với <code>&quot;quantity&quot;:&quot;2&quot;</code> hoặc thêm <code>&quot;debug&quot;:true</code> vào một phần tử, cả hai đều ra <code>400</code>. Pipe tạo các <code>LineDto</code> nhờ <code>@Type</code>, rồi validator đi vào từng phần tử nhờ <code>@ValidateNested</code>. Không có phép chuyển từ chuỗi sang số cho <code>quantity</code> trong cấu hình này.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng type <code>LineDto[]</code> rồi kỳ vọng metadata mảng giữ được kiểu phần tử. Kiểm tra cả số thập phân, phần tử rỗng và trường thừa ở cấp con.</p>
+<p><strong>Ứng dụng production</strong> Khi biên API cần chấp nhận số dưới dạng chuỗi vì client cũ, thực hiện chuyển đổi có chủ đích ở đúng trường và test lại cả chuỗi rỗng.</p>
+<h3 id="vi-du-2-giu-dang-loi-cho-form-giu-bi-mat-trong-log">Ví dụ 2: Giữ dạng lỗi cho form, giữ bí mật trong log</h3>
+<p>Đầu ra công khai cần chỉ được trường sai. Log vận hành chỉ cần phân loại lỗi và nối với response.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> context = { requestId: <span class="tk-str">&quot;req-17&quot;</span>, route: <span class="tk-str">&quot;/draft-previews&quot;</span> };
+<span class="tk-kw">const</span> input = { lines: [{ quantity: <span class="tk-num">0</span> }], internalNote: <span class="tk-str">&quot;private-text&quot;</span> };
+<span class="tk-kw">const</span> errors = input.lines.<span class="tk-fn">flatMap</span>((line, index) =&gt;
+  line.quantity &gt;= <span class="tk-num">1</span> ? [] : [{ path: <span class="tk-str">&quot;lines.&quot;</span> + index + <span class="tk-str">&quot;.quantity&quot;</span>, code: <span class="tk-str">&quot;MIN&quot;</span> }]
+);
+<span class="tk-kw">const</span> problem = { code: <span class="tk-str">&quot;INPUT_INVALID&quot;</span>, requestId: context.requestId, errors };
+<span class="tk-kw">const</span> event = {
+  event: <span class="tk-str">&quot;request.rejected&quot;</span>,
+  route: context.route,
+  requestId: context.requestId,
+  status: <span class="tk-num">422</span>,
+  errorCode: problem.code,
+};
+console.<span class="tk-fn">log</span>(JSON.<span class="tk-fn">stringify</span>(problem));
+console.<span class="tk-fn">log</span>(JSON.<span class="tk-fn">stringify</span>(event));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">{&quot;code&quot;:&quot;INPUT_INVALID&quot;,&quot;requestId&quot;:&quot;req-17&quot;,&quot;errors&quot;:[{&quot;path&quot;:&quot;lines.0.quantity&quot;,&quot;code&quot;:&quot;MIN&quot;}]}
+{&quot;event&quot;:&quot;request.rejected&quot;,&quot;route&quot;:&quot;/draft-previews&quot;,&quot;requestId&quot;:&quot;req-17&quot;,&quot;status&quot;:422,&quot;errorCode&quot;:&quot;INPUT_INVALID&quot;}</code></pre></div>
+<p>Đoạn chạy giả sử các phần tử đã có <code>quantity</code> kiểu số và API chọn <code>422</code> cho lỗi giá trị. Bước đầu tạo đường dẫn và mã từng trường. Bước sau tạo response công khai và sự kiện log từ các trường đã chọn. Form tra <code>MIN</code> trong từ điển của UI, còn log dùng <code>INPUT_INVALID</code> để nhóm theo loại lỗi.</p>
+<p><strong>Lỗi thường gặp</strong> Ghi lại toàn bộ DTO vì muốn biết field nào sai. Những giá trị đã qua whitelist vẫn có thể là email, ghi chú riêng tư hoặc mật khẩu.</p>
+<p><strong>Ứng dụng production</strong> Chọn một nơi ghi sự kiện lỗi chính cho request. Khi lỗi đi qua nhiều tầng, thêm ngữ cảnh tại nguồn rồi truyền lỗi tiếp để tránh đếm cùng một thất bại nhiều lần.</p>
+<h3 id="vi-du-3-parse-timeout-truoc-khi-provider-nhan-cau-hinh">Ví dụ 3: Parse timeout trước khi provider nhận cấu hình</h3>
+<p>Giả sử API quy định <code>UPSTREAM_TIMEOUT_MS</code> là số nguyên dương và cho dùng <code>1000</code> khi không có biến. Giá trị rỗng được xem là lỗi triển khai.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">validateConfig</span>(env) {
+  <span class="tk-kw">const</span> raw = env.UPSTREAM_TIMEOUT_MS ?? <span class="tk-str">&quot;1000&quot;</span>;
+  <span class="tk-kw">const</span> timeoutMs = <span class="tk-type">Number</span>(raw);
+  <span class="tk-kw">if</span> (<span class="tk-kw">typeof</span> raw !== <span class="tk-str">&quot;string&quot;</span> || !/^[<span class="tk-num">1</span>-<span class="tk-num">9</span>][<span class="tk-num">0</span>-<span class="tk-num">9</span>]*$/.<span class="tk-fn">test</span>(raw) ||
+      !<span class="tk-type">Number</span>.<span class="tk-fn">isSafeInteger</span>(timeoutMs) || timeoutMs &gt; 30_000) {
+    <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;Invalid UPSTREAM_TIMEOUT_MS&quot;</span>);
+  }
+  <span class="tk-kw">return</span> { UPSTREAM_TIMEOUT_MS: timeoutMs };
+}
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> raw <span class="tk-kw">of</span> [<span class="tk-kw">undefined</span>, <span class="tk-str">&quot;750&quot;</span>, <span class="tk-str">&quot;&quot;</span>, <span class="tk-str">&quot;5s&quot;</span>]) {
+  <span class="tk-kw">try</span> {
+    <span class="tk-kw">const</span> config = <span class="tk-fn">validateConfig</span>({ UPSTREAM_TIMEOUT_MS: raw });
+    console.<span class="tk-fn">log</span>(config.UPSTREAM_TIMEOUT_MS, <span class="tk-kw">typeof</span> config.UPSTREAM_TIMEOUT_MS);
+  } <span class="tk-kw">catch</span> (error) {
+    console.<span class="tk-fn">log</span>(error.message);
+  }
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">1000 number
+750 number
+Invalid UPSTREAM_TIMEOUT_MS
+Invalid UPSTREAM_TIMEOUT_MS</code></pre></div>
+<p>Hàm chọn mặc định khi biến vắng, kiểm dạng thập phân và kiểm khoảng trước khi trả số. Với NestJS, có thể gọi hàm từ callback <code>validate</code> của <code>ConfigModule.forRoot</code> rồi truyền kết quả qua config service. Nếu app còn dùng các biến khác, bổ sung chúng vào phần validate và kết quả phù hợp với hợp đồng của app.</p>
+<p><strong>Lỗi thường gặp</strong> Dùng <code>parseInt(&quot;5s&quot;, 10)</code> rồi nhận <code>5</code> mili giây, hoặc dùng mặc định cho cả biến có giá trị sai.</p>
+<p><strong>Ứng dụng production</strong> Kiểm cấu hình của môi trường triển khai bằng chính bước validate lúc startup. Khi log lỗi, ghi tên khóa cần sửa và giữ giá trị gốc tại nguồn cấu hình.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cách xử lý input</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>DTO class và decorator</td><td>Gắn trực tiếp vào signature của handler NestJS, dùng được với pipe chung</td><td>Phụ thuộc metadata runtime và cấu hình kiểu lồng</td><td>API dùng NestJS và có schema theo route</td></tr><tr><td>Schema runtime tường minh</td><td>Một schema có thể chạy ở HTTP, worker và test</td><td>Cần adapter hoặc pipe để map lỗi sang hợp đồng API</td><td>Cùng dữ liệu có nhiều điểm vào</td></tr><tr><td>Parse riêng từng tham số</td><td>Quy tắc chuyển kiểu dễ đọc, lỗi gần tham số</td><td>Dài khi payload nhiều tầng</td><td>Path ID hoặc một query đơn</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Ranh giới kiểm tra</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Pipe</td><td>Phát hiện lỗi field sớm, có thể báo đường dẫn chính xác</td><td>Thiếu trạng thái nghiệp vụ nhất quán tại lúc ghi</td><td>Kiểu, độ dài, enum và cấu trúc</td></tr><tr><td>Use case</td><td>Dùng được từ HTTP lẫn worker, hiểu trạng thái nghiệp vụ</td><td>Đọc rồi kiểm riêng vẫn có thể bị request khác chen vào</td><td>Chuyển trạng thái và quy tắc liên trường</td></tr><tr><td>Ràng buộc DB hoặc ghi có điều kiện</td><td>Áp dụng ngay tại đường ghi, kể cả khi nhiều tiến trình cùng cập nhật</td><td>Cần map lỗi theo ràng buộc và nghiệp vụ cụ thể</td><td>Uniqueness, trạng thái cho phép ghi hoặc quan hệ bắt buộc</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">DTO là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nestjs</span><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>DTO là kiểu dữ liệu mình dùng để truyền qua một ranh giới, ví dụ body tạo phiếu hoặc response của API. Tôi sẽ tách input DTO khỏi dữ liệu lưu trữ để chỉ cho client gửi và đọc những trường đã công bố.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Input DTO kiểm các giá trị đến từ mạng, còn output DTO giúp giữ wire contract ổn định khi persistence thay đổi. Trong NestJS, DTO class có metadata để pipe dùng lúc chạy. <strong>Bẫy follow-up.</strong> Khai báo kiểu trả về là <code>DraftResponse</code> chỉ giúp TypeScript kiểm tra. Nếu vẫn return nguyên entity, field thừa có thể vẫn ra JSON.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">ValidationPipe dùng để làm gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nestjs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nó kiểm dữ liệu truyền vào handler dựa trên metadata của DTO. Tôi có thể dùng nó để từ chối input sai, lọc trường thừa và trả DTO đã transform. Khi lỗi validation xảy ra thì handler chưa chạy.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với cấu hình thông thường, NestJS dùng class-transformer để dựng đối tượng phục vụ class-validator. Object lồng cần metadata kiểu con và yêu cầu kiểm con riêng. <strong>Bẫy follow-up.</strong> Global pipe vẫn cần kiểu tham số ở runtime. Thay class bằng interface có thể khiến metadata chỉ còn <code>Object</code> và mất kiểm tra theo class.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">whitelist và forbidNonWhitelisted khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nestjs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p><code>whitelist</code> bỏ trường không có decorator validation. Bật thêm <code>forbidNonWhitelisted</code> thì request có trường ngoài danh sách bị từ chối. Tôi chọn chế độ từ chối nếu muốn client biết ngay hợp đồng đã bị dùng sai.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Một property chỉ có khai báo TypeScript vẫn có thể bị lọc. <code>@Allow()</code> giữ trường mà không thêm constraint nội dung. Ở DTO lồng, cần vào được đối tượng con để áp quy tắc ở cấp đó. <strong>Bẫy follow-up.</strong> Field có decorator vẫn có thể là field client không được sửa trong một trạng thái cụ thể. Quyền và trạng thái cần kiểm riêng.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">transform: true có tác dụng gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nestjs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Với body có DTO class, handler nhận instance đã transform. Với path hoặc query lấy theo tên, Nest còn có thể đổi primitive dựa trên type của tham số. Tôi vẫn chọn cách parse cụ thể nếu API cần quy tắc chuyển kiểu rõ ràng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>@Param(&quot;id&quot;) id: number</code> đi qua đường transform primitive. Property kiểu <code>number</code> của body DTO không tự nhận cùng quy tắc. Hãy kiểm tra cấu hình implicit conversion hoặc decorator của trường. <strong>Bẫy follow-up.</strong> Chuyển một giá trị sang số rồi vẫn phải kiểm tra đó là số nguyên, nằm trong khoảng và hợp lệ cho nghiệp vụ.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Structured logging là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nestjs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi ghi log theo các trường cố định, ví dụ event, request ID, route và status. Khi có lỗi, tôi query theo các trường đó để tìm đúng request hoặc đếm các lỗi cùng loại. Format JSON giúp hệ thống thu thập đọc từng trường.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Route template giúp nhóm <code>/drafts/:id</code> thay vì có một giá trị route cho mỗi bản ghi. Request ID hữu ích để tra từng lượt xử lý, nhưng có cardinality cao và không phù hợp làm nhãn metric. <strong>Bẫy follow-up.</strong> <code>JSON.stringify(req)</code> có thể chứa header, cookie và cả body. Phải chọn các trường được phép trước khi ghi.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Vì sao client gửi null vẫn qua DTO cập nhật?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nestjs</span><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ xem field có dùng <code>@IsOptional()</code> không. Decorator này bỏ qua các validator khác nếu giá trị là <code>null</code> hoặc <code>undefined</code>. Nếu field chỉ được bỏ qua khi vắng, tôi sẽ viết điều kiện kiểm tra đúng trường hợp đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Với payload JSON, một key thiếu thường đọc thành <code>undefined</code>, còn key có <code>null</code> biểu thị giá trị gửi tường minh. <code>@ValidateIf((_, value) =&gt; value !== undefined)</code> kết hợp với <code>@IsString()</code> cho phép bỏ trường và từ chối <code>null</code> ở cấu hình mặc định. <strong>Bẫy follow-up.</strong> <code>skipMissingProperties: true</code> cũng bỏ qua <code>null</code> và <code>undefined</code> cho nhiều validator. Hãy chạy test qua pipe với đúng tùy chọn của route. <a href="https://github.com/typestack/class-validator#validation-decorators" target="_blank" rel="noopener noreferrer">class-validator, Validation decorators</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Cùng một request cập nhật bị 409 hoặc 500, UI nên đọc trường nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">rest-api</span><span class="chip chip-sm">nestjs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi dùng status và mã lỗi đã công bố. Nếu là <code>409 DRAFT_CLOSED</code>, UI có thể tải lại phiếu để cập nhật trạng thái. Nếu là <code>500</code>, UI báo lỗi chung và giữ request ID để đội vận hành tra cứu.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Một lỗi DB chỉ nên map thành <code>409</code> khi nhận diện được ràng buộc và biết nó đúng với xung đột nghiệp vụ của route. Các lỗi bất ngờ đi theo đường <code>500</code>. Client đọc code ổn định thay vì so literal trong message đã dịch. <strong>Bẫy follow-up.</strong> Nếu custom filter tạo body mới cho <code>401</code>, phải giữ challenge <code>WWW-Authenticate</code> theo hợp đồng HTTP. Chi tiết status xem bài 4.5.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Nếu QUEUE_ENABLED=false mà worker vẫn chạy, bạn kiểm gì trước?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nestjs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi kiểm tra kiểu của giá trị ngay chỗ cấp config. Biến môi trường thường là chuỗi, nên <code>Boolean(&quot;false&quot;)</code> vẫn ra <code>true</code>. Tôi sẽ parse chính xác hai giá trị được cho phép lúc bootstrap.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Kiểm thứ tự ưu tiên giữa môi trường triển khai và file <code>.env</code>, rồi xem provider nhận config đã parse hay đọc lại <code>process.env</code>. Viết test với <code>&quot;true&quot;</code>, <code>&quot;false&quot;</code>, biến vắng và giá trị gõ sai. <strong>Bẫy follow-up.</strong> <code>get&lt;boolean&gt;()</code> chỉ chỉ định kiểu kỳ vọng, nó không chuyển giá trị string thành boolean.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Custom filter có nên ghi mọi exception ở mức error?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">nestjs</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi chọn level theo điều cần điều tra. Input sai dự kiến có thể ghi một sự kiện ngắn, còn lỗi nội bộ bất ngờ cần tín hiệu để tra. Với lỗi lặp trên nhiều tầng, tôi chọn một nơi ghi lỗi chính để tránh đếm trùng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Dùng log theo policy và metric theo nhóm mã/status để phân biệt lỗi người dùng với lỗi hệ thống. Stack và cause có ích với sự cố 5xx, nhưng message của driver hoặc response upstream vẫn có thể chứa dữ liệu nhạy cảm. <strong>Bẫy follow-up.</strong> Một mức tăng mạnh của 4xx sau deploy vẫn cần điều tra, dù từng bản ghi được ghi ở mức thấp.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Nếu agent sinh DTO và error filter, bạn review gì trước khi merge?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">ai-backend</span><span class="chip chip-sm">nestjs</span><span class="chip chip-sm">rest-api</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ gửi vài request qua app thật, gồm field thừa, object lồng sai và lỗi nghiệp vụ. Tôi kiểm cả status, mã cho UI và log đầu ra. Với thay đổi global, tôi sẽ chạy lại một route cũ để xem hợp đồng có bị đổi không.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Review metadata runtime, hành vi với trường vắng và <code>null</code>, cùng phép map lỗi đã biết. Tạo fixture có giá trị nhạy cảm giả rồi kiểm log thu được không chứa giá trị đó. <strong>Bẫy follow-up.</strong> Unit test chỉ gọi handler với object typed sẽ bỏ qua pipe và filter. Một phép thử HTTP mới xác nhận được chúng đã được đăng ký đúng phạm vi.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Dòng nháp mất tên khi form gửi null</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">nestjs</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Hợp đồng cập nhật cho phép bỏ qua <code>title</code> để giữ tên cũ. UI gửi <code>null</code> khi xóa nội dung ô nhập, còn API chỉ cho phép tiêu đề kiểu chuỗi.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>DTO nhận <code>{ title: null }</code> và đoạn map bên dưới truyền <code>null</code> xuống đường ghi.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>@IsOptional()</code> bỏ qua validation khi trường là <code>null</code> hoặc <code>undefined</code>. <code>@IsString()</code> không chạy trong nhánh này.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Trong app NestJS 11 đã có <code>class-validator</code> và <code>class-transformer</code>, biên dịch từng block TypeScript bằng chế độ decorator truyền thống và chạy file đã biên dịch. Các block gọi pipe thật với metadata truyền tường minh. Kết quả trước sửa là <code>accepted null</code> và <code>accepted undefined</code>. Sau sửa là <code>400</code> và <code>accepted undefined</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Gửi lần lượt <code>{}</code> và <code>{&quot;title&quot;:null}</code>. Dừng ngay sau pipe, quan sát giá trị <code>title</code> ở trường hợp được chấp nhận rồi so với hợp đồng của ứng dụng.</p></div>
+<div class="case-field"><h4>Tools</h4><p>NestJS <code>ValidationPipe</code>, Node debugger và kiểm thử HTTP tại endpoint có DTO tương ứng.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Chỉ bỏ qua validator khi <code>title</code> vắng. Giữ <code>@IsString()</code> cho mọi trường hợp client gửi giá trị.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">import</span> <span class="tk-str">&quot;reflect-metadata&quot;</span>;
+<span class="tk-kw">import</span> { <span class="tk-type">HttpException</span>, <span class="tk-type">ValidationPipe</span> } <span class="tk-kw">from</span> <span class="tk-str">&quot;@nestjs/common&quot;</span>;
+<span class="tk-kw">import</span> { <span class="tk-type">IsOptional</span>, <span class="tk-type">IsString</span> } <span class="tk-kw">from</span> <span class="tk-str">&quot;class-validator&quot;</span>;
+
+<span class="tk-kw">class</span> <span class="tk-type">EditDraftDto</span> {
+  <span class="tk-prop">@IsOptional</span>()
+  <span class="tk-prop">@IsString</span>()
+  title?: <span class="tk-type">string</span>;
+}
+
+<span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">verify</span>() {
+  <span class="tk-kw">const</span> pipe = <span class="tk-kw">new</span> <span class="tk-fn">ValidationPipe</span>({ transform: <span class="tk-kw">true</span> });
+  <span class="tk-kw">for</span> (<span class="tk-kw">const</span> input <span class="tk-kw">of</span> [{ title: <span class="tk-kw">null</span> }, {}]) {
+    <span class="tk-kw">try</span> {
+      <span class="tk-kw">const</span> dto = <span class="tk-kw">await</span> pipe.<span class="tk-fn">transform</span>(input, { <span class="tk-kw">type</span>: <span class="tk-str">&quot;body&quot;</span>, metatype: <span class="tk-type">EditDraftDto</span> });
+      console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;accepted&quot;</span>, dto.title);
+    } <span class="tk-kw">catch</span> (error) {
+      <span class="tk-kw">if</span> (!(error <span class="tk-kw">instanceof</span> <span class="tk-type">HttpException</span>)) <span class="tk-kw">throw</span> error;
+      console.<span class="tk-fn">log</span>(error.<span class="tk-fn">getStatus</span>());
+    }
+  }
+}
+
+<span class="tk-kw">void</span> <span class="tk-fn">verify</span>();</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">ts</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-ts"><span class="tk-kw">import</span> <span class="tk-str">&quot;reflect-metadata&quot;</span>;
+<span class="tk-kw">import</span> { <span class="tk-type">HttpException</span>, <span class="tk-type">ValidationPipe</span> } <span class="tk-kw">from</span> <span class="tk-str">&quot;@nestjs/common&quot;</span>;
+<span class="tk-kw">import</span> { <span class="tk-type">IsString</span>, <span class="tk-type">ValidateIf</span> } <span class="tk-kw">from</span> <span class="tk-str">&quot;class-validator&quot;</span>;
+
+<span class="tk-kw">class</span> <span class="tk-type">EditDraftDto</span> {
+  <span class="tk-prop">@ValidateIf</span>((_, value) =&gt; value !== <span class="tk-kw">undefined</span>)
+  <span class="tk-prop">@IsString</span>()
+  title?: <span class="tk-type">string</span>;
+}
+
+<span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">verify</span>() {
+  <span class="tk-kw">const</span> pipe = <span class="tk-kw">new</span> <span class="tk-fn">ValidationPipe</span>({ transform: <span class="tk-kw">true</span> });
+  <span class="tk-kw">for</span> (<span class="tk-kw">const</span> input <span class="tk-kw">of</span> [{ title: <span class="tk-kw">null</span> }, {}]) {
+    <span class="tk-kw">try</span> {
+      <span class="tk-kw">const</span> dto = <span class="tk-kw">await</span> pipe.<span class="tk-fn">transform</span>(input, { <span class="tk-kw">type</span>: <span class="tk-str">&quot;body&quot;</span>, metatype: <span class="tk-type">EditDraftDto</span> });
+      console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;accepted&quot;</span>, dto.title);
+    } <span class="tk-kw">catch</span> (error) {
+      <span class="tk-kw">if</span> (!(error <span class="tk-kw">instanceof</span> <span class="tk-type">HttpException</span>)) <span class="tk-kw">throw</span> error;
+      console.<span class="tk-fn">log</span>(error.<span class="tk-fn">getStatus</span>());
+    }
+  }
+}
+
+<span class="tk-kw">void</span> <span class="tk-fn">verify</span>();</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>DTO giờ thực thi đúng hợp đồng bỏ trống để giữ nguyên. Với field thực sự hỗ trợ thao tác xóa, cần định nghĩa giá trị xóa và cách apply riêng rồi thông báo cho client.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm cả field vắng, <code>null</code>, chuỗi rỗng và một chuỗi hợp lệ. Viết thêm assertion rằng ở nhánh 400 không có lệnh ghi.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ gửi riêng hai payload, một cái thiếu <code>title</code> và một cái gửi <code>null</code>. Nếu cả hai đều qua pipe vì <code>IsOptional</code>, tôi đổi điều kiện để chỉ bỏ qua khi giá trị là <code>undefined</code>. Sau đó tôi kiểm lại response và xác nhận bản ghi vẫn giữ tên cũ.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Lỗi trạng thái phiếu bị đổi thành lỗi nhập liệu</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">reliability</span>
+              
+              <span class="chip chip-sm">nestjs</span><span class="chip chip-sm">rest-api</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: API sửa phiếu có nhánh báo <code>DRAFT_CLOSED</code> nếu phiếu đã đóng. Handler bắt mọi lỗi từ use case để trả mã chung <code>INPUT_INVALID</code>.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>UI hiện lỗi nhập liệu và người dùng thử sửa lại nội dung. HTTP lẽ ra cho thấy xung đột trạng thái để UI tải lại phiếu.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Khối <code>catch</code> của handler thay mọi lỗi bằng một lỗi mới có status <code>400</code> trước khi lớp biên thấy mã gốc.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block độc lập. Bản JavaScript mô phỏng handler và lớp ánh xạ lỗi ở ngoài. Gọi sửa với phiếu đóng, sau đó thử với phiếu mở để thấy đường thành công vẫn trả <code>200</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Đặt breakpoint tại chỗ ném <code>DRAFT_CLOSED</code> và chỗ ánh xạ response. So mã lỗi tại hai điểm để xác định tầng đã thay lỗi.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node debugger, tab Network và bản ghi sự kiện có request ID.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Bỏ khối bắt lỗi bao trùm. Để lỗi đã phân loại đi đến ranh giới HTTP, còn lỗi bất ngờ dùng response chung.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">editDraft</span>(state) {
+  <span class="tk-kw">if</span> (state === <span class="tk-str">&quot;closed&quot;</span>) <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;DRAFT_CLOSED&quot;</span>);
+  <span class="tk-kw">return</span> <span class="tk-num">200</span>;
+}
+<span class="tk-kw">function</span> <span class="tk-fn">handler</span>(state) {
+  <span class="tk-kw">try</span> {
+    <span class="tk-kw">return</span> <span class="tk-fn">editDraft</span>(state);
+  } <span class="tk-kw">catch</span> {
+    <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;INPUT_INVALID&quot;</span>);
+  }
+}
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> state <span class="tk-kw">of</span> [<span class="tk-str">&quot;closed&quot;</span>, <span class="tk-str">&quot;open&quot;</span>]) {
+  <span class="tk-kw">try</span> {
+    console.<span class="tk-fn">log</span>(<span class="tk-fn">handler</span>(state));
+  } <span class="tk-kw">catch</span> (error) {
+    <span class="tk-kw">const</span> status = { DRAFT_CLOSED: <span class="tk-num">409</span>, INPUT_INVALID: <span class="tk-num">400</span> }[error.message] ?? <span class="tk-num">500</span>;
+    console.<span class="tk-fn">log</span>(status);
+  }
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">400
+200</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">editDraft</span>(state) {
+  <span class="tk-kw">if</span> (state === <span class="tk-str">&quot;closed&quot;</span>) <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;DRAFT_CLOSED&quot;</span>);
+  <span class="tk-kw">return</span> <span class="tk-num">200</span>;
+}
+<span class="tk-kw">function</span> <span class="tk-fn">handler</span>(state) {
+  <span class="tk-kw">return</span> <span class="tk-fn">editDraft</span>(state);
+}
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> state <span class="tk-kw">of</span> [<span class="tk-str">&quot;closed&quot;</span>, <span class="tk-str">&quot;open&quot;</span>]) {
+  <span class="tk-kw">try</span> {
+    console.<span class="tk-fn">log</span>(<span class="tk-fn">handler</span>(state));
+  } <span class="tk-kw">catch</span> (error) {
+    <span class="tk-kw">const</span> status = { DRAFT_CLOSED: <span class="tk-num">409</span>, INPUT_INVALID: <span class="tk-num">400</span> }[error.message] ?? <span class="tk-num">500</span>;
+    console.<span class="tk-fn">log</span>(status);
+  }
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">409
+200</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Map tại lớp biên giữ use case dùng được ngoài HTTP. Khi làm thật, dùng kiểu lỗi hoặc mã tường minh thay vì so <code>error.message</code> như fixture, và quyết định nơi chuyển mỗi lỗi nghiệp vụ.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm thử một phiếu đóng, một phiếu mở, DTO sai và lỗi hạ tầng giả lập. Xác nhận mỗi lỗi ra đúng status và đúng mã công khai.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ lần theo mã lỗi từ use case đến response. Ở đây use case đã báo phiếu đóng, nhưng handler đổi lỗi thành 400. Tôi bỏ catch bao trùm để lớp HTTP trả 409, rồi kiểm lại UI có tải trạng thái mới hay không.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Log truy vết lưu cả header xác thực</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">security</span>
+              
+              <span class="chip chip-sm">nestjs</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Sau khi bổ sung log cho request cần xác thực, logger nhận toàn bộ headers của request và đẩy bản ghi vào nơi thu thập log chung.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Tìm theo request ID thấy cả giá trị token giả trong trường <code>headers.authorization</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Code serialize nguyên object headers. Các trường JSON có cấu trúc nên pipeline thu thập vẫn lưu cả credential.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block với giá trị token giả đã cho. Tìm chuỗi <code>example-only</code> trong dòng output. Sau sửa, dòng log vẫn còn request ID, method và route để tra cứu.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Kiểm dữ liệu ngay trước lời gọi logger và bản ghi ở sink. Làm tương tự với middleware, interceptor và filter vì chúng có thể ghi cùng một request theo các đường khác nhau.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Fixture capture stdout, bộ thu log thử nghiệm và tìm kiếm theo request ID.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Tạo object log từ danh sách trường cần cho sự kiện. Lấy route template đã phân giải và request ID từ ngữ cảnh phía server.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> request = {
+  requestId: <span class="tk-str">&quot;req-25&quot;</span>,
+  method: <span class="tk-str">&quot;GET&quot;</span>,
+  route: <span class="tk-str">&quot;/drafts/:id&quot;</span>,
+  headers: { authorization: <span class="tk-str">&quot;Bearer example-only&quot;</span> },
+};
+<span class="tk-kw">const</span> { requestId, method, route } = request;
+console.<span class="tk-fn">log</span>(JSON.<span class="tk-fn">stringify</span>({ requestId, method, route, headers: request.headers }));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">{&quot;requestId&quot;:&quot;req-25&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;route&quot;:&quot;/drafts/:id&quot;,&quot;headers&quot;:{&quot;authorization&quot;:&quot;Bearer example-only&quot;}}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> request = {
+  requestId: <span class="tk-str">&quot;req-25&quot;</span>,
+  method: <span class="tk-str">&quot;GET&quot;</span>,
+  route: <span class="tk-str">&quot;/drafts/:id&quot;</span>,
+  headers: { authorization: <span class="tk-str">&quot;Bearer example-only&quot;</span> },
+};
+<span class="tk-kw">const</span> { requestId, method, route } = request;
+console.<span class="tk-fn">log</span>(JSON.<span class="tk-fn">stringify</span>({ requestId, method, route }));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">{&quot;requestId&quot;:&quot;req-25&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;route&quot;:&quot;/drafts/:id&quot;}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Allowlist cần được cập nhật khi có nhu cầu chẩn đoán mới. Một lớp redaction trong logger có thể giảm rủi ro từ đường ghi khác, với điều kiện chính sách được kiểm thử cho các trường lồng và message lỗi.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm output của log với token giả, cookie giả và một field cá nhân trong body. Nếu đã ghi credential thật, xử lý thu hồi hoặc xoay credential và dữ liệu log bị ảnh hưởng theo quy trình sự cố.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ tìm một request trong log và xem giá trị nhạy cảm đi vào từ đâu. Nếu middleware đưa nguyên headers cho logger, tôi chỉ giữ request ID, method và route cần để tra cứu. Tôi sẽ chạy lại với token giả để kiểm ngay tại đầu ra.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Cấu hình chuỗi bật chế độ ghi chẩn đoán ngoài ý muốn</h3>
+            <div class="case-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">deployment</span>
+              
+              <span class="chip chip-sm">nestjs</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Hai môi trường dùng cùng bản build. Cấu hình <code>DEBUG_EXPORT</code> nhận hai giá trị <code>true</code> và <code>false</code>, mặc định tắt khi không có biến.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Môi trường đặt <code>DEBUG_EXPORT=false</code> vẫn bật chế độ chẩn đoán.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Bootstrap dùng <code>Boolean(raw)</code>. Chuỗi không rỗng nào cũng truthy, kể cả chuỗi <code>&quot;false&quot;</code>.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy mỗi block với bốn giá trị có sẵn. Bản lỗi bật cả <code>&quot;false&quot;</code> và <code>&quot;flase&quot;</code>. Bản đã sửa tắt giá trị đầu và báo lỗi cấu hình cho giá trị gõ nhầm.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Xác nhận tên khóa và nguồn thắng khi trùng cấu hình. Đặt breakpoint trong hàm parse để kiểm kiểu của giá trị trước khi khởi tạo provider.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js, breakpoint ở bootstrap và phép kiểm config trong môi trường thử nghiệm.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Tách hai giá trị hợp lệ và từ chối mọi chuỗi còn lại. Dùng parser trong bước validate lúc bootstrap.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">parseDebug</span>(raw = <span class="tk-str">&quot;false&quot;</span>) {
+  <span class="tk-kw">return</span> <span class="tk-type">Boolean</span>(raw);
+}
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> raw <span class="tk-kw">of</span> [<span class="tk-kw">undefined</span>, <span class="tk-str">&quot;false&quot;</span>, <span class="tk-str">&quot;true&quot;</span>, <span class="tk-str">&quot;flase&quot;</span>]) {
+  <span class="tk-kw">try</span> {
+    console.<span class="tk-fn">log</span>(<span class="tk-fn">parseDebug</span>(raw));
+  } <span class="tk-kw">catch</span> (error) {
+    console.<span class="tk-fn">log</span>(error.message);
+  }
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">true
+true
+true
+true</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">function</span> <span class="tk-fn">parseDebug</span>(raw = <span class="tk-str">&quot;false&quot;</span>) {
+  <span class="tk-kw">if</span> (raw === <span class="tk-str">&quot;true&quot;</span>) <span class="tk-kw">return</span> <span class="tk-kw">true</span>;
+  <span class="tk-kw">if</span> (raw === <span class="tk-str">&quot;false&quot;</span>) <span class="tk-kw">return</span> <span class="tk-kw">false</span>;
+  <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;Invalid DEBUG_EXPORT&quot;</span>);
+}
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> raw <span class="tk-kw">of</span> [<span class="tk-kw">undefined</span>, <span class="tk-str">&quot;false&quot;</span>, <span class="tk-str">&quot;true&quot;</span>, <span class="tk-str">&quot;flase&quot;</span>]) {
+  <span class="tk-kw">try</span> {
+    console.<span class="tk-fn">log</span>(<span class="tk-fn">parseDebug</span>(raw));
+  } <span class="tk-kw">catch</span> (error) {
+    console.<span class="tk-fn">log</span>(error.message);
+  }
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">false
+false
+true
+Invalid DEBUG_EXPORT</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Parse nghiêm giúp phát hiện typo trước khi API nhận traffic. Nếu cấu hình triển khai cũ đã dùng <code>1</code> hoặc <code>0</code>, cần quyết định hỗ trợ chúng trong parser hoặc cập nhật cấu hình khi phát hành.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm config hợp lệ và sai tại bước khởi động trong pipeline triển khai. Provider dùng giá trị đã parse, tránh đọc lại string ở từng chỗ gọi.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu đặt false mà tính năng vẫn bật, tôi xem giá trị bên trong tiến trình là chuỗi hay boolean. Ở đây <code>Boolean(&quot;false&quot;)</code> là true. Tôi parse hai chuỗi rõ ràng ngay khi khởi động và cho app báo lỗi nếu cấu hình gõ sai.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>NestJS</td><td>Technical Skills + Experience</td><td>Smart Hub, PIM</td><td>Xây NestJS API cho tìm sản phẩm theo ảnh ở Smart Hub và mở rộng NestJS ETL services ở PIM.</td><td>Có minh chứng dự án</td><td>Dẫn phần việc API hoặc ETL. DTO lồng, filter và log có cấu trúc trong bài là kiến thức bổ trợ phỏng vấn.</td></tr><tr><td>REST APIs</td><td>Technical Skills + Experience</td><td>Attainia</td><td>Mở rộng REST API cho approval workflow, gồm kiểm tra sửa và xóa, thay workflow, hủy hoặc lưu trữ phiếu.</td><td>Có minh chứng dự án</td><td>Dẫn một điều kiện kiểm tra đã làm nếu nhớ rõ. Với status và mã lỗi thực tế, dùng [điền chi tiết thực tế].</td></tr><tr><td>AI-assisted Backend Development</td><td>Engineering Productivity</td><td>Engineering Productivity</td><td>Nghiên cứu thư viện, case production, thiết kế module, API và DB để định nghĩa coding skill cho agent và review đầu ra.</td><td>Có minh chứng dự án</td><td>Giải thích cách review ranh giới API. Checklist DTO, lỗi và log của bài là kiến thức bổ trợ phỏng vấn.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">Why do you use a class for a NestJS input DTO?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao bạn dùng class cho input DTO trong NestJS?</p></div><div class="en-field"><strong>Answer:</strong> <p>The class is available at runtime. The validation pipe can use its metadata to check the request body.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Class có mặt lúc chạy. Validation pipe có thể dùng metadata của class để kiểm tra body.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>runtime /ˈrʌnˌtaɪm/ lúc chạy; metadata /ˈmɛtəˌdeɪtə/ siêu dữ liệu</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Can + động từ nguyên mẫu</code> diễn tả khả năng của pipe.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">What happens when a client sends an extra field to a strict DTO?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Điều gì xảy ra nếu client gửi thêm trường vào endpoint dùng DTO ở chế độ nghiêm?</p></div><div class="en-field"><strong>Answer:</strong> <p>I turn on both whitelist options for that endpoint. If a client sends a field outside the allowlist, the pipe rejects the request.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi bật cả hai tùy chọn whitelist cho endpoint đó. Nếu client gửi trường ngoài danh sách cho phép, pipe từ chối request.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>extra /ˈɛkstrə/ thừa; reject /rɪˈdʒɛkt/ từ chối</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>If + hiện tại đơn</code> nêu điều kiện của một quy tắc đang áp dụng.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">How do you report an error in a nested form field?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn báo lỗi của trường lồng nhau trong form thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I return a stable error code and the path to the field. The UI can use the path to show the error next to the right input.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi trả mã lỗi ổn định và đường dẫn tới trường. UI có thể dùng đường dẫn để hiện lỗi cạnh đúng ô nhập.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>nested /ˈnɛstɪd/ lồng nhau; path /pæθ/ đường dẫn</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>To show the error</code> diễn tả mục đích của việc dùng đường dẫn.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">What would you log when a request fails?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ ghi log gì khi request thất bại?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would log the request ID, route, status, and error code. I would keep tokens and passwords out of the log.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ ghi request ID, route, status và mã lỗi. Tôi sẽ giữ token và mật khẩu ngoài log.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>request /rɪˈkwɛst/ yêu cầu; password /ˈpæsˌwɝd/ mật khẩu</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Would + động từ nguyên mẫu</code> nêu cách làm trong một tình huống giả định.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">Why check environment variables at startup?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao cần kiểm tra biến môi trường lúc khởi động?</p></div><div class="en-field"><strong>Answer:</strong> <p>I want to catch missing or invalid settings before the app accepts traffic. I also convert values to the types that the app expects.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi muốn phát hiện cấu hình thiếu hoặc sai trước khi app nhận traffic. Tôi cũng chuyển giá trị sang kiểu mà app cần.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>startup /ˈstɑrtˌʌp/ lúc khởi động; setting /ˈsɛtɪŋ/ thiết lập</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Before + chủ ngữ + động từ</code> chỉ bước xảy ra sau việc kiểm tra.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">What should an API return for an unexpected server error?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>API nên trả gì khi có lỗi server bất ngờ?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would return a 500 status and a short public message. A request ID helps the team find the matching log entry.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ trả status 500 cùng thông báo ngắn dành cho client. Request ID giúp đội ngũ tìm bản ghi log tương ứng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>unexpected /ˌʌnɪkˈspɛktɪd/ bất ngờ; matching /ˈmætʃɪŋ/ tương ứng</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Help + người + động từ nguyên mẫu</code>, như <code>helps the team find</code>, nêu việc được hỗ trợ.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>Input DTO giữ hợp đồng đầu vào. Output DTO giúp giới hạn các trường công khai. TypeScript kiểm kiểu tĩnh, còn dữ liệu từ wire cần kiểm ở runtime.</li><li>Tách lỗi field, lỗi xung đột trạng thái và lỗi hạ tầng. UI dùng mã lỗi ổn định và đường dẫn field, đội vận hành tra theo request ID.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Body hợp lệ về JSON → lấy metatype → dựng DTO → kiểm decorator và whitelist → chạy use case → map lỗi tại ranh giới HTTP.</li><li>Với mảng DTO lồng, <code>@Type</code> cung cấp class cho phần tử, <code>@ValidateNested</code> bảo validator đi vào phần tử.</li><li>Bootstrap nạp cấu hình theo thứ tự nguồn, parse và kiểm giá trị rồi cấp config đã đổi kiểu cho provider.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Dùng <code>@IsOptional()</code> rồi cho rằng <code>null</code> sẽ còn được <code>@IsString()</code> kiểm. Kiểm cả tùy chọn skip của pipe.</li><li>Bắt tất cả lỗi rồi ném <code>400</code>, làm client mất khả năng phân biệt lỗi nghiệp vụ và lỗi hệ thống.</li><li>Ghi toàn bộ request, URL thô hay đối tượng lỗi vào JSON log. Một chuỗi lỗi của thư viện cũng có thể chứa dữ liệu nhạy cảm.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Chốt code lỗi và field path với UI. Tạo phép thử HTTP gửi sai cú pháp, sai kiểu, field lồng sai và DTO hợp lệ nhưng vi phạm trạng thái.</li><li>Giới hạn trường log tại nguồn và kiểm thử bản ghi ở sink. Chỉ trả request ID cùng thông báo công khai khi lỗi bất ngờ.</li><li>Dùng config đã parse qua provider. Thiếu biến bắt buộc hoặc gặp giá trị ngoài phạm vi thì dừng lúc bootstrap.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Runtime metadata, DTO, <code>ValidationPipe</code>, whitelist, nested validation, error code, structured logging, correlation ID, config validation.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu cấp gốc bị từ chối khi thêm field lạ mà DTO con vẫn nhận field đó, kiểm metadata và decorator nào trước?</li><li>Nếu một lỗi bị ghi ở service, interceptor và filter, bạn giữ thông tin chẩn đoán thế nào để số liệu theo request vẫn đúng?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 4.6:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="4.6" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 4: Backend Engineering</span>
+              <span data-part-progress-text="4">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="4" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/04-backend/05-rest-api.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">4.5 — REST API và HTTP Semantics</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/04-backend/07-concurrency-reliability.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">4.7 — Concurrency, Idempotency, Retry và Background Jobs</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>

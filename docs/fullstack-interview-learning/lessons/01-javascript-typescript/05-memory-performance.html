@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1.5 Memory, Garbage Collection và Memory Leak — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="1.5" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson is-current" data-lesson-link="1.5" aria-current="page"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5"><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson" data-lesson-link="5.5"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 1: JavaScript &amp; TypeScript</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 1.5</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 1.5</span>
+        <span class="badge badge-p2">P2</span>
+        <span class="badge badge-neutral">Senior</span>
+        <span class="badge badge-neutral">40 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="1.5" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>Memory, Garbage Collection và Memory Leak</h1>
+      <div class="lesson-summary"><p>Khi một màn hình đã đóng mà dữ liệu của nó vẫn còn trong heap, object nào đang giữ nó? Khi API chậm dần theo kích thước lô, cần tìm memory leak hay tìm đoạn code tạo quá nhiều bản sao? Bài này luyện cách chứng minh nguyên nhân bằng retaining path, vòng đời tài nguyên và số lượt công việc.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Vẽ được đường tham chiếu mạnh từ root tới object còn sống và xác định cạnh cần cắt.</li><li>Phân biệt được unreachable object, allocation churn và leak có baseline tăng qua nhiều chu kỳ.</li><li>Giải thích được giới hạn của <code>WeakMap</code>, <code>WeakRef</code> và <code>FinalizationRegistry</code> trong cleanup.</li><li>Đọc được retainer, shallow size và retained size để chọn object cần điều tra.</li><li>Tách được JavaScript heap, bộ nhớ nhị phân và CPU cost khi chọn phép đo trên browser hoặc Node.js.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=javascript" class="chip chip-link">JavaScript</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="chip chip-link">1.2 Scope, Closure và this Binding</a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="chip chip-link">1.4 Object Reference, Prototype và Copy</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-allocation"><td>allocation</td><td>/ˌæləˈkeɪʃən/</td><td>cấp phát</td><td>Runtime dành chỗ cho dữ liệu hoặc object mới</td></tr><tr id="term-heap"><td>heap</td><td>/hip/</td><td>vùng nhớ động</td><td>Phần bộ nhớ chứa object do engine quản lý</td></tr><tr id="term-garbage-collection"><td>garbage collection</td><td>/ˈɡɑrbɪdʒ kəˈlɛkʃən/</td><td>thu gom bộ nhớ</td><td>Engine xác định phần bộ nhớ có thể tái sử dụng</td></tr><tr id="term-reachability"><td>reachability</td><td>/ˌritʃəˈbɪləti/</td><td>khả năng truy cập qua tham chiếu</td><td>Mô hình truy vết cạnh để giải thích object còn sống</td></tr><tr id="term-garbage-collector-root"><td>garbage collector root</td><td>/ˈɡɑrbɪdʒ kəˈlɛktɚ rut/</td><td>gốc truy vết</td><td>Nơi collector bắt đầu tìm các object còn giữ được</td></tr><tr id="term-retainer"><td>retainer</td><td>/rɪˈteɪnɚ/</td><td>đối tượng giữ tham chiếu</td><td>Node có cạnh dẫn tới object đang được điều tra</td></tr><tr id="term-retained-size"><td>retained size</td><td>/rɪˈteɪnd saɪz/</td><td>kích thước được giữ</td><td>Bộ nhớ trong mô hình snapshot sẽ có thể thu hồi nếu bỏ node cùng các node chỉ sống nhờ nó</td></tr><tr id="term-memory-leak"><td>memory leak</td><td>/ˈmɛməri lik/</td><td>rò rỉ bộ nhớ</td><td>Dữ liệu tồn tại quá vòng đời mong muốn và tiếp tục chiếm tài nguyên</td></tr><tr id="term-weak-reference"><td>weak reference</td><td>/wik ˈrɛfərəns/</td><td>tham chiếu yếu</td><td>Liên kết không tự giữ target sống như tham chiếu mạnh</td></tr><tr id="term-finalizer"><td>finalizer</td><td>/ˈfaɪnəˌlaɪzɚ/</td><td>hàm dọn sau thu gom</td><td>Callback có thể được host chạy sau khi target không còn sống</td></tr><tr id="term-allocation-churn"><td>allocation churn</td><td>/ˌæləˈkeɪʃən tʃɝn/</td><td>cấp phát và thu gom liên tục</td><td>Nhiều object ngắn hạn tạo áp lực CPU và collector</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-vong-doi-cua-object-va-vong-doi-cua-tai-nguyen">WHAT: Vòng đời của object và vòng đời của tài nguyên</h3>
+<p>Khi code tạo object, engine quản lý việc cấp phát và thu hồi phần nhớ tương ứng. Chương trình quản lý các đường dùng object: binding, property, phần dữ liệu callback truy cập và cấu trúc như <code>Map</code>. Mô hình collector bắt đầu từ các root, chẳng hạn stack đang hoạt động, dữ liệu module/global và cấu trúc host đang giữ callback. Nếu còn một đường mạnh từ root, cắt riêng một cạnh khác chưa đủ. Khi không còn đường mạnh hữu hiệu, object có thể được thu hồi vào một lượt do engine quyết định. Xem bài 1.2 về binding trong closure và bài 1.4 về alias của object.</p>
+<h3 id="why-gia-tri-cao-cap-phat-nhieu-va-giu-sai-vong-doi-la-ba-tin-hieu-khac-nhau">WHY: Giá trị cao, cấp phát nhiều và giữ sai vòng đời là ba tín hiệu khác nhau</h3>
+<p>Mở một màn hình lớn có thể tăng heap vì màn hình thực sự dùng dữ liệu. Tăng rồi giảm về mức tương đương sau khi đóng cho thấy các phần được đo đã được thu hồi. Nếu baseline sau các chu kỳ tương đương tăng đều, tìm đường giữ object đã hết vòng đời. Nếu baseline ổn định mà CPU profile cho thấy thời gian lặp lại ở cấp phát và GC, điều tra churn. Tài nguyên như timer, socket và subscription cần cleanup theo hợp đồng API ngay khi chủ sở hữu hoàn tất.</p>
+<h3 id="how-do-theo-cung-workload-roi-lan-nguoc-tu-doi-tuong-con-song">HOW: Đo theo cùng workload, rồi lần ngược từ đối tượng còn sống</h3>
+<p>Warm up ứng dụng, lấy baseline, lặp cùng thao tác mở và đóng, đợi công việc phụ hoàn tất, rồi so snapshot ở cùng trạng thái. Tìm instance còn dư theo nhóm và lần <strong>Retainers</strong> về root. Shallow size là kích thước trực tiếp mà công cụ báo cho node. Retained size ước lượng phần mà node chi phối trong đồ thị snapshot. Một object nhỏ giữ bảng dữ liệu lớn có thể có retained size cao. Nếu bảng còn một đường sống độc lập, số retained size của object nhỏ giảm tương ứng. Heap snapshot có thể chặn runtime và tốn thêm bộ nhớ trong lúc chụp. <a href="https://developer.chrome.com/docs/devtools/memory-problems/heap-snapshots" target="_blank" rel="noopener noreferrer">Chrome DevTools, Heap snapshots</a>, <a href="https://nodejs.org/en/learn/diagnostics/memory/using-heap-snapshot" target="_blank" rel="noopener noreferrer">Node.js, Heap snapshot</a></p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng <code>WeakMap</code> cho metadata gắn với danh tính object khi vòng đời metadata theo key và không cần liệt kê key. Dùng <code>Map</code> có chính sách xóa hoặc giới hạn khi cần tra bằng ID chuỗi, thống kê số mục hoặc điều khiển eviction.</li><li><code>WeakRef</code> có thể phù hợp cho tối ưu tùy chọn có đường tái tạo giá trị. <code>FinalizationRegistry</code> có callback dọn dẹp theo cơ hội. Thời điểm thu gom, kết quả <code>deref()</code> ở lượt sau và việc callback cuối cùng có chạy hay không đều thiếu cam kết để làm hợp đồng nghiệp vụ.</li><li>Khi tối ưu tốc độ, đo workload đại diện và xác định công việc tăng theo đầu vào trước. Một phép đếm bản sao có thể kiểm chứng cơ chế. Đo CPU, thời gian và tần suất GC trên runtime mục tiêu để xác nhận tác động.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Hai object tham chiếu lẫn nhau vẫn đủ điều kiện thu hồi nếu cả nhóm mất đường từ root.</li><li><code>null</code> chỉ cắt một cạnh đang gán. Dữ liệu có thể còn được giữ qua cache, callback hoặc các view vùng nhớ khác.</li><li>Heap JS và RSS đo phạm vi khác nhau. RSS có thể cao vì vùng nhớ native, allocator giữ trang hoặc fragmentation. So thêm <code>heapUsed</code>, <code>external</code> và <code>arrayBuffers</code> khi chạy Node.js.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <p>Giả sử module giữ một <code>Map</code> index phiên, trong đó một phiên đã đóng vẫn trỏ tới dữ liệu của nó.</p>
+<div class="table-wrap"><table><thead><tr><th>Bước</th><th>Mô hình truy vết</th><th>Dấu hiệu kiểm chứng</th></tr></thead><tbody><tr><td>1. Chọn root</td><td>Collector bắt đầu từ các điểm truy cập còn sống</td><td>Module hoặc host giữ registry đang dùng</td></tr><tr><td>2. Theo cạnh mạnh</td><td>Root dẫn tới <code>Map</code>, entry dẫn tới phiên, phiên dẫn tới payload</td><td>Retainers cho thấy registry trong đường tới một phiên đã đóng</td></tr><tr><td>3. Cắt quyền sở hữu</td><td>Ứng dụng xóa entry của phiên khi đóng</td><td><code>Map.has(id)</code> đổi sang <code>false</code> ngay, kiểm được bằng test</td></tr><tr><td>4. Xét đường khác</td><td>Nếu còn subscription giữ phiên, nó vẫn có đường sống</td><td>Snapshot chỉ ra retainer thứ hai cần xử lý</td></tr><tr><td>5. Thu hồi</td><td>Khi đối tượng đủ điều kiện, engine có thể tái dùng chỗ của nó</td><td>So baseline sau nhiều chu kỳ, tránh chờ một callback GC cụ thể</td></tr></tbody></table></div>
+<p><code>WeakMap</code> xử lý cặp key và value theo liveness của key. Giữ <code>WeakMap</code> sống không tự giữ một key sống. Nếu key còn sống, metadata liên quan có thể được lấy. Việc value trỏ ngược tới key trong chính entry không đủ để cứu key. Một tham chiếu mạnh độc lập tới value vẫn có thể giữ key sống qua cạnh ngược đó. <code>WeakRef.deref()</code> trả object hoặc <code>undefined</code>. Nếu nhận được object, engine giữ nó sống đến hết lượt job theo cơ chế kept objects. <code>FinalizationRegistry</code> giữ mạnh held value. Held value trỏ ngược gián tiếp tới target có thể làm target tiếp tục sống. Ghi mã định danh nhỏ làm held value nếu cần thông báo tùy chọn. <a href="https://tc39.es/ecma262/multipage/managing-memory.html" target="_blank" rel="noopener noreferrer">ECMAScript, Managing memory</a></p>
+<p>Trong Node.js 22, <code>process.memoryUsage()</code> báo <code>heapUsed</code> và <code>heapTotal</code> của V8, <code>external</code> cho bộ nhớ C++ gắn với object JS và <code>arrayBuffers</code> cho bộ nhớ <code>ArrayBuffer</code>/<code>SharedArrayBuffer</code>, gồm Node <code>Buffer</code>. <code>arrayBuffers</code> đã nằm trong <code>external</code>. RSS đo bộ nhớ resident của cả tiến trình. So các mẫu lúc workload tương đương. Nếu chỉ đo heap, một view nhỏ giữ backing buffer lớn có thể khó phát hiện. <a href="https://nodejs.org/docs/latest-v22.x/api/process.html#processmemoryusage" target="_blank" rel="noopener noreferrer">Node.js 22, <code>process.memoryUsage()</code></a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Vẽ mark rồi thu hồi để giải thích reachability. ECMAScript quy định hành vi có thể quan sát của tham chiếu yếu, không quy định engine phải thu ở thời điểm nào. V8 dùng collector phân thế hệ, hướng công việc thu gom thường xuyên vào vùng object trẻ. Marking có thể chia nhỏ hoặc chạy concurrent với JavaScript, và một số bước cần dừng thực thi để phối hợp. Compact vùng nhớ là lựa chọn của collector. <code>global.gc()</code> khi bật <code>--expose-gc</code> giúp thử nghiệm trên V8, còn phép kiểm chức năng nên dựa vào cạnh đã cắt hoặc tài nguyên đã đóng. <a href="https://v8.dev/blog/trash-talk" target="_blank" rel="noopener noreferrer">V8, Orinoco garbage collector</a></p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="5"><div class="diagram-head"><figcaption class="diagram-title">Điều tra heap tăng sau mỗi vòng mở và đóng preview</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 5</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Chuẩn bị baseline</span></button><p class="flow-step-desc">Warm up và lấy mẫu ở lúc chưa có preview đang mở.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Lặp đúng thao tác</span></button><p class="flow-step-desc">Mở rồi đóng cùng preview nhiều lần với kích thước tương đương.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">So snapshot</span></button><p class="flow-step-desc">Tìm loại instance còn dư sau khi công việc liên quan đã kết thúc.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Đọc retainers</span></button><p class="flow-step-desc">Lần ngược từ instance còn dư tới owner sống lâu hơn.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Cắt cạnh giữ</span></button><p class="flow-step-desc">Đặt cleanup ở đường kết thúc vòng đời và chạy lại cùng chu kỳ.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Chuẩn bị baseline</div><p class="flow-active-desc" data-flow-active-desc>Warm up và lấy mẫu ở lúc chưa có preview đang mở.</p></div></figure>
+<p>Đọc từng bước như điều kiện để chuyển sang bước kế. Nếu snapshot không cho thấy instance còn dư mà ứng dụng vẫn chậm, chuyển sang CPU profile hoặc allocation sampling. Nếu RSS tăng mà <code>heapUsed</code> ổn, xem <code>external</code> và <code>arrayBuffers</code> trước khi kết luận về heap leak.</p>
+<p>Trong simulator <code>gc-reachability</code>, chọn một node có đường từ root. Tháo một cạnh rồi dự đoán node còn tới được qua đường nào khác. Thử một nhóm tạo vòng và bỏ mọi cạnh từ root vào nhóm. Mô phỏng dùng để kiểm đồ thị, còn ví dụ chạy bên dưới kiểm vòng đời qua trạng thái registry quan sát được.</p>
+      <div class="sim-stack"><div class="sim" data-sim="gc-reachability"></div></div>
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-hai-owner-cung-giu-mot-phien">Ví dụ 1: Hai owner cùng giữ một phiên</h3>
+<p>Mô phỏng một phiên đang xuất hiện ở cả danh sách mở và hàng kiểm tra. Xóa khỏi danh sách mở mới cắt một đường.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> session = { id: <span class="tk-str">&quot;P7&quot;</span>, rows: [<span class="tk-str">&quot;a&quot;</span>, <span class="tk-str">&quot;b&quot;</span>] };
+<span class="tk-kw">const</span> opened = <span class="tk-kw">new</span> <span class="tk-type">Map</span>([[session.id, session]]);
+<span class="tk-kw">const</span> queued = <span class="tk-kw">new</span> <span class="tk-type">Map</span>([[session.id, session]]);
+
+opened.<span class="tk-kw">delete</span>(<span class="tk-str">&quot;P7&quot;</span>);
+console.<span class="tk-fn">log</span>(opened.<span class="tk-fn">has</span>(<span class="tk-str">&quot;P7&quot;</span>), queued.<span class="tk-kw">get</span>(<span class="tk-str">&quot;P7&quot;</span>).rows.length);
+queued.<span class="tk-kw">delete</span>(<span class="tk-str">&quot;P7&quot;</span>);
+console.<span class="tk-fn">log</span>(opened.size, queued.size);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">false 2
+0 0</code></pre></div>
+<p><code>opened.delete</code> chỉ bỏ một entry. Phần in đầu truy cập payload qua <code>queued</code>. Khi hàng kiểm tra bỏ entry, hai registry đều thôi giữ phiên. Biến <code>session</code> vẫn xuất hiện trong fixture, nên output kiểm hai đường giữ cụ thể thay vì suy ra engine đã thu object.</p>
+<p><strong>Lỗi thường gặp</strong> Kiểm <code>opened.size</code> rồi kết luận không còn owner nào khác.</p>
+<p><strong>Ứng dụng production</strong> Liệt kê owner theo vòng đời nghiệp vụ và kiểm cả đường hủy, lỗi lẫn thành công cho từng owner.</p>
+<h3 id="vi-du-2-metadata-gan-theo-identity-bang-weakmap">Ví dụ 2: Metadata gắn theo identity bằng WeakMap</h3>
+<p>Hai record có cùng ID nhưng metadata cần tách theo instance đang được hiển thị.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> layouts = <span class="tk-kw">new</span> <span class="tk-type">WeakMap</span>();
+<span class="tk-kw">const</span> first = { id: <span class="tk-str">&quot;P7&quot;</span> };
+<span class="tk-kw">const</span> second = { id: <span class="tk-str">&quot;P7&quot;</span> };
+
+layouts.<span class="tk-kw">set</span>(first, { width: <span class="tk-num">320</span> });
+layouts.<span class="tk-kw">set</span>(second, { width: <span class="tk-num">480</span> });
+console.<span class="tk-fn">log</span>(layouts.<span class="tk-kw">get</span>(first).width, layouts.<span class="tk-kw">get</span>(second).width);
+layouts.<span class="tk-kw">delete</span>(first);
+console.<span class="tk-fn">log</span>(layouts.<span class="tk-fn">has</span>(first), layouts.<span class="tk-fn">has</span>(second));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">320 480
+false true</code></pre></div>
+<p>Mỗi entry theo identity của key. <code>delete</code> bỏ metadata cho key cụ thể, dùng được khi code còn giữ key và muốn xóa ngay. Weak key cho phép metadata theo vòng đời key khi không còn owner mạnh. Kết quả demo dựa vào <code>delete</code>, nên không cần chờ collector.</p>
+<p><strong>Lỗi thường gặp</strong> Chọn <code>WeakMap</code> cho cache ID chuỗi hoặc mong duyệt mọi key đã sống để đếm số mục.</p>
+<p><strong>Ứng dụng production</strong> Dùng cho metadata hiển thị của object đã có owner khác. Nếu metadata đại diện cho subscription cần đóng, vẫn lưu handle và cleanup theo vòng đời.</p>
+<h3 id="vi-du-3-bot-luot-tra-tuyen-tinh-bang-index-theo-id">Ví dụ 3: Bớt lượt tra tuyến tính bằng index theo ID</h3>
+<p>Danh sách ID yêu cầu lặp nhiều lần. Đếm lượt <code>find</code> kiểm predicate để xác định phần công việc có thể tránh.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> rows = [{ id: <span class="tk-str">&quot;A&quot;</span> }, { id: <span class="tk-str">&quot;B&quot;</span> }, { id: <span class="tk-str">&quot;C&quot;</span> }];
+<span class="tk-kw">const</span> requested = [<span class="tk-str">&quot;C&quot;</span>, <span class="tk-str">&quot;B&quot;</span>, <span class="tk-str">&quot;C&quot;</span>];
+<span class="tk-kw">let</span> checks = <span class="tk-num">0</span>;
+
+<span class="tk-kw">const</span> scanned = requested.<span class="tk-fn">map</span>((id) =&gt; rows.<span class="tk-fn">find</span>((row) =&gt; {
+  checks++;
+  <span class="tk-kw">return</span> row.id === id;
+}));
+<span class="tk-kw">const</span> index = <span class="tk-kw">new</span> <span class="tk-type">Map</span>(rows.<span class="tk-fn">map</span>((row) =&gt; [row.id, row]));
+<span class="tk-kw">const</span> indexed = requested.<span class="tk-fn">map</span>((id) =&gt; index.<span class="tk-kw">get</span>(id));
+
+console.<span class="tk-fn">log</span>(scanned.<span class="tk-fn">map</span>((row) =&gt; row.id).<span class="tk-fn">join</span>(<span class="tk-str">&quot;&quot;</span>), checks);
+console.<span class="tk-fn">log</span>(indexed.<span class="tk-fn">map</span>((row) =&gt; row.id).<span class="tk-fn">join</span>(<span class="tk-str">&quot;&quot;</span>), index.size, requested.length);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">CBC 8
+CBC 3 3</code></pre></div>
+<p>Ba lần quét kiểm <code>3 + 2 + 3</code> hàng. Bản index tạo ba entry và thực hiện ba lượt lookup. Số in ra là lượt thao tác ở cấp ứng dụng. ECMAScript yêu cầu <code>Map</code> có thời gian truy cập trung bình dưới tuyến tính theo số phần tử, còn thuật toán cụ thể do implementation chọn. Fixture dùng ID duy nhất. Với ID trùng, <code>find</code> lấy mục đầu trong khi cách dựng <code>Map</code> này giữ mục cuối. <a href="https://tc39.es/ecma262/multipage/keyed-collections.html#sec-map-objects" target="_blank" rel="noopener noreferrer">ECMAScript, Map Objects</a></p>
+<p><strong>Lỗi thường gặp</strong> So thời gian một lần chạy nhỏ rồi bỏ qua chi phí dựng index và bộ nhớ giữ entry.</p>
+<p><strong>Ứng dụng production</strong> Nếu tra nhiều lần trên cùng snapshot, dựng index một lần theo vòng đời snapshot và profile với phân bố ID đại diện.</p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Cách đo</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td>Heap snapshot và retainers</td><td>Thấy object còn sống và đường giữ</td><td>Tốn tài nguyên lúc chụp, chỉ phản ánh một thời điểm</td><td>Tìm phiên đã đóng còn trong registry</td></tr><tr><td>Allocation sampling</td><td>Cho biết nơi cấp phát nhiều theo mẫu</td><td>Có thể bỏ qua điểm cấp phát ít, chưa kết luận được ai giữ object</td><td>Heap dao động mạnh và nghi có churn</td></tr><tr><td>CPU profile hoặc Performance trace</td><td>Chỉ ra điểm nóng và lượt input hoặc render bị trì hoãn</td><td>Cần workload đại diện, thời gian có thể đổi khi profiler bật</td><td>Nghi vòng lặp, serialize hoặc xử lý đồng bộ tốn CPU</td></tr><tr><td><code>process.memoryUsage()</code></td><td>Theo dõi được heap, RSS và buffer qua chuỗi thời gian</td><td>Chỉ là số tổng hợp, chưa chỉ đường giữ</td><td>Phân loại tăng heap JS với tăng bộ nhớ bên ngoài heap</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">Garbage collection là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Garbage collection là việc engine tìm phần bộ nhớ có thể tái sử dụng. Tôi thường giải thích bằng đường từ root đến object. Nếu chương trình vẫn có đường mạnh tới object, collector phải giữ nó theo mô hình đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Collector có thể đánh dấu những object còn sống và xử lý phần còn lại theo chiến lược vùng nhớ. Một nhóm có vòng vẫn có thể bị thu hồi khi mất đường từ root. <strong>Bẫy follow-up.</strong> Thời điểm object đủ điều kiện và thời điểm byte được thu hồi có thể cách nhau.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">Memory leak trong JavaScript là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi gọi là leak khi dữ liệu đã hết vòng đời sử dụng mà vẫn chiếm bộ nhớ vì còn owner giữ. Ví dụ phiên đã đóng nhưng entry vẫn nằm trong <code>Map</code> toàn module. Tôi sẽ lần theo retainer để tìm owner đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>So snapshot ở cùng trạng thái nghiệp vụ sau nhiều chu kỳ. Một peak đơn lẻ có thể là dữ liệu hữu ích hoặc object ngắn hạn. <strong>Bẫy follow-up.</strong> Cache giữ dữ liệu là chủ ý, nhưng nếu không có giới hạn và tăng theo đầu vào thì vẫn là vấn đề cần một chính sách vòng đời.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Map và WeakMap khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p><code>Map</code> giữ key và value mạnh, có <code>size</code> và có thể duyệt. Tôi dùng <code>WeakMap</code> khi metadata sống theo object key và chỉ cần đọc bằng chính key đó. Khi key đủ điều kiện thu hồi, entry không tự giữ key sống.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>WeakMap</code> nhận object và symbol không đăng ký theo đặc tả hiện hành. Không có <code>size</code> hoặc vòng duyệt key phụ thuộc thời điểm GC. <strong>Bẫy follow-up.</strong> Nếu chỗ khác giữ mạnh value có cạnh ngược về key, key vẫn có thể sống qua đường độc lập đó. <a href="https://tc39.es/ecma262/multipage/keyed-collections.html#sec-weakmap-objects" target="_blank" rel="noopener noreferrer">ECMAScript, WeakMap Objects</a></p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">WeakRef và FinalizationRegistry dùng để làm gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p><code>WeakRef</code> cho cơ hội lấy lại object nếu nó còn sống. <code>FinalizationRegistry</code> có thể thông báo sau khi target đã được thu gom. Tôi chỉ dùng cho tối ưu tùy chọn, còn việc đóng tài nguyên cần API cleanup rõ ràng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>deref()</code> thành công giữ target trong danh sách kept objects tới hết lượt job. Callback finalization có thể chạy muộn hoặc không chạy. <strong>Bẫy follow-up.</strong> Buộc GC trong thử nghiệm không làm callback này thành cơ chế xác định thứ tự cho bài test.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Bạn tìm memory leak trong Chrome DevTools thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi chụp một snapshot sau warm-up, lặp thao tác mở và đóng, rồi chụp lại ở trạng thái đã đóng. Tôi tìm các instance còn dư và xem Retainers để biết ai còn giữ chúng.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>So số lượng instance và retained size, kiểm đường từ instance về listener, cache, closure hoặc root khác. Xác minh lại với cùng chu kỳ sau sửa. <strong>Bẫy follow-up.</strong> Console và debugger có thể giữ object đã inspect. Tránh lưu các mẫu nghi ngờ vào biến debug lâu sống trong lần đo.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">Shallow size và retained size khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Shallow size là phần bộ nhớ trực tiếp của object theo công cụ. Retained size cho biết nếu object biến mất, bao nhiêu bộ nhớ có thể được giải phóng cùng nó. Tôi dùng retained size để tìm owner nhỏ mà giữ nhiều dữ liệu.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu object A chi phối đường từ root đến B, việc mất A có thể làm B cùng mất khả năng truy cập. Nếu có đường khác tới B, B không thuộc phần chỉ A giữ. <strong>Bẫy follow-up.</strong> Kích thước công cụ hiển thị tùy mô hình và cách biểu diễn native backing storage.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Vì sao heapUsed ổn định nhưng RSS của Node vẫn tăng?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p><code>heapUsed</code> chỉ đo phần heap V8 đang dùng, còn RSS rộng hơn. Tôi sẽ xem <code>external</code> và <code>arrayBuffers</code>, rồi so cùng workload để biết có phải buffer tăng hay đang giữ trang bộ nhớ native.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nếu <code>arrayBuffers</code> tăng cùng lúc với số lô nhị phân, lần theo view và backing buffer. Nếu các số V8 ổn, xem allocator, native module hoặc nguồn khác của RSS. <strong>Bẫy follow-up.</strong> <code>arrayBuffers</code> là một phần của <code>external</code>, cộng chúng lại sẽ tính lặp.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Khi nào một closure thực sự gây giữ bộ nhớ lâu?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Khi hàm còn được một owner lâu sống giữ và nó vẫn có đường tới dữ liệu đã hết vòng đời. Tôi sẽ xem callback đó nằm trong timer hay subscription nào và nó thật sự đọc biến nào.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Đồ thị cần cả cạnh từ root đến callback và cạnh tiếp theo tới dữ liệu. Closure ngắn hạn có thể được thu hồi cùng owner của nó. <strong>Bẫy follow-up.</strong> Engine có thể tối ưu biến cục bộ không dùng. Xác nhận bằng retaining path thay vì giả định cả stack frame còn nguyên.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Làm sao phân biệt allocation churn với rò bộ nhớ?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi nhìn baseline sau từng chu kỳ giống nhau và xem nơi cấp phát. Nếu baseline về gần mức cũ nhưng CPU mất nhiều thời gian vào cấp phát và GC, tôi tìm churn. Nếu số instance còn dư cứ tăng, tôi tìm đường giữ.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Allocation sampling tìm nơi cấp phát. Heap snapshot tìm object còn sống. Có thể dùng cả hai cho cùng workload để kiểm xem một điểm nóng tạo object ngắn hạn hay nuôi một tập giữ lâu. <strong>Bẫy follow-up.</strong> Một dịch vụ có thể gặp cả churn và leak cùng lúc.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Tối ưu một vòng xử lý danh sách chậm nên bắt đầu từ đâu?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">javascript</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi profile với input đủ giống lúc chậm rồi kiểm xem số lượt làm việc tăng thế nào theo kích thước. Nếu vòng lặp lặp lại một phép quét hoặc copy cả kết quả, tôi sửa thuật toán trước rồi đo lại cả CPU lẫn bộ nhớ.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Đếm số phần tử thăm hoặc copy giúp kiểm cơ chế. Đo so sánh trên cùng phiên bản runtime và phân bố input, sau warm-up phù hợp. <strong>Bẫy follow-up.</strong> Thêm index có thể tăng memory và công cập nhật; khi chỉ tra một lần, chi phí dựng index có thể không đáng.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Các lượt import thất bại tích tụ trong registry đang chạy</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">memory</span>
+              
+              <span class="chip chip-sm">javascript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Registry chỉ phục vụ việc xem import nào đang chạy. Bản ghi chứa payload để hiển thị tiến độ.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Sau hai lỗi nhập, <code>active.size</code> bằng <code>2</code>. <code>active</code> được giữ suốt đời tiến trình, nên cả hai payload còn đường sống.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Xóa entry nằm sau <code>await validate()</code>. Với Promise rejected, code rời hàm trước khi đến dòng xóa.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai bản dưới dạng <code>.mjs</code>. Mỗi lần nhập dùng ID riêng và validator trả rejection. Đọc số mục còn lại khi cả hai lần gọi đã kết thúc.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Dừng ở nơi thêm và xóa entry. Xem Retainers theo đường từ object payload đến <code>Map</code> của module trong bản thật.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node debugger và <code>active.size</code> làm phép kiểm xác định. Dùng heap snapshot khi cần chứng minh retaining path trong ứng dụng.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Đưa <code>delete</code> vào <code>finally</code> để cả kết quả thành công và thất bại đều kết thúc quyền sở hữu của registry.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> active = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+<span class="tk-kw">const</span> validate = () =&gt; <span class="tk-type">Promise</span>.<span class="tk-fn">reject</span>(<span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;invalid file&quot;</span>));
+
+<span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">importFile</span>(id, payload) {
+  active.<span class="tk-kw">set</span>(id, payload);
+  <span class="tk-kw">await</span> <span class="tk-fn">validate</span>(payload);
+  active.<span class="tk-kw">delete</span>(id);
+}
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> id <span class="tk-kw">of</span> [<span class="tk-str">&quot;A&quot;</span>, <span class="tk-str">&quot;B&quot;</span>]) {
+  <span class="tk-kw">try</span> {
+    <span class="tk-kw">await</span> <span class="tk-fn">importFile</span>(id, <span class="tk-kw">new</span> <span class="tk-fn">Uint8Array</span>(<span class="tk-num">32</span>));
+  } <span class="tk-kw">catch</span> (error) {
+    console.<span class="tk-fn">log</span>(error.message);
+  }
+}
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;active:&quot;</span>, active.size);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">invalid file
+invalid file
+active: 2</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> active = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+<span class="tk-kw">const</span> validate = () =&gt; <span class="tk-type">Promise</span>.<span class="tk-fn">reject</span>(<span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;invalid file&quot;</span>));
+
+<span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">importFile</span>(id, payload) {
+  active.<span class="tk-kw">set</span>(id, payload);
+  <span class="tk-kw">try</span> {
+    <span class="tk-kw">await</span> <span class="tk-fn">validate</span>(payload);
+  } <span class="tk-kw">finally</span> {
+    active.<span class="tk-kw">delete</span>(id);
+  }
+}
+
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> id <span class="tk-kw">of</span> [<span class="tk-str">&quot;A&quot;</span>, <span class="tk-str">&quot;B&quot;</span>]) {
+  <span class="tk-kw">try</span> {
+    <span class="tk-kw">await</span> <span class="tk-fn">importFile</span>(id, <span class="tk-kw">new</span> <span class="tk-fn">Uint8Array</span>(<span class="tk-num">32</span>));
+  } <span class="tk-kw">catch</span> (error) {
+    console.<span class="tk-fn">log</span>(error.message);
+  }
+}
+console.<span class="tk-fn">log</span>(<span class="tk-str">&quot;active:&quot;</span>, active.size);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">invalid file
+invalid file
+active: 0</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Registry hết giữ payload khi tác vụ kết thúc. Nếu cần lịch sử lỗi, lưu bản ghi nhỏ có giới hạn. Nếu ID có thể trùng giữa hai phiên đồng thời, dùng token theo lần chạy để một phiên không xóa nhầm mục của phiên kia.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test <code>active.size</code> sau thành công, thất bại và hủy. Kiểm riêng case hai lần gọi đồng thời theo hợp đồng ID.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ lần payload về registry rồi kiểm đường thoát khi validator lỗi. Ở đây xóa mục chỉ chạy khi validate thành công. Tôi đưa việc xóa vào <code>finally</code> và kiểm registry rỗng sau cả đường lỗi.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Job polling đã đóng vẫn giữ callback và payload</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">memory</span>
+              
+              <span class="chip chip-sm">javascript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Mỗi phiên giám sát giữ một payload trong callback polling. Hàm đóng phiên cần dừng polling và bỏ handle.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Sau <code>close()</code>, handle đã bị xóa khỏi registry của ứng dụng nhưng scheduler vẫn có một callback hoạt động.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Ứng dụng xóa handle trong <code>Map</code> của mình. Scheduler có registry callback riêng nên vẫn giữ callback đọc <code>payload</code>.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy mỗi block riêng. Scheduler giả lập bằng <code>Map</code> để đếm callback mà không phụ thuộc timer chạy lúc nào. Bản lỗi còn một callback sau khi đóng.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Kiểm hai nơi giữ handle và nơi đăng ký callback. Với timer thật, lần từ callback về timer trong snapshot và kiểm <code>clearInterval</code> chạy ở đường đóng.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Fixture scheduler, heap snapshot và công cụ theo dõi callback timer của runtime.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Hủy đăng ký trong scheduler trước khi quên handle. Với timer thật, gọi <code>clearInterval(handle)</code> ở vị trí tương ứng.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> scheduled = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+<span class="tk-kw">const</span> handles = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+
+<span class="tk-kw">function</span> <span class="tk-fn">open</span>(id, payload) {
+  <span class="tk-kw">const</span> handle = <span class="tk-type">Symbol</span>(id);
+  scheduled.<span class="tk-kw">set</span>(handle, () =&gt; payload.rows.length);
+  handles.<span class="tk-kw">set</span>(id, handle);
+}
+<span class="tk-kw">function</span> <span class="tk-fn">close</span>(id) {
+  handles.<span class="tk-kw">delete</span>(id);
+}
+
+<span class="tk-fn">open</span>(<span class="tk-str">&quot;P7&quot;</span>, { rows: [<span class="tk-str">&quot;a&quot;</span>, <span class="tk-str">&quot;b&quot;</span>] });
+<span class="tk-fn">close</span>(<span class="tk-str">&quot;P7&quot;</span>);
+console.<span class="tk-fn">log</span>(handles.size, scheduled.size);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">0 1</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> scheduled = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+<span class="tk-kw">const</span> handles = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+
+<span class="tk-kw">function</span> <span class="tk-fn">open</span>(id, payload) {
+  <span class="tk-kw">const</span> handle = <span class="tk-type">Symbol</span>(id);
+  scheduled.<span class="tk-kw">set</span>(handle, () =&gt; payload.rows.length);
+  handles.<span class="tk-kw">set</span>(id, handle);
+}
+<span class="tk-kw">function</span> <span class="tk-fn">close</span>(id) {
+  scheduled.<span class="tk-kw">delete</span>(handles.<span class="tk-kw">get</span>(id));
+  handles.<span class="tk-kw">delete</span>(id);
+}
+
+<span class="tk-fn">open</span>(<span class="tk-str">&quot;P7&quot;</span>, { rows: [<span class="tk-str">&quot;a&quot;</span>, <span class="tk-str">&quot;b&quot;</span>] });
+<span class="tk-fn">close</span>(<span class="tk-str">&quot;P7&quot;</span>);
+console.<span class="tk-fn">log</span>(handles.size, scheduled.size);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">0 0</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Hủy đăng ký chặn các lần gọi sau. Một lượt polling async đã bắt đầu còn cần tín hiệu hủy hoặc kiểm quyền ghi khi trả về, xem bài 1.3.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm scheduler cùng registry của ứng dụng sau nhiều vòng mở và đóng. Với timer Node, <code>unref()</code> là kiểm soát việc giữ tiến trình sống, còn cleanup cần <code>clearInterval</code>.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem callback có còn trong scheduler sau khi xóa handle hay không. Ở đây ứng dụng quên ID nhưng scheduler vẫn giữ callback và payload. Tôi hủy đăng ký trước rồi mới bỏ handle.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Header hai byte giữ lại backing buffer của cả tệp</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">memory</span>
+              
+              <span class="chip chip-sm">javascript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Sau mỗi lần đọc tệp, một cache giữ header để hiển thị thông tin tóm tắt. Tệp gốc không còn dùng sau khi parse.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Cache báo mỗi header dài <code>2</code> byte, còn <code>header.buffer.byteLength</code> vẫn bằng kích thước fixture gốc là <code>1024</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p><code>Uint8Array.prototype.subarray</code> trả view trên cùng backing <code>ArrayBuffer</code>. Cache giữ view nên vùng byte gốc vẫn cần tồn tại.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy mỗi block độc lập. Đọc <code>header.byteLength</code> và <code>header.buffer.byteLength</code>. So byte đầu để bảo đảm nội dung vẫn đúng.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Kiểm <code>view.buffer === source.buffer</code> trước khi đưa view vào cache. Khi dữ liệu đến từ tệp thật, theo <code>arrayBuffers</code> qua nhiều vòng parse.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node.js, <code>ArrayBuffer.byteLength</code> và <code>process.memoryUsage().arrayBuffers</code> cho phép đo trên workload thật.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dùng <code>slice</code> trên <code>Uint8Array</code> thông thường để copy đúng hai byte cần giữ.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> cache = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+<span class="tk-kw">function</span> <span class="tk-fn">saveHeader</span>(bytes) {
+  cache.<span class="tk-kw">set</span>(<span class="tk-str">&quot;file-A&quot;</span>, bytes.<span class="tk-fn">subarray</span>(<span class="tk-num">0</span>, <span class="tk-num">2</span>));
+}
+
+<span class="tk-kw">const</span> input = <span class="tk-kw">new</span> <span class="tk-fn">Uint8Array</span>(<span class="tk-num">1024</span>);
+input[<span class="tk-num">0</span>] = <span class="tk-num">65</span>;
+<span class="tk-fn">saveHeader</span>(input);
+<span class="tk-kw">const</span> header = cache.<span class="tk-kw">get</span>(<span class="tk-str">&quot;file-A&quot;</span>);
+console.<span class="tk-fn">log</span>(header[<span class="tk-num">0</span>], header.byteLength, header.buffer.byteLength);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">65 2 1024</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> cache = <span class="tk-kw">new</span> <span class="tk-type">Map</span>();
+<span class="tk-kw">function</span> <span class="tk-fn">saveHeader</span>(bytes) {
+  cache.<span class="tk-kw">set</span>(<span class="tk-str">&quot;file-A&quot;</span>, bytes.<span class="tk-fn">slice</span>(<span class="tk-num">0</span>, <span class="tk-num">2</span>));
+}
+
+<span class="tk-kw">const</span> input = <span class="tk-kw">new</span> <span class="tk-fn">Uint8Array</span>(<span class="tk-num">1024</span>);
+input[<span class="tk-num">0</span>] = <span class="tk-num">65</span>;
+<span class="tk-fn">saveHeader</span>(input);
+<span class="tk-kw">const</span> header = cache.<span class="tk-kw">get</span>(<span class="tk-str">&quot;file-A&quot;</span>);
+console.<span class="tk-fn">log</span>(header[<span class="tk-num">0</span>], header.byteLength, header.buffer.byteLength);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">65 2 2</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Copy thêm hai byte để cache không giữ cả tệp. View hợp lý khi consumer ngắn hạn và backing buffer vốn còn cần. Node <code>Buffer.slice()</code> có semantics view, nên đừng áp dụng sửa này nguyên xi cho <code>Buffer</code>.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Test backing buffer lossless theo kiểu input thật. Nếu nhận cả <code>Buffer</code>, dùng phép copy tường minh theo API của <code>Buffer</code> và thử cả hai kiểu.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ xem header là bản sao hay view. <code>subarray</code> dùng lại backing buffer, nên hai byte đang giữ cả tệp. Tôi copy đúng vùng cần giữ rồi kiểm kích thước buffer của header.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Dựng lô kết quả càng lớn càng tốn CPU vì copy prefix</h3>
+            <div class="case-badges">
+              <span class="badge badge-p2">P2</span>
+              <span class="badge badge-neutral">performance</span>
+              
+              <span class="chip chip-sm">javascript</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Hàm export chỉ công bố mảng kết quả sau khi xử lý toàn bộ. Accumulator được tạo lại bằng spread ở từng dòng.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Kết quả đúng, nhưng CPU profile tập trung ở bước dựng accumulator. Với bốn dòng, harness đếm sáu phần tử cũ phải chép sang các mảng mới.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Bước i copy lại toàn bộ prefix dài i. Tổng số phần tử cũ được chép là <code>0 + 1 + ... + (n - 1)</code>, tăng bậc hai.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block riêng và đối chiếu nội dung kết quả cùng số phần tử cũ được copy. Sau đó có thể tăng số dòng trong benchmark và đo cùng một Node version.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Kiểm nơi accumulator được công bố và xem có caller nào cần các phiên bản trung gian. Dùng profile để phân biệt copy kết quả với thời gian parse.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Đếm lượt copy trong harness. Dùng CPU profile Node hoặc Performance trace cho workload ngoài ví dụ.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Thêm phần tử vào mảng cục bộ chưa được chia sẻ. Dòng đếm chỉ ghi chi phí copy prefix của thuật toán hiện tại.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">let</span> copied = <span class="tk-num">0</span>;
+<span class="tk-kw">let</span> result = [];
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> row <span class="tk-kw">of</span> [<span class="tk-str">&quot;a&quot;</span>, <span class="tk-str">&quot;b&quot;</span>, <span class="tk-str">&quot;c&quot;</span>, <span class="tk-str">&quot;d&quot;</span>]) {
+  copied += result.length;
+  result = [...result, row.<span class="tk-fn">toUpperCase</span>()];
+}
+console.<span class="tk-fn">log</span>(result.<span class="tk-fn">join</span>(<span class="tk-str">&quot;&quot;</span>), copied);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">ABCD 6</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">let</span> copied = <span class="tk-num">0</span>;
+<span class="tk-kw">let</span> result = [];
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> row <span class="tk-kw">of</span> [<span class="tk-str">&quot;a&quot;</span>, <span class="tk-str">&quot;b&quot;</span>, <span class="tk-str">&quot;c&quot;</span>, <span class="tk-str">&quot;d&quot;</span>]) {
+  result.<span class="tk-fn">push</span>(row.<span class="tk-fn">toUpperCase</span>());
+}
+console.<span class="tk-fn">log</span>(result.<span class="tk-fn">join</span>(<span class="tk-str">&quot;&quot;</span>), copied);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">ABCD 0</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Mutation hợp lệ vì chỉ có một owner trong lúc dựng. Nếu consumer cần snapshot ở mỗi bước thì phải chọn cách công bố riêng. Mảng vẫn có thể phải mở rộng vùng chứa bên trong engine. Bộ đếm đo copy do thuật toán yêu cầu tường minh.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Review thao tác copy toàn bộ accumulator trong vòng lặp lớn. Xác nhận đầu ra giữ thứ tự và dữ liệu khi đổi cách dựng mảng.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ đếm phần việc tăng theo số dòng. Ở đây mỗi lượt lại copy tất cả kết quả đã có. Vì mảng chưa được chia sẻ, tôi dùng <code>push</code> trên mảng cục bộ rồi profile lại với lô đại diện.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>JavaScript</td><td>Technical Skills + Engineering Productivity</td><td>Engineering Productivity</td><td>Viết agent skills và local rules dựa trên SonarQube và quy tắc phong cách JavaScript/TypeScript.</td><td>Có minh chứng dự án</td><td>Dẫn chứng cho việc viết quy tắc. Kiến thức bổ trợ phỏng vấn về vòng đời tài nguyên, cách tìm retaining path và cách xác minh điểm nóng bằng profile.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">When can the garbage collector reclaim an object?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Khi nào collector có thể thu hồi một object?</p></div><div class="en-field"><strong>Answer:</strong> <p>It can reclaim the object when there is no strong path that keeps it alive. The engine decides when to collect it.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Collector có thể thu hồi object khi không có đường mạnh giữ nó sống. Engine quyết định lúc thu hồi.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>reclaim /rɪˈkleɪm/ thu hồi, strong /strɔŋ/ mạnh</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>There is no + danh từ</code> diễn tả việc không còn đường giữ.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">What would you check after closing a view several times?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn sẽ kiểm tra gì sau khi đóng view nhiều lần?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would compare heap snapshots taken after the same steps. Then I would look for old view objects and check what still holds them.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ so các snapshot chụp sau cùng quy trình. Sau đó tôi tìm object của view cũ và kiểm tra nơi còn giữ chúng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>snapshot /ˈsnæpˌʃɑt/ ảnh chụp trạng thái, hold /hoʊld/ giữ</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Taken after the same steps</code> là cụm rút gọn bổ nghĩa cho <code>heap snapshots</code>.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">Can you use a finalizer to close a socket on time?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Có thể dùng finalizer để đóng socket đúng lúc không?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would close the socket explicitly. A finalizer may run much later, and it may never run.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ đóng socket tường minh. Finalizer có thể chạy rất muộn và cũng có thể không chạy.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>explicitly /ɪkˈsplɪsətli/ một cách tường minh, socket /ˈsɑkət/ socket</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>May + động từ nguyên mẫu</code> diễn tả khả năng chưa chắc xảy ra.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">Why can a small typed array view keep a large file in memory?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao view typed array nhỏ có thể giữ tệp lớn trong bộ nhớ?</p></div><div class="en-field"><strong>Answer:</strong> <p>The view still uses the original buffer. If I only need the header, I can copy those bytes into a new buffer.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>View vẫn dùng buffer gốc. Nếu tôi chỉ cần header, tôi có thể copy các byte đó vào buffer mới.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>original /əˈrɪdʒənəl/ gốc, buffer /ˈbʌfɚ/ bộ đệm</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Those bytes</code> trỏ tới nhóm byte của header vừa nêu.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">What does a rising memory baseline suggest?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Mức bộ nhớ nền tăng dần gợi ý điều gì?</p></div><div class="en-field"><strong>Answer:</strong> <p>It suggests that some objects may stay alive after the work ends. I would confirm it by repeating the same test and checking the paths to those objects.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Nó gợi ý một số object có thể còn sống sau khi công việc kết thúc. Tôi sẽ lặp cùng phép thử và kiểm các đường dẫn tới chúng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>baseline /ˈbeɪsˌlaɪn/ mức nền, confirm /kənˈfɝm/ xác nhận</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>By + động từ dạng -ing</code> diễn tả phương pháp xác nhận.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">How would you check if repeated copying is the slow part?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn kiểm tra copy lặp lại có phải phần làm chậm thế nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would profile the workload and count how many items the loop copies. Then I would change the loop and measure the same input again.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ profile workload và đếm số mục vòng lặp copy. Sau đó tôi sửa vòng lặp và đo lại với cùng đầu vào.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>repeated /rɪˈpitɪd/ lặp lại, measure /ˈmɛʒɚ/ đo</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>How many items the loop copies</code> là câu hỏi gián tiếp, dùng thứ tự chủ ngữ rồi động từ.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>File, socket, timer và subscription có vòng đời cần quản lý tường minh. GC định thời điểm thu bộ nhớ theo engine.</li><li>Reachability là cách giải thích vì sao object còn sống. Một đường mạnh từ root đủ để giữ nó, kể cả khi owner dự kiến đã đóng.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Truy từ root qua entry, property và callback. Cắt một cạnh rồi kiểm xem còn đường khác hay không.</li><li>WeakMap gắn metadata theo liveness của key. <code>WeakRef</code> và finalizer chỉ dùng cho hành vi có thể thiếu hoặc đến muộn.</li><li>V8 phân thế hệ và có thể thu gom từng phần, song song hoặc concurrent. Đặc tả không cam kết thời điểm quan sát được của GC.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Kết luận leak từ một peak hoặc chỉ nhìn RSS. Cần baseline tương đương và retainer để xác định loại dữ liệu đang giữ.</li><li>Dùng <code>subarray</code> cho dữ liệu nhỏ cần sống lâu rồi vô tình giữ backing buffer lớn.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Chụp snapshot sau warm-up và sau nhiều chu kỳ tương đương. CPU profile và allocation sampling giúp xác nhận phần chi phí cấp phát.</li><li>Test cleanup bằng số mục còn giữ, handle đã hủy hoặc quyền sở hữu đã được bỏ. Đo trước và sau khi đổi thuật toán copy.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li>Reachability, GC root, retaining path, retained size, generational GC, weak reference, allocation churn, RSS.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Nếu xóa entry cache mà retained size của payload vẫn lớn, còn đường nào từ root có thể giải thích kết quả?</li><li>Nếu profile cho thấy GC bận nhưng snapshot ổn định, bạn chọn phép đo nào để tìm nơi cấp phát nhiều nhất?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 1.5:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="1.5" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 1: JavaScript &amp; TypeScript</span>
+              <span data-part-progress-text="1">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="1" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">1.4 — Object Reference, Prototype và Copy</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">1.6 — TypeScript: Type System, Generic, Narrowing</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+  <script defer src="../../assets/js/simulators.js"></script>
+  <script defer src="../../assets/js/simulators/gc-reachability.js"></script>
+</body>
+</html>

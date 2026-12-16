@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="vi" data-root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>5.5 OpenSearch, Migration và Reindexing — Full Stack Interview Learning</title>
+  <script>(function(){try{var raw=localStorage.getItem("fil.v1");var pref="auto";if(raw){var parsed=JSON.parse(raw);if(parsed&&(parsed.theme==="light"||parsed.theme==="dark"||parsed.theme==="auto"))pref=parsed.theme;}var dark=pref==="dark"||(pref==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",dark?"dark":"light");document.documentElement.setAttribute("data-theme-pref",pref);}catch(e){var d=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.setAttribute("data-theme",d?"dark":"light");document.documentElement.setAttribute("data-theme-pref","auto");}})();</script>
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/layout.css">
+  <link rel="stylesheet" href="../../assets/css/components.css">
+  <link rel="stylesheet" href="../../assets/css/syntax.css">
+  <link rel="stylesheet" href="../../assets/css/responsive.css">
+</head>
+<body data-page="lesson" data-lesson="5.5" class="has-toc">
+  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+  <header class="site-header">
+    <div class="header-left">
+      <button type="button" class="btn-icon sidebar-toggle" id="sidebar-open" aria-label="Mở mục lục" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a href="../../index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true">FS</span>
+        <span class="brand-name">Full Stack Interview</span>
+      </a>
+    </div>
+    <nav class="header-nav" aria-label="Điều hướng chính">
+      <a href="../../index.html" class="header-link">Tổng quan</a><a href="../../quick-review.html" class="header-link">Ôn nhanh</a><a href="../../interview-questions.html" class="header-link">Câu hỏi</a><a href="../../production-cases.html" class="header-link">Cases</a><a href="../../cv-skill-mapping.html" class="header-link">CV Mapping</a><a href="../../project-interview.html" class="header-link">Dự án</a>
+    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-trigger" id="search-open" aria-label="Tìm kiếm toàn trang (Ctrl+K hoặc /)">
+        <span class="search-trigger-text">Tìm kiếm</span>
+        <kbd class="kbd">Ctrl+K</kbd>
+      </button>
+      <span class="header-progress" id="header-progress" title="Tiến độ hoàn thành">0/60</span>
+      <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện (Tự động / Sáng / Tối)">◐</button>
+    </div>
+  </header>
+
+  <div class="storage-notice" id="storage-notice" role="status" hidden></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục giáo trình"><div class="sidebar-mobile-head"><span class="sidebar-mobile-title">Mục lục giáo trình</span><button type="button" class="btn-icon" id="sidebar-close" aria-label="Đóng mục lục">✕</button></div><nav class="sidebar-quick" aria-label="Trang chính"><a href="../../index.html" class="nav-page">Tổng quan lộ trình</a><a href="../../quick-review.html" class="nav-page">Ôn nhanh cấp tốc</a><a href="../../interview-questions.html" class="nav-page">Ngân hàng câu hỏi</a><a href="../../production-cases.html" class="nav-page">Production Cases</a><a href="../../cv-skill-mapping.html" class="nav-page">Đối chiếu kỹ năng CV</a><a href="../../project-interview.html" class="nav-page">Phỏng vấn dự án</a></nav><div class="sidebar-parts"><details class="nav-part" data-part-id="1"><summary class="nav-part-summary"><span class="nav-part-num">Phần 1</span><span class="nav-part-title">JavaScript &amp; TypeScript</span><span class="nav-part-count" data-part-count="1">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/01-javascript-typescript/01-execution-context.html" class="nav-lesson" data-lesson-link="1.1"><span class="nav-status" data-lesson-status="1.1" aria-hidden="true"></span><span class="nav-lesson-id">1.1</span><span class="nav-lesson-title">Execution Context, Call Stack, Hoisting và TDZ</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/02-scope-closure-this.html" class="nav-lesson" data-lesson-link="1.2"><span class="nav-status" data-lesson-status="1.2" aria-hidden="true"></span><span class="nav-lesson-id">1.2</span><span class="nav-lesson-title">Scope, Closure và this Binding</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/03-event-loop-promise.html" class="nav-lesson" data-lesson-link="1.3"><span class="nav-status" data-lesson-status="1.3" aria-hidden="true"></span><span class="nav-lesson-id">1.3</span><span class="nav-lesson-title">Event Loop, Promise và Async/Await</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/01-javascript-typescript/04-prototype-copy.html" class="nav-lesson" data-lesson-link="1.4"><span class="nav-status" data-lesson-status="1.4" aria-hidden="true"></span><span class="nav-lesson-id">1.4</span><span class="nav-lesson-title">Object Reference, Prototype và Copy</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/01-javascript-typescript/05-memory-performance.html" class="nav-lesson" data-lesson-link="1.5"><span class="nav-status" data-lesson-status="1.5" aria-hidden="true"></span><span class="nav-lesson-id">1.5</span><span class="nav-lesson-title">Memory, Garbage Collection và Memory Leak</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/01-javascript-typescript/06-typescript-type-system.html" class="nav-lesson" data-lesson-link="1.6"><span class="nav-status" data-lesson-status="1.6" aria-hidden="true"></span><span class="nav-lesson-id">1.6</span><span class="nav-lesson-title">TypeScript: Type System, Generic, Narrowing</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="2"><summary class="nav-part-summary"><span class="nav-part-num">Phần 2</span><span class="nav-part-title">React &amp; Next.js</span><span class="nav-part-count" data-part-count="2">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/02-react-nextjs/01-react-internals.html" class="nav-lesson" data-lesson-link="2.1"><span class="nav-status" data-lesson-status="2.1" aria-hidden="true"></span><span class="nav-lesson-id">2.1</span><span class="nav-lesson-title">React Internals: Fiber, Reconciliation, Commit</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/02-hooks-lifecycle.html" class="nav-lesson" data-lesson-link="2.2"><span class="nav-status" data-lesson-status="2.2" aria-hidden="true"></span><span class="nav-lesson-id">2.2</span><span class="nav-lesson-title">React Hooks, Lifecycle và Stale Closure</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/03-component-custom-hooks.html" class="nav-lesson" data-lesson-link="2.3"><span class="nav-status" data-lesson-status="2.3" aria-hidden="true"></span><span class="nav-lesson-id">2.3</span><span class="nav-lesson-title">Component Design, Communication và Custom Hooks</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/04-redux-context.html" class="nav-lesson" data-lesson-link="2.4"><span class="nav-status" data-lesson-status="2.4" aria-hidden="true"></span><span class="nav-lesson-id">2.4</span><span class="nav-lesson-title">Redux Toolkit, Context API và State Management</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/02-react-nextjs/05-react-performance.html" class="nav-lesson" data-lesson-link="2.5"><span class="nav-status" data-lesson-status="2.5" aria-hidden="true"></span><span class="nav-lesson-id">2.5</span><span class="nav-lesson-title">React Performance và Memoization</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/06-nextjs-rendering.html" class="nav-lesson" data-lesson-link="2.6"><span class="nav-status" data-lesson-status="2.6" aria-hidden="true"></span><span class="nav-lesson-id">2.6</span><span class="nav-lesson-title">Next.js Rendering: CSR, SSR, SSG, ISR, RSC</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/02-react-nextjs/07-nextjs-app-router.html" class="nav-lesson" data-lesson-link="2.7"><span class="nav-status" data-lesson-status="2.7" aria-hidden="true"></span><span class="nav-lesson-id">2.7</span><span class="nav-lesson-title">Next.js Routing, Hydration, Caching và Data Fetching</span><span class="badge badge-p0">P0</span></a></div></details><details class="nav-part" data-part-id="3"><summary class="nav-part-summary"><span class="nav-part-num">Phần 3</span><span class="nav-part-title">Vue &amp; Angular</span><span class="nav-part-count" data-part-count="3">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/03-vue-angular/01-vue-reactivity.html" class="nav-lesson" data-lesson-link="3.1"><span class="nav-status" data-lesson-status="3.1" aria-hidden="true"></span><span class="nav-lesson-id">3.1</span><span class="nav-lesson-title">Vue 3 Reactivity System</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/02-vue-composition-api.html" class="nav-lesson" data-lesson-link="3.2"><span class="nav-status" data-lesson-status="3.2" aria-hidden="true"></span><span class="nav-lesson-id">3.2</span><span class="nav-lesson-title">Vue Composition API, Lifecycle và Composables</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/03-vuex-vuetify.html" class="nav-lesson" data-lesson-link="3.3"><span class="nav-status" data-lesson-status="3.3" aria-hidden="true"></span><span class="nav-lesson-id">3.3</span><span class="nav-lesson-title">Vuex, Vuetify và Vue Performance</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/03-vue-angular/04-angular-di-rxjs.html" class="nav-lesson" data-lesson-link="3.4"><span class="nav-status" data-lesson-status="3.4" aria-hidden="true"></span><span class="nav-lesson-id">3.4</span><span class="nav-lesson-title">Angular: DI, RxJS và Change Detection</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="4"><summary class="nav-part-summary"><span class="nav-part-num">Phần 4</span><span class="nav-part-title">Backend Engineering</span><span class="nav-part-count" data-part-count="4">0/7</span></summary><div class="nav-part-list"><a href="../../lessons/04-backend/01-nodejs-internals.html" class="nav-lesson" data-lesson-link="4.1"><span class="nav-status" data-lesson-status="4.1" aria-hidden="true"></span><span class="nav-lesson-id">4.1</span><span class="nav-lesson-title">Node.js Internals: V8, libuv, Event Loop</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/02-stream-worker.html" class="nav-lesson" data-lesson-link="4.2"><span class="nav-status" data-lesson-status="4.2" aria-hidden="true"></span><span class="nav-lesson-id">4.2</span><span class="nav-lesson-title">Stream, Backpressure và Worker Threads</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/04-backend/03-nestjs-architecture.html" class="nav-lesson" data-lesson-link="4.3"><span class="nav-status" data-lesson-status="4.3" aria-hidden="true"></span><span class="nav-lesson-id">4.3</span><span class="nav-lesson-title">NestJS Architecture và Dependency Injection</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/04-nestjs-request-lifecycle.html" class="nav-lesson" data-lesson-link="4.4"><span class="nav-status" data-lesson-status="4.4" aria-hidden="true"></span><span class="nav-lesson-id">4.4</span><span class="nav-lesson-title">NestJS Request Lifecycle</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/05-rest-api.html" class="nav-lesson" data-lesson-link="4.5"><span class="nav-status" data-lesson-status="4.5" aria-hidden="true"></span><span class="nav-lesson-id">4.5</span><span class="nav-lesson-title">REST API và HTTP Semantics</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/04-backend/06-dto-validation-logging.html" class="nav-lesson" data-lesson-link="4.6"><span class="nav-status" data-lesson-status="4.6" aria-hidden="true"></span><span class="nav-lesson-id">4.6</span><span class="nav-lesson-title">DTO, Validation, Error Handling và Logging</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/04-backend/07-concurrency-reliability.html" class="nav-lesson" data-lesson-link="4.7"><span class="nav-status" data-lesson-status="4.7" aria-hidden="true"></span><span class="nav-lesson-id">4.7</span><span class="nav-lesson-title">Concurrency, Idempotency, Retry và Background Jobs</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="5" open><summary class="nav-part-summary"><span class="nav-part-num">Phần 5</span><span class="nav-part-title">Database &amp; Search Engine</span><span class="nav-part-count" data-part-count="5">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/05-database-search/01-postgresql-modeling.html" class="nav-lesson" data-lesson-link="5.1"><span class="nav-status" data-lesson-status="5.1" aria-hidden="true"></span><span class="nav-lesson-id">5.1</span><span class="nav-lesson-title">PostgreSQL, SQL, Relationship và Normalization</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/02-index-query-optimization.html" class="nav-lesson" data-lesson-link="5.2"><span class="nav-status" data-lesson-status="5.2" aria-hidden="true"></span><span class="nav-lesson-id">5.2</span><span class="nav-lesson-title">Index, EXPLAIN ANALYZE và N+1 Query</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/03-transaction-mvcc.html" class="nav-lesson" data-lesson-link="5.3"><span class="nav-status" data-lesson-status="5.3" aria-hidden="true"></span><span class="nav-lesson-id">5.3</span><span class="nav-lesson-title">Transaction, MVCC, Isolation và Deadlock</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/04-elasticsearch.html" class="nav-lesson" data-lesson-link="5.4"><span class="nav-status" data-lesson-status="5.4" aria-hidden="true"></span><span class="nav-lesson-id">5.4</span><span class="nav-lesson-title">Elasticsearch: Inverted Index, Mapping, Query DSL</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/05-database-search/05-opensearch-migration.html" class="nav-lesson is-current" data-lesson-link="5.5" aria-current="page"><span class="nav-status" data-lesson-status="5.5" aria-hidden="true"></span><span class="nav-lesson-id">5.5</span><span class="nav-lesson-title">OpenSearch, Migration và Reindexing</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/05-database-search/06-etl-pipeline.html" class="nav-lesson" data-lesson-link="5.6"><span class="nav-status" data-lesson-status="5.6" aria-hidden="true"></span><span class="nav-lesson-id">5.6</span><span class="nav-lesson-title">ETL Pipeline và Data Validation</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="6"><summary class="nav-part-summary"><span class="nav-part-num">Phần 6</span><span class="nav-part-title">Architecture &amp; Design System</span><span class="nav-part-count" data-part-count="6">0/6</span></summary><div class="nav-part-list"><a href="../../lessons/06-architecture-design-system/01-frontend-architecture.html" class="nav-lesson" data-lesson-link="6.1"><span class="nav-status" data-lesson-status="6.1" aria-hidden="true"></span><span class="nav-lesson-id">6.1</span><span class="nav-lesson-title">Frontend Architecture: Layered và Feature-based</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/06-architecture-design-system/02-solid-design-patterns.html" class="nav-lesson" data-lesson-link="6.2"><span class="nav-status" data-lesson-status="6.2" aria-hidden="true"></span><span class="nav-lesson-id">6.2</span><span class="nav-lesson-title">SOLID, DRY, KISS, YAGNI và Design Patterns</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/03-reusable-components.html" class="nav-lesson" data-lesson-link="6.3"><span class="nav-status" data-lesson-status="6.3" aria-hidden="true"></span><span class="nav-lesson-id">6.3</span><span class="nav-lesson-title">Reusable Components, Composition và Separation of Concerns</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/04-monorepo-pnpm.html" class="nav-lesson" data-lesson-link="6.4"><span class="nav-status" data-lesson-status="6.4" aria-hidden="true"></span><span class="nav-lesson-id">6.4</span><span class="nav-lesson-title">Monorepo với pnpm Workspaces</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/06-architecture-design-system/05-design-system-storybook.html" class="nav-lesson" data-lesson-link="6.5"><span class="nav-status" data-lesson-status="6.5" aria-hidden="true"></span><span class="nav-lesson-id">6.5</span><span class="nav-lesson-title">Design System, Design Tokens và Storybook</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/06-architecture-design-system/06-html-css-styling.html" class="nav-lesson" data-lesson-link="6.6"><span class="nav-status" data-lesson-status="6.6" aria-hidden="true"></span><span class="nav-lesson-id">6.6</span><span class="nav-lesson-title">Semantic HTML, Accessibility, CSS/SCSS, MUI, Tailwind</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="7"><summary class="nav-part-summary"><span class="nav-part-num">Phần 7</span><span class="nav-part-title">Performance Optimization</span><span class="nav-part-count" data-part-count="7">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/07-performance/01-browser-rendering.html" class="nav-lesson" data-lesson-link="7.1"><span class="nav-status" data-lesson-status="7.1" aria-hidden="true"></span><span class="nav-lesson-id">7.1</span><span class="nav-lesson-title">Browser Rendering Pipeline</span><span class="badge badge-p2">P2</span></a><a href="../../lessons/07-performance/02-lighthouse-web-vitals.html" class="nav-lesson" data-lesson-link="7.2"><span class="nav-status" data-lesson-status="7.2" aria-hidden="true"></span><span class="nav-lesson-id">7.2</span><span class="nav-lesson-title">Lighthouse và Core Web Vitals</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/03-code-splitting-bundle.html" class="nav-lesson" data-lesson-link="7.3"><span class="nav-status" data-lesson-status="7.3" aria-hidden="true"></span><span class="nav-lesson-id">7.3</span><span class="nav-lesson-title">Code Splitting, Tree Shaking và Caching</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/07-performance/04-data-visualization.html" class="nav-lesson" data-lesson-link="7.4"><span class="nav-status" data-lesson-status="7.4" aria-hidden="true"></span><span class="nav-lesson-id">7.4</span><span class="nav-lesson-title">Data Visualization: amCharts 5 và ApexCharts</span><span class="badge badge-p2">P2</span></a></div></details><details class="nav-part" data-part-id="8"><summary class="nav-part-summary"><span class="nav-part-num">Phần 8</span><span class="nav-part-title">Security &amp; Authentication</span><span class="nav-part-count" data-part-count="8">0/4</span></summary><div class="nav-part-list"><a href="../../lessons/08-security/01-auth-session-jwt.html" class="nav-lesson" data-lesson-link="8.1"><span class="nav-status" data-lesson-status="8.1" aria-hidden="true"></span><span class="nav-lesson-id">8.1</span><span class="nav-lesson-title">Authentication, Session, Cookie và JWT</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/02-sso-oauth-oidc-totp.html" class="nav-lesson" data-lesson-link="8.2"><span class="nav-status" data-lesson-status="8.2" aria-hidden="true"></span><span class="nav-lesson-id">8.2</span><span class="nav-lesson-title">SSO, OAuth 2.0, OpenID Connect và TOTP</span><span class="badge badge-p0">P0</span></a><a href="../../lessons/08-security/03-rbac-permission.html" class="nav-lesson" data-lesson-link="8.3"><span class="nav-status" data-lesson-status="8.3" aria-hidden="true"></span><span class="nav-lesson-id">8.3</span><span class="nav-lesson-title">RBAC và Permission đa cấp</span><span class="badge badge-p1">P1</span></a><a href="../../lessons/08-security/04-web-security.html" class="nav-lesson" data-lesson-link="8.4"><span class="nav-status" data-lesson-status="8.4" aria-hidden="true"></span><span class="nav-lesson-id">8.4</span><span class="nav-lesson-title">XSS, CSRF, CORS, SQL Injection và Secret Management</span><span class="badge badge-p1">P1</span></a></div></details><details class="nav-part" data-part-id="9"><summary class="nav-part-summary"><span class="nav-part-num">Phần 9</span><span class="nav-part-title">Testing &amp; DevOps</span><span class="nav-part-count" data-part-count="9">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.1</span><span class="nav-lesson-title">Testing Strategy, Unit, Integration và Jest</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.2</span><span class="nav-lesson-title">Playwright E2E, Auto-waiting và Flaky Test</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.3</span><span class="nav-lesson-title">Docker và Docker Compose</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.4</span><span class="nav-lesson-title">Git Workflow và CI/CD</span><span class="badge badge-p2">P2</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">9.5</span><span class="nav-lesson-title">SonarQube, Code Quality và Code Review</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="10"><summary class="nav-part-summary"><span class="nav-part-num">Phần 10</span><span class="nav-part-title">AI Engineering &amp; Teamwork</span><span class="nav-part-count" data-part-count="10">0/5</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.1</span><span class="nav-lesson-title">AI Coding Agent và Agent Skills</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.2</span><span class="nav-lesson-title">Multi-agent Workflow và ADLC</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.3</span><span class="nav-lesson-title">Agent Rules, Memory, Permission và Approval Gate</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.4</span><span class="nav-lesson-title">AI-generated Test, Code Review và AI-assisted Backend</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">10.5</span><span class="nav-lesson-title">Agile, Estimation, Feasibility và Mentoring</span><span class="badge badge-p2">P2</span></span></div></details><details class="nav-part" data-part-id="11"><summary class="nav-part-summary"><span class="nav-part-num">Phần 11</span><span class="nav-part-title">Project Interview &amp; System Design</span><span class="nav-part-count" data-part-count="11">0/6</span></summary><div class="nav-part-list"><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.1</span><span class="nav-lesson-title">Project Interview: Smart Hub</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.2</span><span class="nav-lesson-title">Project Interview: PIM</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.3</span><span class="nav-lesson-title">Project Interview: Smart Exchange</span><span class="badge badge-p0">P0</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.4</span><span class="nav-lesson-title">Project Interview: DNA Explorer</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.5</span><span class="nav-lesson-title">Project Interview: Attainia và Kardsys</span><span class="badge badge-p1">P1</span></span><span class="nav-lesson is-missing" title="Bài học chưa có nội dung"><span class="nav-status" aria-hidden="true"></span><span class="nav-lesson-id">11.6</span><span class="nav-lesson-title">System Design, Project Presentation và Behavioral</span><span class="badge badge-p0">P0</span></span></div></details></div></aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <div class="content-wrap">
+      <main id="main-content" class="main-content" tabindex="-1">
+        <details class="toc-mobile"><summary>Nội dung bài học</summary><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></details>
+        
+    <section id="overview" class="lesson-section lesson-overview">
+      <nav class="breadcrumb" aria-label="Đường dẫn">
+        <a href="../../index.html">Trang chủ</a>
+        <span aria-hidden="true">/</span>
+        <span>Phần 5: Database &amp; Search Engine</span>
+        <span aria-hidden="true">/</span>
+        <span>Bài 5.5</span>
+      </nav>
+      <div class="lesson-meta-row">
+        <span class="badge badge-code">Bài 5.5</span>
+        <span class="badge badge-p1">P1</span>
+        <span class="badge badge-neutral">Senior</span>
+        <span class="badge badge-neutral">45 phút</span>
+        <button type="button" class="btn btn-sm btn-outline lesson-done-btn" data-toggle-done="5.5" aria-pressed="false">Đánh dấu hoàn thành</button>
+      </div>
+      <h1>OpenSearch, Migration và Reindexing</h1>
+      <div class="lesson-summary"><p>Nếu đổi engine mà API vẫn trả 200, bạn cần kiểm gì để biết dữ liệu, quyền và kết quả tìm kiếm đã chuyển đúng? Bài này đi từ khác biệt giữa OpenSearch và Elasticsearch đến backfill, cutover và đo chất lượng tìm kiếm. Bạn có thể dùng việc chuyển backend visual search trong CV làm điểm xuất phát, rồi trình bày các quyết định kỹ thuật dưới dạng tình huống giả định.</p></div>
+      <div class="overview-grid">
+        <div class="card">
+          <h2>Mục tiêu bài học</h2>
+          <ul><li>Chỉ ra điểm cần đối chiếu giữa hai engine ở client, security, vector mapping và kNN query.</li><li>Lập được kế hoạch backfill, phát lại cập nhật và delete, chuyển traffic rồi rollback.</li><li>Dùng đúng <code>_reindex</code> và <code>_aliases</code> cho một lần đổi index trong cùng cluster.</li><li>Giải thích chi phí deep paging và dựng được lượt đọc kế tiếp với <code>search_after</code> và PIT.</li><li>Thiết kế được phép đo độ đúng, relevance và latency trước khi tăng traffic sang đích.</li></ul>
+        </div>
+        <div class="card">
+          <h2>Thông tin CV &amp; Tiên quyết</h2>
+          <div class="meta-block">
+            <div class="meta-label">Skill liên quan trong CV</div>
+            <div class="chip-list"><a href="../../cv-skill-mapping.html?skill=opensearch" class="chip chip-link">OpenSearch</a><a href="../../cv-skill-mapping.html?skill=elasticsearch" class="chip chip-link">Elasticsearch</a><a href="../../cv-skill-mapping.html?skill=search-migration" class="chip chip-link">OpenSearch → Elasticsearch Migration</a></div>
+          </div>
+          <div class="meta-block">
+            <div class="meta-label">Kiến thức tiên quyết</div>
+            <div class="chip-list"><a href="../../lessons/05-database-search/04-elasticsearch.html" class="chip chip-link">5.4 Elasticsearch: Inverted Index, Mapping, Query DSL</a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="vocabulary" class="lesson-section">
+      <h2>1. Thuật ngữ chuyên ngành</h2>
+      <div class="table-wrap"><table><thead><tr><th>Technical Term</th><th>American IPA</th><th>Nghĩa tiếng Việt</th><th>Ý nghĩa kỹ thuật</th></tr></thead><tbody><tr id="term-fork"><td>fork</td><td>/fɔrk/</td><td>nhánh phát triển từ mã nguồn</td><td>Điểm rẽ của hai sản phẩm có chung một phần lịch sử</td></tr><tr id="term-compatibility"><td>compatibility</td><td>/kəmˌpætəˈbɪləti/</td><td>khả năng tương thích</td><td>Mức tương thích của API, client, dữ liệu hoặc hành vi ở hai phiên bản</td></tr><tr id="term-embedding"><td>embedding</td><td>/ɪmˈbɛdɪŋ/</td><td>biểu diễn dạng vector</td><td>Dãy số thuộc không gian biểu diễn của mô hình</td></tr><tr id="term-nearest-neighbor"><td>nearest neighbor</td><td>/ˈnɪrəst ˈneɪbɚ/</td><td>láng giềng gần nhất</td><td>Vector gần truy vấn theo metric đã chọn</td></tr><tr id="term-reindex"><td>reindex</td><td>/riˈɪndɛks/</td><td>lập chỉ mục lại</td><td>Đọc document rồi ghi vào index theo cấu hình đích</td></tr><tr id="term-alias"><td>alias</td><td>/ˈeɪliəs/</td><td>tên thay thế</td><td>Tên logic trỏ tới một hoặc nhiều index trong cluster</td></tr><tr id="term-backfill"><td>backfill</td><td>/ˈbækˌfɪl/</td><td>nạp bù dữ liệu có sẵn</td><td>Đưa dữ liệu lịch sử vào đích trước khi chuyển luồng chạy</td></tr><tr id="term-cutover"><td>cutover</td><td>/ˈkʌtˌoʊvɚ/</td><td>chuyển luồng chạy</td><td>Thời điểm luồng đọc hoặc ghi bắt đầu dùng đích mới</td></tr><tr id="term-rollback"><td>rollback</td><td>/ˈroʊlˌbæk/</td><td>quay về cấu hình trước</td><td>Khôi phục đường phục vụ với dữ liệu đủ mới</td></tr><tr id="term-point-in-time"><td>point in time</td><td>/ˌpɔɪnt ɪn ˈtaɪm/</td><td>view tại một thời điểm</td><td>Giữ góc nhìn tương đối ổn định cho chuỗi request tìm kiếm</td></tr><tr id="term-recall"><td>recall</td><td>/rɪˈkɔl/</td><td>độ bao phủ</td><td>Tỷ lệ kết quả cần tìm đã xuất hiện trong tập trả về</td></tr><tr id="term-tiebreaker"><td>tiebreaker</td><td>/ˈtaɪˌbreɪkɚ/</td><td>khóa phân định khi bằng nhau</td><td>Đảm bảo thứ tự xác định khi một số giá trị sort trùng nhau</td></tr></tbody></table></div>
+    </section>
+
+    <section id="fundamentals" class="lesson-section">
+      <h2>2. Kiến thức nền tảng</h2>
+      <h3 id="what-chuyen-hop-dong-tim-kiem-giua-hai-san-pham">WHAT: Chuyển hợp đồng tìm kiếm giữa hai sản phẩm</h3>
+<p>OpenSearch tách từ Elasticsearch OSS 7.10.2. Hai sản phẩm có chung nền tảng Lucene và nhiều phần Query DSL. Khi chuyển ứng dụng, kiểm khả năng tương thích ở đúng cặp phiên bản đang chạy. Các ví dụ minh họa dưới đây dùng OpenSearch 2.19 và Elasticsearch 8.19. <a href="https://aws.amazon.com/blogs/opensource/introducing-opensearch/" target="_blank" rel="noopener noreferrer">AWS, Introducing OpenSearch</a>, <a href="https://docs.opensearch.org/latest/clients/" target="_blank" rel="noopener noreferrer">OpenSearch, language clients</a></p>
+<h3 id="why-request-thanh-cong-moi-chi-kiem-duoc-mot-duong-chay">WHY: Request thành công mới chỉ kiểm được một đường chạy</h3>
+<p>Ở lớp Node.js, <code>@opensearch-project/opensearch</code> trả response có <code>body</code> trong cách gọi chuẩn. <code>@elastic/elasticsearch</code> 8.x trả trực tiếp body theo mặc định, có thể lấy cả metadata bằng <code>{ meta: true }</code>. Client chính thức của Elastic còn xác thực sản phẩm mà nó kết nối. Security cũng có hợp đồng riêng. Chẳng hạn, OpenSearch Security có API <code>/_plugins/_security/api/rolesmapping/{role}</code>. Elasticsearch có <code>/_security/role_mapping/{name}</code> với mô hình cấu hình và quyền riêng. Hãy kiểm CA, phương thức xác thực, quyền index và cả lượt đọc bị từ chối bằng tài khoản của ứng dụng. <a href="https://docs.opensearch.org/latest/clients/javascript/index/" target="_blank" rel="noopener noreferrer">OpenSearch, JavaScript client</a>, <a href="https://www.elastic.co/guide/en/elasticsearch/client/javascript-api/8.19/client-connecting.html" target="_blank" rel="noopener noreferrer">Elastic 8.19, JavaScript client</a>, <a href="https://docs.opensearch.org/2.19/security/access-control/api/" target="_blank" rel="noopener noreferrer">OpenSearch 2.19, Security API</a>, <a href="https://www.elastic.co/guide/en/elasticsearch/reference/8.19/security-api-put-role-mapping.html" target="_blank" rel="noopener noreferrer">Elastic 8.19, create role mapping</a></p>
+<p>Vector có hợp đồng về số chiều, không gian embedding, metric và cú pháp. OpenSearch 2.19 dùng <code>knn_vector</code> với <code>dimension</code>, và ví dụ truy vấn lồng <code>query.knn.&lt;field&gt;.vector</code>. Elasticsearch 8.19 dùng <code>dense_vector</code> với <code>dims</code>, và Search API nhận <code>knn</code> cấp cao với <code>field</code>, <code>query_vector</code>, <code>k</code>, <code>num_candidates</code>. Ngay cả khi dùng cùng dữ liệu vector, thứ tự top-k có thể khác vì cách tìm gần đúng, số ứng viên, bộ lọc và cách tính điểm. <a href="https://docs.opensearch.org/2.19/query-dsl/specialized/k-nn/" target="_blank" rel="noopener noreferrer">OpenSearch 2.19, k-NN query</a>, <a href="https://www.elastic.co/guide/en/elasticsearch/reference/8.19/knn-search.html" target="_blank" rel="noopener noreferrer">Elastic 8.19, kNN search</a></p>
+<h3 id="how-nap-du-lieu-kiem-hop-dong-roi-doi-duong-phuc-vu">HOW: Nạp dữ liệu, kiểm hợp đồng rồi đổi đường phục vụ</h3>
+<p>Tạo index đích với mapping, analyzer, setting và quyền đã kiểm. <code>_reindex</code> trong Elasticsearch 8.19 đọc <code>_source</code> và ghi lại document vào đích. Nó không sao chép sẵn mapping, settings hoặc template. Giữ khóa ổn định để đối chiếu và áp lại cập nhật. Nếu nguồn vẫn nhận ghi, thiết kế mốc snapshot đồng bộ với log thay đổi hoặc tạm dừng ghi để xác định ranh giới. Phát lại cả cập nhật lẫn delete. Trong cùng cluster, dùng một request <code>_aliases</code> để đổi alias sau khi đích sẵn sàng. Giữa hai cluster, chuyển endpoint và adapter ở ứng dụng. <a href="https://www.elastic.co/guide/en/elasticsearch/reference/8.19/docs-reindex.html" target="_blank" rel="noopener noreferrer">Elastic 8.19, Reindex API</a>, <a href="https://www.elastic.co/guide/en/elasticsearch/reference/8.19/aliases.html" target="_blank" rel="noopener noreferrer">Elastic 8.19, aliases</a></p>
+<h3 id="khi-nao-dung-khi-nao-khong">Khi nào dùng, khi nào không</h3>
+<ul><li>Dùng <code>_reindex</code> nội bộ khi đổi kiểu field đã lập chỉ mục hoặc thay index analyzer như ở bài 5.4. Giữa OpenSearch và Elasticsearch, thử remote reindex trên đúng version, xác thực và dữ liệu mẫu trước khi chọn. Export rồi Bulk API, hoặc dựng lại từ nguồn chuẩn, cho phép chuyển schema tường minh.</li><li>Dùng <code>from/size</code> cho vài trang đầu có giới hạn. Với luồng cuộn sâu, chọn <code>search_after</code> và PIT nếu cần giữ cùng view qua các trang. Hợp đồng API cho client xem bài 4.5.</li><li>Cân nhắc kNN gần đúng khi cần giảm chi phí so với chấm điểm chính xác trên cả tập ứng viên. Đo recall và latency trên truy vấn có filter thực tế trước khi chọn tham số.</li></ul>
+<h3 id="hieu-lam-thuong-gap">Hiểu lầm thường gặp</h3>
+<ul><li>Alias swap đổi đích của request trong một cluster. Nó không đồng bộ dữ liệu, cũng không đổi kết nối sang một cluster khác.</li><li>Tổng document bằng nhau vẫn có thể sai ID, mất bản cập nhật hoặc giữ lại document đã xóa. Đối chiếu theo khóa, nội dung có ý nghĩa và các truy vấn chuẩn.</li><li><code>_score</code> giữa hai engine hoặc hai cấu hình vector có thể dùng thang khác nhau. Nếu ứng dụng cần threshold, hiệu chỉnh lại với tập có nhãn thay vì bê nguyên số cũ.</li></ul>
+    </section>
+
+    <section id="internals" class="lesson-section">
+      <h2>3. Cơ chế bên trong</h2>
+      <div class="table-wrap"><table><thead><tr><th>Bước</th><th>Cơ chế</th><th>Điều phải xác nhận</th></tr></thead><tbody><tr><td>1. Cố định ranh giới</td><td>Chọn snapshot gắn với mốc log. Nếu tạm dừng ghi, đợi các ghi đang chạy hoàn tất và refresh nguồn trước khi <code>_reindex</code></td><td>Biết sự kiện nào nằm trong bản nạp đầu và sự kiện nào phải phát lại</td></tr><tr><td>2. Backfill</td><td>Đọc document, chuyển kiểu nếu cần, ghi bằng ID nghiệp vụ ổn định. Mapping đích dựng postings hoặc chỉ mục vector mới</td><td>Ghi nhận lỗi từng item, kiểm dữ liệu nguồn còn đủ để dựng lại</td></tr><tr><td>3. Bắt kịp thay đổi</td><td>Áp các sự kiện sau mốc, kể cả delete. Tôn trọng thứ tự theo ID hoặc dùng version nguồn để chặn bản cũ</td><td>Độ trễ cập nhật đã đạt ngưỡng để chuyển. Sau lần chặn ghi cuối, đích đã áp tới mốc cuối</td></tr><tr><td>4. Kiểm đích</td><td>Đợi search visibility rồi đối chiếu khóa, giá trị, query, quyền và tải</td><td>Tài khoản ứng dụng đọc đúng tài liệu, lỗi từng item đã xử lý</td></tr><tr><td>5. Cutover</td><td>Đổi alias nội bộ hoặc chuyển client và endpoint qua đích</td><td>Theo dõi traffic đọc lẫn ghi thực, các request đang chạy và mốc dữ liệu cuối</td></tr><tr><td>6. Cửa sổ rollback</td><td>Giữ môi trường cũ cùng khả năng bắt kịp các ghi mới hoặc rebuild</td><td>Xác nhận dữ liệu cũ đủ mới trước khi phục vụ lại</td></tr></tbody></table></div>
+<p>Ở Elasticsearch 8.19, <code>_reindex</code> lấy view của nguồn lúc bắt đầu, không tiếp tục theo các lần ghi mới. Đích mặc định dùng version nội bộ và có thể ghi đè cùng ID. <code>op_type: &quot;create&quot;</code> chỉ tạo ID còn thiếu, document đã có gây version conflict. <code>conflicts: &quot;proceed&quot;</code> chỉ đổi cách xử lý version conflict. Vẫn phải đọc <code>failures</code>, <code>version_conflicts</code> và các counter liên quan. Với remote reindex, cấu hình quyền, host được phép kết nối, TLS và batch phù hợp. Giữ giới hạn tải hoặc throttle để tránh làm nghẽn luồng đang phục vụ. <a href="https://www.elastic.co/guide/en/elasticsearch/reference/8.19/docs-reindex.html" target="_blank" rel="noopener noreferrer">Elastic 8.19, Reindex API</a></p>
+<p>Deep paging với <code>from+size</code> buộc mỗi shard giữ đủ ứng viên cho cả phần bỏ qua. Ví dụ <code>from=9000, size=100</code> có thể yêu cầu mỗi shard thu tới 9100 hit trước khi node điều phối gộp kết quả. Elasticsearch mặc định giới hạn cửa sổ ở 10.000. <code>search_after</code> bắt đầu sau tuple sort của hit cuối. PIT giữ view qua nhiều request và Elasticsearch thêm <code>_shard_doc</code> làm tiebreaker trong PIT. Giữ nguyên query và sort, chuyển tiếp toàn bộ <code>hit.sort</code> và dùng PIT ID mới nhất mà response trả. Đóng PIT khi xong. PIT sống lâu có thể giữ segment và tăng tài nguyên cho cluster. <a href="https://www.elastic.co/guide/en/elasticsearch/reference/8.19/paginate-search-results.html" target="_blank" rel="noopener noreferrer">Elastic 8.19, paginate search results</a></p>
+<h3 id="mo-hinh-don-gian-hoa-va-implementation-thuc-te">Mô hình đơn giản hóa và implementation thực tế</h3>
+<p>Các block JS mô phỏng bằng mảng đã sắp cho thứ tự phân trang, <code>Map</code> cho đích đã backfill và tập ID cho phép đo recall. Trong engine thật, backfill chạy theo batch, có thể lỗi một phần và chịu áp lực từ shard. PIT giữ search context của các shard liên quan. Với ANN (tìm láng giềng gần nhất theo phương pháp gần đúng), recall và chi phí còn phụ thuộc thuật toán như HNSW, dữ liệu, filter và số ứng viên.</p>
+    </section>
+
+    <section id="workflow" class="lesson-section">
+      <h2>4. Sơ đồ luồng &amp; Mô phỏng tương tác</h2>
+      <figure class="diagram diagram-flow" data-diagram="flow" data-total="7"><div class="diagram-head"><figcaption class="diagram-title">Từ chuẩn bị đích đến chuyển luồng tìm kiếm</figcaption><div class="flow-controls" hidden><button type="button" class="btn btn-sm btn-ghost" data-flow-action="prev" disabled>Trước</button><span class="flow-counter" data-flow-counter>Bước 1 / 7</span><button type="button" class="btn btn-sm btn-primary" data-flow-action="next">Tiếp</button><button type="button" class="btn btn-sm btn-ghost" data-flow-action="reset">Đặt lại</button></div></div><ol class="flow-steps"><li class="flow-step" data-step-index="0"><button type="button" class="flow-step-btn" data-flow-goto="0" aria-pressed="true"><span class="flow-step-num">1</span><span class="flow-step-name">Chốt hợp đồng</span></button><p class="flow-step-desc">Ghi phiên bản, truy vấn, kiểu field và quyền mà ứng dụng cần.</p></li><li class="flow-step" data-step-index="1"><button type="button" class="flow-step-btn" data-flow-goto="1" aria-pressed="false"><span class="flow-step-num">2</span><span class="flow-step-name">Tạo index đích</span></button><p class="flow-step-desc">Cài analyzer và vector mapping rồi ghi fixture nhỏ.</p></li><li class="flow-step" data-step-index="2"><button type="button" class="flow-step-btn" data-flow-goto="2" aria-pressed="false"><span class="flow-step-num">3</span><span class="flow-step-name">Nạp bản ban đầu</span></button><p class="flow-step-desc">Đọc dữ liệu tại mốc đã chọn và backfill theo ID ổn định.</p></li><li class="flow-step" data-step-index="3"><button type="button" class="flow-step-btn" data-flow-goto="3" aria-pressed="false"><span class="flow-step-num">4</span><span class="flow-step-name">Bắt kịp thay đổi</span></button><p class="flow-step-desc">Phát lại cập nhật và delete tới mốc chặn ghi cuối.</p></li><li class="flow-step" data-step-index="4"><button type="button" class="flow-step-btn" data-flow-goto="4" aria-pressed="false"><span class="flow-step-num">5</span><span class="flow-step-name">Kiểm trước khi chuyển</span></button><p class="flow-step-desc">So dữ liệu và quyền, đo top k cùng thời gian phản hồi.</p></li><li class="flow-step" data-step-index="5"><button type="button" class="flow-step-btn" data-flow-goto="5" aria-pressed="false"><span class="flow-step-num">6</span><span class="flow-step-name">Mở traffic tại đích</span></button><p class="flow-step-desc">Chuyển từng phần lưu lượng nếu có thể và quan sát lỗi.</p></li><li class="flow-step" data-step-index="6"><button type="button" class="flow-step-btn" data-flow-goto="6" aria-pressed="false"><span class="flow-step-num">7</span><span class="flow-step-name">Đóng cửa sổ rollback</span></button><p class="flow-step-desc">Chỉ dừng nguồn cũ khi đạt tiêu chí đã thống nhất.</p></li></ol><div class="flow-active-panel" hidden aria-live="polite"><div class="flow-active-title" data-flow-active-title>Bước 1: Chốt hợp đồng</div><p class="flow-active-desc" data-flow-active-desc>Ghi phiên bản, truy vấn, kiểu field và quyền mà ứng dụng cần.</p></div></figure>
+<p>Lệch tập ID thì quay lại so bản nạp và log thay đổi. Tập ID đúng mà top-k lệch thì kiểm mapping, query, metric và cấu hình ứng viên. Lỗi chỉ xuất hiện khi dùng tài khoản ứng dụng thì đối chiếu quyền ở đích.</p>
+      
+    </section>
+
+    <section id="code" class="lesson-section">
+      <h2>5. Ví dụ code</h2>
+      <h3 id="vi-du-1-doi-kieu-sku-bang-reindex-va-alias-swap">Ví dụ 1: Đổi kiểu SKU bằng reindex và alias swap</h3>
+<p>Chạy các request trong Dev Tools của Elasticsearch 8.19, với tên index và alias chưa tồn tại. Fixture ngừng ghi sau document đầu tiên. Cả hai index có cùng field logic nhưng mapping khác nhau.</p>
+<div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">PUT</span> /study-55-v1
+{
+  &quot;mappings&quot;:{&quot;properties&quot;:{&quot;sku&quot;:{&quot;type&quot;:&quot;text&quot;}}},
+  &quot;aliases&quot;:{&quot;study-55-catalog&quot;:{&quot;is_write_index&quot;:true}}
+}
+
+<span class="tk-kw">PUT</span> /study-55-catalog/_doc/A7?refresh=true
+{&quot;sku&quot;:&quot;S-007&quot;}
+
+<span class="tk-kw">PUT</span> /study-55-v2
+{&quot;mappings&quot;:{&quot;properties&quot;:{&quot;sku&quot;:{&quot;type&quot;:&quot;keyword&quot;}}}}
+
+<span class="tk-kw">POST</span> /_reindex?refresh=true
+{
+  &quot;source&quot;:{&quot;index&quot;:&quot;study-55-v1&quot;},
+  &quot;dest&quot;:{&quot;index&quot;:&quot;study-55-v2&quot;,&quot;op_type&quot;:&quot;create&quot;}
+}
+
+<span class="tk-kw">GET</span> /study-55-v2/_search
+{&quot;query&quot;:{&quot;term&quot;:{&quot;sku&quot;:&quot;S-007&quot;}}}</code></pre></div>
+<p>Kỳ vọng reindex tạo một document, không có <code>failures</code> và truy vấn trả <code>A7</code>. Khi đã kiểm xong, chạy block tiếp theo.</p>
+<div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">POST</span> /_aliases
+{
+  &quot;actions&quot;:[
+    {&quot;remove&quot;:{&quot;index&quot;:&quot;study-55-v1&quot;,&quot;alias&quot;:&quot;study-55-catalog&quot;,&quot;must_exist&quot;:true}},
+    {&quot;add&quot;:{&quot;index&quot;:&quot;study-55-v2&quot;,&quot;alias&quot;:&quot;study-55-catalog&quot;,&quot;is_write_index&quot;:true}}
+  ]
+}
+
+<span class="tk-kw">GET</span> /study-55-catalog/_search
+{&quot;query&quot;:{&quot;term&quot;:{&quot;sku&quot;:&quot;S-007&quot;}}}</code></pre></div>
+<p>Alias trỏ sang <code>v2</code> và truy vấn vẫn trả <code>A7</code>. <code>must_exist</code> trên hành động remove buộc yêu cầu thất bại nếu alias cũ đã lệch với điều kiện dự kiến. Kiểm <code>acknowledged</code> và kết quả thao tác trước khi mở ghi.</p>
+<p><strong>Lỗi thường gặp</strong> Gọi remove và add bằng hai request riêng, tạo khoảng trống hoặc trạng thái trung gian.</p>
+<p><strong>Ứng dụng production</strong> Đặt mapping và điều kiện nghiệm thu trong quy trình triển khai. Với nguồn còn ghi, chỉ swap sau bước đối soát phần thay đổi.</p>
+<h3 id="vi-du-2-hai-payload-knn-tren-cung-mot-fixture-vector">Ví dụ 2: Hai payload kNN trên cùng một fixture vector</h3>
+<p>Chạy block đầu ở OpenSearch 2.19 và block sau ở Elasticsearch 8.19. Dùng tên index mới trên từng môi trường. Fixture dùng hai chiều, metric cosine và cùng một vector khác không ở cả hai phía.</p>
+<div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">PUT</span> /study-55-os-vector
+{
+  &quot;settings&quot;:{&quot;index.knn&quot;:true},
+  &quot;mappings&quot;:{&quot;properties&quot;:{&quot;embedding&quot;:{
+    &quot;type&quot;:&quot;knn_vector&quot;,&quot;dimension&quot;:2,
+    &quot;method&quot;:{&quot;name&quot;:&quot;hnsw&quot;,&quot;engine&quot;:&quot;lucene&quot;,&quot;space_type&quot;:&quot;cosinesimil&quot;}
+  }}}
+}
+
+<span class="tk-kw">PUT</span> /study-55-os-vector/_doc/A?refresh=true
+{&quot;embedding&quot;:[1,0]}
+
+<span class="tk-kw">GET</span> /study-55-os-vector/_search
+{&quot;size&quot;:1,&quot;query&quot;:{&quot;knn&quot;:{&quot;embedding&quot;:{&quot;vector&quot;:[1,0],&quot;k&quot;:1}}}}</code></pre></div>
+<div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">PUT</span> /study-55-es-vector
+{
+  &quot;mappings&quot;:{&quot;properties&quot;:{&quot;embedding&quot;:{
+    &quot;type&quot;:&quot;dense_vector&quot;,&quot;dims&quot;:2,&quot;index&quot;:true,&quot;similarity&quot;:&quot;cosine&quot;
+  }}}
+}
+
+<span class="tk-kw">PUT</span> /study-55-es-vector/_doc/A?refresh=true
+{&quot;embedding&quot;:[1,0]}
+
+<span class="tk-kw">GET</span> /study-55-es-vector/_search
+{&quot;size&quot;:1,&quot;knn&quot;:{&quot;field&quot;:&quot;embedding&quot;,&quot;query_vector&quot;:[1,0],&quot;k&quot;:1,&quot;num_candidates&quot;:10}}</code></pre></div>
+<p>Mỗi kết quả mong đợi chứa <code>A</code>. Ở Elasticsearch, <code>num_candidates</code> đặt số ứng viên xem xét mỗi shard cho lượt tìm gần đúng. Trong OpenSearch, tham số và filter hỗ trợ tùy engine và phiên bản, nên kiểm tài liệu của method được chọn. Fixture này kiểm tuyến request, mapping và vector đầu vào. Chất lượng xếp hạng cần tập có nhiều ứng viên. <a href="https://docs.opensearch.org/2.19/field-types/supported-field-types/knn-vector/" target="_blank" rel="noopener noreferrer">OpenSearch 2.19, k-NN vector</a>, <a href="https://www.elastic.co/guide/en/elasticsearch/reference/8.19/search-search.html" target="_blank" rel="noopener noreferrer">Elastic 8.19, Search API</a></p>
+<p><strong>Lỗi thường gặp</strong> Sao nguyên <code>knn_vector</code>, <code>dimension</code> và payload tìm kiếm sang Elasticsearch.</p>
+<p><strong>Ứng dụng production</strong> Viết contract test cho payload từng adapter, rồi chạy fixture trên đúng version đích. Nếu đổi mô hình embedding, lập lại vector của dữ liệu và truy vấn theo cùng không gian.</p>
+<h3 id="vi-du-3-duyet-index-theo-pit-va-tuple-sort">Ví dụ 3: Duyệt index theo PIT và tuple sort</h3>
+<p>Sau ví dụ 1, thêm một document. Dùng trường <code>sku</code> có doc values để sort.</p>
+<div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">PUT</span> /study-55-catalog/_doc/B8?refresh=true
+{&quot;sku&quot;:&quot;S-008&quot;}</code></pre></div>
+<p>Đoạn JS sau mở PIT, đọc hết các trang và đóng PIT trên Node.js 22. Nó dùng <code>fetch</code> và các biến <code>ES_URL</code> (URL gốc HTTPS có CA được Node tin cậy) và <code>ES_API_KEY</code> (API key ở dạng encoded có quyền đọc index) của môi trường học. Chạy sau khi hai document của fixture đã được ghi. Mỗi lần lặp chỉ lấy một document để thấy rõ cursor.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> { ES_URL, ES_API_KEY } = process.env;
+<span class="tk-kw">async</span> <span class="tk-kw">function</span> <span class="tk-fn">request</span>(method, path, body) {
+  <span class="tk-kw">const</span> response = <span class="tk-kw">await</span> <span class="tk-fn">fetch</span>(<span class="tk-kw">new</span> <span class="tk-fn">URL</span>(path, ES_URL), {
+    method,
+    headers: { authorization: <span class="tk-str">`ApiKey ${ES_API_KEY}`</span>, <span class="tk-str">&quot;content-type&quot;</span>: <span class="tk-str">&quot;application/json&quot;</span> },
+    body: body === <span class="tk-kw">undefined</span> ? <span class="tk-kw">undefined</span> : JSON.<span class="tk-fn">stringify</span>(body),
+  });
+  <span class="tk-kw">if</span> (!response.ok) <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">`${response.status}: ${await response.text()}`</span>);
+  <span class="tk-kw">return</span> response.<span class="tk-fn">json</span>();
+}
+
+<span class="tk-kw">let</span> { id } = <span class="tk-kw">await</span> <span class="tk-fn">request</span>(<span class="tk-str">&quot;POST&quot;</span>, <span class="tk-str">&quot;/study-55-catalog/_pit?keep_alive=1m&quot;</span>);
+<span class="tk-kw">let</span> after;
+<span class="tk-kw">try</span> {
+  <span class="tk-kw">for</span> (;;) {
+    <span class="tk-kw">const</span> page = <span class="tk-kw">await</span> <span class="tk-fn">request</span>(<span class="tk-str">&quot;POST&quot;</span>, <span class="tk-str">&quot;/_search?allow_partial_search_results=false&quot;</span>, {
+      pit: { id, keep_alive: <span class="tk-str">&quot;1m&quot;</span> },
+      size: <span class="tk-num">1</span>,
+      sort: [{ sku: <span class="tk-str">&quot;asc&quot;</span> }, <span class="tk-str">&quot;_shard_doc&quot;</span>],
+      track_total_hits: <span class="tk-kw">false</span>,
+      ...(after ? { search_after: after } : {}),
+    });
+    id = page.pit_id ?? id;
+    <span class="tk-kw">if</span> (page.timed_out || page._shards.failed) <span class="tk-kw">throw</span> <span class="tk-kw">new</span> <span class="tk-type">Error</span>(<span class="tk-str">&quot;incomplete search&quot;</span>);
+    <span class="tk-kw">const</span> hit = page.hits.hits[<span class="tk-num">0</span>];
+    <span class="tk-kw">if</span> (!hit) <span class="tk-kw">break</span>;
+    console.<span class="tk-fn">log</span>(hit._id);
+    after = hit.sort;
+  }
+} <span class="tk-kw">finally</span> {
+  <span class="tk-kw">await</span> <span class="tk-fn">request</span>(<span class="tk-str">&quot;DELETE&quot;</span>, <span class="tk-str">&quot;/_pit&quot;</span>, { id });
+}</code></pre></div>
+<p>Kỳ vọng in <code>A7</code> rồi <code>B8</code>. Chuỗi tìm bỏ tên index khỏi đường dẫn <code>/_search</code> vì PIT đã giữ ngữ cảnh index. Nếu nhận kết quả một phần hoặc timeout, chương trình dừng và đóng PIT bằng ID mới nhất đã nhận.</p>
+<p><strong>Lỗi thường gặp</strong> Chỉ chuyển <code>sku</code> sang lượt sau và bỏ giá trị <code>_shard_doc</code> cuối tuple.</p>
+<p><strong>Ứng dụng production</strong> Gắn cursor với đúng bộ lọc và sort. Nếu UI chỉ cần biết còn trang kế tiếp, có thể lấy thêm một hit để kiểm và tắt đếm tổng chính xác bằng <code>track_total_hits: false</code>. Khi đó cursor vẫn lấy từ hit cuối trả cho người dùng, để lượt sau đọc được hit đã dùng làm dấu kiểm.</p>
+<h3 id="vi-du-4-do-recall-k-so-voi-ket-qua-chinh-xac">Ví dụ 4: Đo recall@k so với kết quả chính xác</h3>
+<p>Cho ID top 3 từ phép tính chính xác trên cùng tập dữ liệu và filter. So hai kết quả gần đúng trong fixture nhỏ.</p>
+<div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> exactTop = [<span class="tk-str">&quot;A&quot;</span>, <span class="tk-str">&quot;B&quot;</span>, <span class="tk-str">&quot;C&quot;</span>];
+<span class="tk-kw">function</span> <span class="tk-fn">recallAtK</span>(approximate) {
+  <span class="tk-kw">const</span> returned = <span class="tk-kw">new</span> <span class="tk-type">Set</span>(approximate.<span class="tk-fn">slice</span>(<span class="tk-num">0</span>, exactTop.length));
+  <span class="tk-kw">return</span> exactTop.<span class="tk-fn">filter</span>((id) =&gt; returned.<span class="tk-fn">has</span>(id)).length / exactTop.length;
+}
+
+console.<span class="tk-fn">log</span>(<span class="tk-fn">recallAtK</span>([<span class="tk-str">&quot;A&quot;</span>, <span class="tk-str">&quot;D&quot;</span>, <span class="tk-str">&quot;C&quot;</span>]).<span class="tk-fn">toFixed</span>(<span class="tk-num">2</span>));
+console.<span class="tk-fn">log</span>(<span class="tk-fn">recallAtK</span>([<span class="tk-str">&quot;C&quot;</span>, <span class="tk-str">&quot;B&quot;</span>, <span class="tk-str">&quot;A&quot;</span>]).<span class="tk-fn">toFixed</span>(<span class="tk-num">2</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">0.67
+1.00</code></pre></div>
+<p>Lượt đầu tìm được hai trong ba ID chuẩn. Lượt sau tìm đủ dù thứ tự đảo. Recall kiểm độ bao phủ, nên cần metric theo thứ tự như NDCG nếu vị trí của kết quả tốt có ý nghĩa.</p>
+<p><strong>Lỗi thường gặp</strong> Đo recall với tập lọc khác nhau hoặc dùng điểm tuyệt đối từ hai engine làm chuẩn chung.</p>
+<p><strong>Ứng dụng production</strong> Dùng tập truy vấn đại diện với ground truth cùng metric và filter. Thay đổi từng tham số như <code>num_candidates</code> rồi so recall cùng p95 dưới tải tương đương. Khi điều tra query chậm, dùng <code>profile</code> trên mẫu vì nó thêm overhead và không đo đủ thời gian mạng, hàng đợi hoặc gộp kết quả. <a href="https://www.elastic.co/guide/en/elasticsearch/reference/8.19/search-profile.html" target="_blank" rel="noopener noreferrer">Elastic 8.19, Profile API</a></p>
+    </section>
+
+    <section id="comparison" class="lesson-section">
+      <h2>6. Bảng so sánh</h2>
+      <div class="table-wrap"><table><thead><tr><th>Lựa chọn</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td><code>_reindex</code> trong cùng cluster</td><td>Chạy qua API, dùng lại ID và xây lại index theo mapping đích</td><td>Tốn tài nguyên lúc sao chép và cần kế hoạch cho cập nhật sau mốc</td><td>Đổi kiểu field hoặc analyzer của index đang dùng alias</td></tr><tr><td>Export và Bulk giữa hai cluster</td><td>Kiểm soát chuyển đổi document, ID và việc ghi lỗi riêng</td><td>Phải theo dõi retry từng item cùng vị trí đọc</td><td>Đổi sản phẩm hoặc khi query, kiểu và quyền ở đích cần chuyển đổi</td></tr><tr><td>Dựng lại từ nguồn chuẩn</td><td>Tái tạo được dữ liệu theo hợp đồng mới và kiểm độc lập với index cũ</td><td>Cần nguồn đầy đủ, thời gian đọc và xử lý lại</td><td>Search index là dữ liệu dẫn xuất, nguồn chuẩn còn truy xuất được</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Phân trang</th><th>Ưu điểm</th><th>Nhược điểm</th><th>Khi dùng</th></tr></thead><tbody><tr><td><code>from/size</code></td><td>API đơn giản, có thể nhảy thẳng số trang</td><td>Tốn tài nguyên khi offset lớn, dễ trùng hoặc thiếu nếu view thay đổi</td><td>Vài trang đầu có giới hạn</td></tr><tr><td><code>search_after</code> với PIT</td><td>Duyệt sâu theo cursor với view ổn định</td><td>Cần giữ cursor và quản lý vòng đời PIT</td><td>Infinite scroll hoặc tác vụ duyệt tuần tự</td></tr></tbody></table></div>
+    </section>
+
+    <section id="questions" class="lesson-section">
+      <div class="section-head">
+        <h2>7. Câu hỏi phỏng vấn (10)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#questions">Mở tất cả đáp án</button>
+      </div>
+      <div class="qa-list">
+        <details id="q1" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q1</span>
+            <span class="qa-title">OpenSearch là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">opensearch</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>OpenSearch là công cụ tìm kiếm và phân tích phân tán, tách từ Elasticsearch OSS 7.10.2. Hai bên có chung nhiều khái niệm như index, shard và Query DSL. Khi tích hợp tôi sẽ kiểm đúng phiên bản và dùng client của sản phẩm đó.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Nguồn gốc giải thích các API có hình dạng giống nhau, còn mỗi dòng phát triển có thêm plugin và khả năng riêng. <strong>Bẫy follow-up.</strong> Server trả phiên bản tương thích cho một công cụ cũ chưa chứng minh client mới, API bảo mật hoặc tính năng vector sẽ hoạt động đúng.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q2" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q2</span>
+            <span class="qa-title">OpenSearch và Elasticsearch khác nhau thế nào?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">opensearch</span><span class="chip chip-sm">elasticsearch</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Khi chuyển ứng dụng, tôi kiểm ba chỗ trước là client, security và vector search. Ví dụ hai client Node.js có cách trả body khác nhau. API quản lý quyền và cách khai báo trường vector cũng cần cấu hình lại theo engine đích.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Các truy vấn <code>match</code> hoặc <code>bool</code> phổ biến có thể giữ được cấu trúc. Tôi vẫn chạy fixture cho filter, aggregation và truy vấn có quyền hạn. <strong>Bẫy follow-up.</strong> <code>knn_vector</code> và <code>dense_vector</code> cùng chứa dãy số nhưng field mapping, cách gọi kNN và cách diễn giải điểm cần được kiểm độc lập.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q3" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q3</span>
+            <span class="qa-title">Reindex là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">elasticsearch</span><span class="chip chip-sm">search-migration</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Reindex là đọc lại document rồi lập chỉ mục vào một index khác theo cấu hình đích. Tôi tạo mapping trước và kiểm cả số document ghi thành công lẫn lỗi. Ví dụ tôi dùng nó khi cần đổi kiểu SKU đã lập chỉ mục.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Elasticsearch <code>_reindex</code> cần <code>_source</code> ở nguồn và không tự sao chép mapping hay settings sang đích. <strong>Bẫy follow-up.</strong> Nếu bản ghi cùng ID đã có ở đích, cách ghi mặc định có thể ghi đè. Cần chọn thứ tự backfill và replay, hoặc chọn chính sách version phù hợp trước khi cho hai luồng chạy song song.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q4" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q4</span>
+            <span class="qa-title">Index alias là gì?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ bản</span>
+              <span class="badge badge-neutral">Junior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">elasticsearch</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Alias là tên logic để ứng dụng gọi index. Tôi dùng một request đổi alias từ index cũ sang index mới sau khi đã kiểm đích. Nếu một alias trỏ nhiều index và vẫn dùng để ghi, tôi chỉ rõ index nhận ghi.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Một request <code>_aliases</code> có thể áp các thay đổi alias trong một lần cập nhật trạng thái cluster. Khi cần tránh trường hợp add thành công dù remove alias cũ thất bại, dùng <code>must_exist</code> và kiểm kết quả. <strong>Bẫy follow-up.</strong> Nếu hai index ở hai cluster khác nhau, từng alias chỉ phân giải trong cluster của nó.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q5" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q5</span>
+            <span class="qa-title">Vì sao phân trang sâu bằng from và size chậm?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Cơ chế</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">elasticsearch</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Mỗi shard phải thu cả các ứng viên ở những trang trước để node điều phối biết thứ tự toàn cục. Offset càng lớn thì số hit giữ và gộp càng nhiều. Với luồng duyệt tuần tự, tôi chuyển sang cursor qua <code>search_after</code>.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p><code>from=9000, size=100</code> có thể yêu cầu mỗi shard giữ tới 9100 ứng viên. Tăng <code>index.max_result_window</code> nâng giới hạn nhưng tài nguyên cho request vẫn tăng. <strong>Bẫy follow-up.</strong> <code>search_after</code> giúp duyệt sâu theo thứ tự đã chọn. Nhảy thẳng tới trang bất kỳ còn cần cơ chế định vị riêng.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q6" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q6</span>
+            <span class="qa-title">search_after có đủ để tránh trùng hoặc thiếu hit khi dữ liệu đổi không?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Follow-up</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">elasticsearch</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p><code>search_after</code> chỉ nói tiếp tục sau tuple sort. Nếu document đổi giá trị sort giữa hai lượt, nó có thể đi sang phía khác của ranh giới. Tôi mở PIT, giữ nguyên query và sort rồi lấy nguyên <code>hit.sort</code> của hit cuối.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>PIT giữ view cho các lượt đọc liên tiếp. Sort cần thứ tự toàn phần, Elasticsearch bổ sung <code>_shard_doc</code> trong PIT. <strong>Bẫy follow-up.</strong> Mỗi response có thể trả PIT ID mới. Gửi ID mới nhất và xử lý hết hạn tường minh, vì mở PIT mới có thể làm thay đổi tập đang duyệt.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q7" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q7</span>
+            <span class="qa-title">Hai index có cùng tổng số document thì còn phải kiểm gì trước khi chuyển?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">search-migration</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi kiểm tập ID, một số trường quan trọng theo từng ID, cả cập nhật và delete phát sinh trong lúc nạp. Sau đó tôi chạy truy vấn chuẩn bằng tài khoản ứng dụng, xem filter, top-k và quyền đọc có đúng không.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Cùng tổng số vẫn có thể thiếu một ID và thừa một ID khác. So theo nhóm khóa hoặc khoảng ID để khoanh vùng, rồi dùng dữ liệu mẫu có kết quả mong đợi. <strong>Bẫy follow-up.</strong> Với ANN, yêu cầu score tuyệt đối bằng nhau thường không phản ánh mục tiêu. Hãy chọn ngưỡng recall hoặc metric xếp hạng phù hợp với tính năng.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q8" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q8</span>
+            <span class="qa-title">Làm sao rollback khi hệ mới đã nhận cập nhật sau cutover?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Senior</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">search-migration</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Tôi sẽ xác nhận nguồn cũ đã bắt kịp các ghi mới tới mốc nào trước khi đổi traffic lại. Nếu còn thiếu, tôi phát lại thay đổi hoặc dựng lại từ nguồn chuẩn. Kế hoạch rollback cần có sẵn đường đồng bộ và điểm kiểm tra dữ liệu.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Có thể duy trì log nguồn chuẩn cho cả hai bản projection và đo lag từng đích. Khi cần quay về, chốt mốc ghi, kiểm ID mới, trạng thái cập nhật và delete sau mốc cutover. <strong>Bẫy follow-up.</strong> Giữ index cũ nguyên vẹn chỉ giữ được khả năng đọc dữ liệu cũ. Dữ liệu mới cần một đường ghi hoặc replay riêng.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q9" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q9</span>
+            <span class="qa-title">Tăng num_candidates chữa được trường hợp nào trong Elasticsearch kNN?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p1">P1</span>
+              <span class="badge badge-neutral">Thực hành</span>
+              <span class="badge badge-neutral">Middle</span>
+              
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">elasticsearch</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Nó cho Elasticsearch xét thêm ứng viên gần đúng trên mỗi shard, nên có thể tăng recall. Tôi sẽ đo cùng một tập truy vấn ở vài mức và so latency. Nếu vector hoặc metric sai thì tăng ngân sách ứng viên khó giải quyết gốc vấn đề.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>So tập hit ANN với phép tính chính xác trong cùng tập lọc. Nếu điều kiện bắt buộc nằm sau bước chọn top-k, ứng viên hợp lệ có thể bị bỏ từ sớm. Với <code>knn</code> cấp cao đặt điều kiện vào <code>knn.filter</code> để dùng pre-filter. <strong>Bẫy follow-up.</strong> Filter hẹp có thể đổi đường thực thi ANN, nên cần benchmark trên mức chọn lọc thực tế.</p>
+            </div>
+          </div>
+        </details>
+
+        <details id="q10" class="qa">
+          <summary class="qa-summary">
+            <span class="qa-num">Q10</span>
+            <span class="qa-title">Bạn đã làm gì khi chuyển backend visual search từ OpenSearch sang Elasticsearch?</span>
+            <span class="qa-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">Production</span>
+              <span class="badge badge-neutral">Middle</span>
+              <span class="badge badge-project">Smart Hub</span>
+            </span>
+          </summary>
+          <div class="qa-body">
+            <div class="chip-list qa-skills"><span class="chip chip-sm">search-migration</span><span class="chip chip-sm">opensearch</span><span class="chip chip-sm">elasticsearch</span></div>
+            <div class="qa-answer-short">
+              <div class="qa-label">Trả lời ngắn (20–30 giây)</div>
+              <p>Ở Smart Hub, tôi chuyển backend visual search từ OpenSearch sang Elasticsearch, dùng AI coding agents và xác định các bước kiểm tra. Khi được hỏi sâu, tôi sẽ mô tả một phần tôi trực tiếp làm cùng một phép kiểm mà tôi có thể giải thích rõ.</p>
+            </div>
+            <div class="qa-answer-deep">
+              <div class="qa-label">Giải thích sâu &amp; Follow-up</div>
+              <p>Chuẩn bị dữ kiện thật cho hai chỗ: phần agent xử lý <code>[điền chi tiết thực tế]</code> và phép kiểm xác nhận thay đổi <code>[điền chi tiết thực tế]</code>. Với câu hỏi giả định về migration, có thể giải thích cách kiểm mapping, adapter và kết quả. <strong>Bẫy follow-up.</strong> Nếu được hỏi vì sao đổi engine, dùng lý do thực tế của dự án hoặc nói rõ giới hạn phần mình biết.</p>
+            </div>
+          </div>
+        </details></div>
+    </section>
+
+    <section id="cases" class="lesson-section">
+      <h2>8. Production Cases (4)</h2>
+      <div class="case-list">
+        <article id="case1" class="case card">
+          <div class="case-head">
+            <h3>Case 1: Adapter còn đọc lớp body của client cũ</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">search</span>
+              
+              <span class="chip chip-sm">opensearch</span><span class="chip chip-sm">elasticsearch</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Sau khi thay client Node.js, endpoint đã gọi Elasticsearch 8.x với tùy chọn response mặc định nhưng vẫn dùng parser của OpenSearch.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Engine trả hit <code>A7</code>, còn API bắt <code>TypeError</code> khi dựng danh sách ID trả cho UI.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Parser đọc <code>response.body.hits</code>. Response mặc định của Elasticsearch JS 8.x đã là body, nên <code>response.body</code> là <code>undefined</code>.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy hai block độc lập trên Node.js. Fixture mô phỏng cấu trúc phản hồi có một hit. Bản lỗi in <code>TypeError</code>, bản sửa in đúng <code>A7</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Kiểm shape object ở ranh giới client và adapter. Xác nhận cấu hình <code>meta</code> và tránh log toàn bộ response có dữ liệu người dùng.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Node debugger, contract test response shape và request trực tiếp tới cluster thử nghiệm để so status/body.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Trong adapter của Elasticsearch, đọc <code>response.hits.hits</code> theo hợp đồng client mặc định.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> response = { hits: { hits: [{ _id: <span class="tk-str">&quot;A7&quot;</span> }] } };
+<span class="tk-kw">try</span> {
+  console.<span class="tk-fn">log</span>(response.body.hits.hits.<span class="tk-fn">map</span>((hit) =&gt; hit._id).<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>));
+} <span class="tk-kw">catch</span> (error) {
+  console.<span class="tk-fn">log</span>(error.name);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">TypeError</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> response = { hits: { hits: [{ _id: <span class="tk-str">&quot;A7&quot;</span> }] } };
+<span class="tk-kw">try</span> {
+  console.<span class="tk-fn">log</span>(response.hits.hits.<span class="tk-fn">map</span>((hit) =&gt; hit._id).<span class="tk-fn">join</span>(<span class="tk-str">&quot;,&quot;</span>));
+} <span class="tk-kw">catch</span> (error) {
+  console.<span class="tk-fn">log</span>(error.name);
+}</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">A7</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Sửa parser theo client mới giữ contract nội bộ rõ. Nếu cần HTTP headers hoặc status cho chức năng khác, bật <code>meta: true</code> tại nơi gọi và kiểm parser tương ứng.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm adapter bằng cả fixture có hit và fixture rỗng. Thêm một phép thử chạy với server đích để kiểm body thực từ client.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ đặt điểm dừng ngay sau lần gọi client. Nếu search được mà API lỗi ở bước map, tôi so response thực với parser. Trong ví dụ này client mới đã trả body trực tiếp, nên bỏ một lớp <code>.body</code> là đủ.</p></div></div>
+        </article>
+
+        <article id="case2" class="case card">
+          <div class="case-head">
+            <h3>Case 2: Bản sao ban đầu giữ sản phẩm đã bị xóa lúc chuyển dữ liệu</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">search-migration</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Bản nạp ban đầu có <code>A7</code> và <code>B8</code>. Giữa lúc backfill và cutover, nguồn cập nhật <code>A7</code> và xóa <code>B8</code>.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Tên mới của <code>A7</code> đã đúng nhưng tìm kiếm ở đích vẫn thấy <code>B8</code> sau cutover.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Worker phát lại chỉ xử lý sự kiện upsert. Checkpoint của đợt chuyển đã đi qua sự kiện delete mà projection không áp lệnh xóa tương ứng.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block Node.js với cùng snapshot và hai sự kiện đã sắp theo thứ tự. So danh sách ID ở đích sau khi phát lại.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Tra ID <code>B8</code> tại snapshot, log và cả hai index. So mốc sự kiện cuối đã đọc với các sự kiện thật sự tạo thao tác Bulk ở đích.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Fixture replay, log theo ID và vị trí sự kiện, mục kết quả Bulk và <code>_count</code> hoặc truy vấn theo nhóm ID để đối soát.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Xử lý sự kiện <code>delete</code> bằng thao tác xóa theo cùng ID. Chỉ xác nhận mốc bắt kịp sau khi đích đã áp thành công các thao tác trước mốc.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> destination = <span class="tk-kw">new</span> <span class="tk-type">Map</span>([[<span class="tk-str">&quot;A7&quot;</span>, <span class="tk-str">&quot;old chair&quot;</span>], [<span class="tk-str">&quot;B8&quot;</span>, <span class="tk-str">&quot;desk&quot;</span>]]);
+<span class="tk-kw">const</span> changes = [
+  { kind: <span class="tk-str">&quot;upsert&quot;</span>, id: <span class="tk-str">&quot;A7&quot;</span>, title: <span class="tk-str">&quot;new chair&quot;</span> },
+  { kind: <span class="tk-str">&quot;delete&quot;</span>, id: <span class="tk-str">&quot;B8&quot;</span> },
+];
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> change <span class="tk-kw">of</span> changes) {
+  <span class="tk-kw">if</span> (change.kind === <span class="tk-str">&quot;upsert&quot;</span>) destination.<span class="tk-kw">set</span>(change.id, change.title);
+}
+console.<span class="tk-fn">log</span>([...destination].<span class="tk-fn">map</span>(([id, title]) =&gt; <span class="tk-str">`${id}=${title}`</span>).<span class="tk-fn">join</span>(<span class="tk-str">&quot;, &quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">A7=new chair, B8=desk</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> destination = <span class="tk-kw">new</span> <span class="tk-type">Map</span>([[<span class="tk-str">&quot;A7&quot;</span>, <span class="tk-str">&quot;old chair&quot;</span>], [<span class="tk-str">&quot;B8&quot;</span>, <span class="tk-str">&quot;desk&quot;</span>]]);
+<span class="tk-kw">const</span> changes = [
+  { kind: <span class="tk-str">&quot;upsert&quot;</span>, id: <span class="tk-str">&quot;A7&quot;</span>, title: <span class="tk-str">&quot;new chair&quot;</span> },
+  { kind: <span class="tk-str">&quot;delete&quot;</span>, id: <span class="tk-str">&quot;B8&quot;</span> },
+];
+<span class="tk-kw">for</span> (<span class="tk-kw">const</span> change <span class="tk-kw">of</span> changes) {
+  <span class="tk-kw">if</span> (change.kind === <span class="tk-str">&quot;upsert&quot;</span>) destination.<span class="tk-kw">set</span>(change.id, change.title);
+  <span class="tk-kw">if</span> (change.kind === <span class="tk-str">&quot;delete&quot;</span>) destination.<span class="tk-kw">delete</span>(change.id);
+}
+console.<span class="tk-fn">log</span>([...destination].<span class="tk-fn">map</span>(([id, title]) =&gt; <span class="tk-str">`${id}=${title}`</span>).<span class="tk-fn">join</span>(<span class="tk-str">&quot;, &quot;</span>));</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">A7=new chair</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Phát lại delete đòi hỏi nguồn lưu được sự kiện xóa hoặc dấu xóa tới hết khoảng chuyển. Nếu nguồn chỉ có snapshot, có thể chọn cửa sổ tạm dừng ghi để rebuild và kiểm tập ID cuối.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Tạo fixture có update và delete xảy ra sau mốc snapshot. Chạy cả trường hợp phát lại một sự kiện đã xử lý và kiểm ID xóa không xuất hiện lại do bản ghi cũ.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ chọn một ID bị xóa sau lúc lấy snapshot và lần từ nguồn đến đích. Nếu luồng replay chỉ đẩy upsert, ID đó còn sót. Tôi thêm đường delete và kiểm mốc cuối đã áp xong rồi mới đổi traffic.</p></div></div>
+        </article>
+
+        <article id="case3" class="case card">
+          <div class="case-head">
+            <h3>Case 3: Payload kNN của nguồn được gửi nguyên sang đích</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">search</span>
+              
+              <span class="chip chip-sm">opensearch</span><span class="chip chip-sm">elasticsearch</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: Mapping đích đã dùng <code>dense_vector</code>, nhưng adapter vẫn dựng kNN request theo OpenSearch 2.19.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Elasticsearch 8.19 từ chối request cũ khi phân tích kNN query. Truy vấn đúng cho fixture trả <code>A</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Adapter đặt tên vector field làm key bên trong <code>query.knn</code> và dùng <code>vector</code>. Elasticsearch 8.19 hỗ trợ <code>knn</code> query với schema của nó. Schema OpenSearch không khớp. Bản sửa dùng dạng <code>knn</code> cấp cao của Search API.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Tạo <code>study-55-es-vector</code> như ví dụ 2 trên Elasticsearch 8.19. Gửi hai request tới đúng index này. Kỳ vọng bản đầu HTTP 400, bản sau HTTP 200 với ID <code>A</code>.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>Ghi lại request ở adapter sau khi serialize. So cấp lồng, tên field, số chiều và dạng vector với mapping và Search API của đích.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Dev Tools trên Elasticsearch, <code>_mapping</code>, JSON request và nội dung lỗi parser.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Dùng schema đích cho cùng một vector và giữ <code>size=1</code>, <code>k=1</code>. Đặt <code>num_candidates</code> theo kiểu request Elasticsearch.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">GET</span> /study-55-es-vector/_search
+{&quot;size&quot;:1,&quot;query&quot;:{&quot;knn&quot;:{&quot;embedding&quot;:{&quot;vector&quot;:[1,0],&quot;k&quot;:1}}}}</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">http</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-http"><span class="tk-kw">GET</span> /study-55-es-vector/_search
+{&quot;size&quot;:1,&quot;knn&quot;:{&quot;field&quot;:&quot;embedding&quot;,&quot;query_vector&quot;:[1,0],&quot;k&quot;:1,&quot;num_candidates&quot;:10}}</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Adapter riêng giúp mỗi engine có cấu hình đúng và có chỗ chỉnh ngân sách tìm ứng viên. Nếu API hỗ trợ cả hai cùng lúc, cần giữ contract đầu vào chung và test trực tiếp với hai engine.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Chạy smoke test bằng một vector hợp lệ trên cluster đích. Sau khi request chạy đúng, thêm fixture nhiều vector để kiểm thứ tự, filter và ngưỡng điểm nếu API dùng đến.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Tôi sẽ thử lại nguyên payload trên cluster đích để tách lỗi query khỏi lỗi client. Mapping đã đúng mà payload vẫn theo OpenSearch thì Elasticsearch lỗi ở bước parse. Tôi sửa riêng adapter, rồi mới đo độ đúng của top-k.</p></div></div>
+        </article>
+
+        <article id="case4" class="case card">
+          <div class="case-head">
+            <h3>Case 4: Cursor trang hai bỏ sót bản ghi có cùng giá trị sort</h3>
+            <div class="case-badges">
+              <span class="badge badge-p0">P0</span>
+              <span class="badge badge-neutral">data-consistency</span>
+              
+              <span class="chip chip-sm">elasticsearch</span>
+            </div>
+          </div>
+          <div class="case-body"><div class="case-field"><h4>Scenario</h4><p>Case minh họa: API duyệt theo <code>updated_at</code> và ID phân định. Khi đóng gói cursor, một mapper chỉ giữ thời điểm của hit cuối.</p></div>
+<div class="case-field"><h4>Symptom</h4><p>Trang đầu trả <code>A</code>. Trang hai nhảy thẳng sang <code>C</code> và bỏ qua <code>B</code> có cùng thời điểm với <code>A</code>.</p></div>
+<div class="case-field"><h4>Root Cause</h4><p>Mapper rút tuple sort thành một giá trị và API dùng điều kiện <code>updated_at &gt; cursor</code>. Điều kiện này bỏ cả nhóm bằng thời điểm đó, kể cả các ID đứng sau <code>A</code>.</p></div>
+<div class="case-field"><h4>Reproduction</h4><p>Chạy từng block Node.js. Mảng đã được sắp theo hai khóa trong cùng một view. Trang có một hit. Đây là mô hình thao tác của adapter, không mô phỏng parser Elasticsearch. Elasticsearch yêu cầu đủ giá trị nếu dùng <code>search_after</code> với cả hai field sort.</p></div>
+<div class="case-field"><h4>Debugging</h4><p>So <code>hit.sort</code> thô với cursor sau khi decode. Kiểm hai hit liên tiếp có cùng khóa chính nhưng khác khóa phân định.</p></div>
+<div class="case-field"><h4>Tools</h4><p>Fixture Node.js, log cursor đã lược dữ liệu nhạy cảm và Console để đối chiếu <code>hits.hits[].sort</code>.</p></div>
+<div class="case-field"><h4>Solution</h4><p>Giữ đủ tuple và tiếp tục theo thứ tự từ điển hai khóa. Với Elasticsearch gửi nguyên tuple làm <code>search_after</code>, dùng PIT nếu cần cùng view qua các trang.</p></div>
+<div class="case-code-diff"><div class="case-field case-before"><h4>Code Before (Lỗi)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> view = [[<span class="tk-num">100</span>, <span class="tk-str">&quot;A&quot;</span>], [<span class="tk-num">100</span>, <span class="tk-str">&quot;B&quot;</span>], [<span class="tk-num">101</span>, <span class="tk-str">&quot;C&quot;</span>]];
+<span class="tk-kw">const</span> [time, id] = view[<span class="tk-num">0</span>];
+<span class="tk-kw">const</span> next = view.<span class="tk-fn">find</span>(([t]) =&gt; t &gt; time);
+console.<span class="tk-fn">log</span>(id, next[<span class="tk-num">1</span>]);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">A C</code></pre></div></div><div class="case-field case-after"><h4>Code After (Sửa)</h4><div class="code"><div class="code-head"><span class="code-lang">js (run)</span><button type="button" class="code-copy" data-copy-code aria-label="Sao chép code">Sao chép</button></div><pre><code class="language-js"><span class="tk-kw">const</span> view = [[<span class="tk-num">100</span>, <span class="tk-str">&quot;A&quot;</span>], [<span class="tk-num">100</span>, <span class="tk-str">&quot;B&quot;</span>], [<span class="tk-num">101</span>, <span class="tk-str">&quot;C&quot;</span>]];
+<span class="tk-kw">const</span> [time, id] = view[<span class="tk-num">0</span>];
+<span class="tk-kw">const</span> next = view.<span class="tk-fn">find</span>(([t, key]) =&gt; t &gt; time || (t === time &amp;&amp; key &gt; id));
+console.<span class="tk-fn">log</span>(id, next[<span class="tk-num">1</span>]);</code></pre></div>
+<div class="code code-output"><div class="code-head"><span class="code-lang">output</span></div><pre><code class="language-output">A B</code></pre></div></div></div>
+<div class="case-field"><h4>Trade-off</h4><p>Cursor có nhiều thành phần hơn và chỉ hợp lệ với bộ lọc, sort, PIT của lượt đọc đó. Đổi query hoặc hết PIT cần quy định rõ cách bắt đầu lượt mới.</p></div>
+<div class="case-field"><h4>Prevention</h4><p>Kiểm fixture có nhóm trùng khóa kéo dài qua hai trang. Thêm một phép thử tích hợp ghi xen giữa hai lượt đọc để xác nhận đường PIT giữ đúng view.</p></div>
+<div class="case-field case-interview-answer"><h4>Interview Answer</h4><p>Nếu chỉ thiếu hit có cùng thời điểm, tôi sẽ kiểm cursor có giữ khóa thứ hai không. Ở đây nó chỉ gửi thời điểm nên bỏ cả nhóm còn lại. Tôi truyền nguyên <code>hit.sort</code> và giữ query cùng sort giữa các request.</p></div></div>
+        </article></div>
+    </section>
+
+    <section id="cv-mapping" class="lesson-section">
+      <h2>9. Liên hệ CV</h2>
+      <div class="table-wrap"><table><thead><tr><th>Skill</th><th>CV Section</th><th>Project</th><th>Evidence</th><th>Evidence Level</th><th>Interview Application</th></tr></thead><tbody><tr><td>OpenSearch</td><td>Technical Skills + Experience</td><td>Smart Hub</td><td>Là engine nguồn trong lần chuyển backend visual search.</td><td>Có minh chứng dự án</td><td>Nêu đúng chiều chuyển đổi. Mapping, kNN và security trong bài là kiến thức bổ trợ phỏng vấn.</td></tr><tr><td>Elasticsearch</td><td>Technical Skills + Experience</td><td>Smart Hub</td><td>Là engine đích trong lần chuyển backend visual search.</td><td>Có minh chứng dự án</td><td>Dẫn chứng tiếp xúc với engine đích. Các phiên bản và fixture trong bài là kiến thức bổ trợ phỏng vấn.</td></tr><tr><td>OpenSearch → Elasticsearch Migration</td><td>Experience</td><td>Smart Hub</td><td>Chuyển backend visual search bằng AI coding agents với các bước kiểm tra đã xác định.</td><td>Có minh chứng dự án</td><td>Mô tả phạm vi và bước kiểm theo dữ kiện thực tế. Khi đề bài giả định, giải thích phương án backfill, đối soát và cutover.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="english" class="lesson-section">
+      <div class="section-head">
+        <h2>10. Phỏng vấn tiếng Anh (6)</h2>
+        <button type="button" class="btn btn-sm btn-ghost" data-toggle-all-qa="#english">Mở tất cả</button>
+      </div>
+      <div class="en-list">
+        <details id="en1" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 1</span>
+            <span class="en-title">Why should a migration use a client built for the target engine?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Vì sao khi migration nên dùng client dành cho engine đích?</p></div><div class="en-field"><strong>Answer:</strong> <p>Each client has its own request and response rules. I would test the target client with the same kind of account the application uses.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Mỗi client có quy tắc riêng cho request và response. Tôi sẽ thử client đích bằng loại tài khoản mà ứng dụng sử dụng.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>target /ˈtɑrɡət/ đích, account /əˈkaʊnt/ tài khoản</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>The application uses</code> bổ nghĩa cho <code>the same kind of account</code>.</p></div></div>
+        </details>
+
+        <details id="en2" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 2</span>
+            <span class="en-title">What should you prepare before reindexing into a new index?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn cần chuẩn bị gì trước khi reindex vào index mới?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would create the target index with the right mapping and settings. I would also check that the source has the fields we need to copy.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ tạo index đích với mapping và settings cần thiết. Tôi cũng kiểm nguồn có đủ field cần sao chép.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>source /sɔrs/ nguồn, setting /ˈsɛtɪŋ/ thiết lập</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Before + V-ing</code> đặt hoạt động chuẩn bị trước lúc reindex.</p></div></div>
+        </details>
+
+        <details id="en3" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 3</span>
+            <span class="en-title">How do you handle a deletion that happens during backfill?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn xử lý bản ghi bị xóa trong lúc backfill bằng cách nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would record the deletion in the change log. After the first copy, I would apply the delete on the target before I move traffic.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ ghi sự kiện xóa vào log thay đổi. Sau bản sao đầu tiên, tôi sẽ phát lại lệnh xóa ở đích trước khi chuyển traffic.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>deletion /dɪˈliʃən/ lần xóa, replay /ˌriˈpleɪ/ phát lại</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Before + chủ ngữ + động từ</code> trong <code>before I move traffic</code> xác định thời hạn của bước replay.</p></div></div>
+        </details>
+
+        <details id="en4" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 4</span>
+            <span class="en-title">What does a point in time give you when you load more results?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>PIT giúp gì khi bạn tải tiếp kết quả?</p></div><div class="en-field"><strong>Answer:</strong> <p>A point in time keeps the same view for my search requests. I use the last hit&#39;s sort values to get the next page.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>PIT giữ cùng một view cho các request tìm kiếm của tôi. Tôi dùng giá trị sort của hit cuối để lấy trang kế tiếp.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>view /vju/ góc nhìn dữ liệu, sort /sɔrt/ sắp xếp</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>&#39;s</code> trong <code>the last hit&#39;s sort values</code> cho biết các giá trị sort thuộc hit cuối.</p></div></div>
+        </details>
+
+        <details id="en5" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 5</span>
+            <span class="en-title">How would you tell whether a vector search finds enough good matches?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Bạn kiểm vector search tìm được đủ kết quả tốt bằng cách nào?</p></div><div class="en-field"><strong>Answer:</strong> <p>I would compare the first few results with an exact search on the same data. Then I would count how many of the exact results appear in both lists.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Tôi sẽ so vài kết quả đầu với phép tìm chính xác trên cùng dữ liệu. Sau đó, tôi đếm số kết quả chính xác xuất hiện trong cả hai danh sách.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>exact /ɪɡˈzækt/ chính xác, compare /kəmˈpɛr/ so sánh</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>How many + danh từ số nhiều</code> trong câu gián tiếp dùng trật tự câu kể, như <code>how many ... appear</code>.</p></div></div>
+        </details>
+
+        <details id="en6" class="en-item">
+          <summary class="en-summary">
+            <span class="en-num">EN 6</span>
+            <span class="en-title">What needs to be ready before you switch traffic back?</span>
+          </summary>
+          <div class="en-body"><div class="en-field"><strong>VI:</strong> <p>Cần chuẩn bị gì trước khi chuyển traffic về môi trường cũ?</p></div><div class="en-field"><strong>Answer:</strong> <p>The old system needs the changes made after the switch. I would check the latest updates and deletes before I send requests back to it.</p></div><div class="en-field"><strong>Answer VI:</strong> <p>Hệ cũ cần nhận các thay đổi phát sinh sau khi chuyển. Tôi sẽ kiểm cập nhật và xóa mới nhất trước khi gửi request về đó.</p></div><div class="en-field"><strong>Vocabulary:</strong> <p>switch /swɪtʃ/ lần chuyển, latest /ˈleɪtəst/ mới nhất</p></div><div class="en-field"><strong>Grammar:</strong> <p><code>Made after the switch</code> là cụm phân từ bổ nghĩa cho <code>the changes</code>.</p></div></div>
+        </details></div>
+    </section>
+
+    <section id="quick-review" class="lesson-section">
+      <h2>11. Ôn nhanh (Quick Review)</h2>
+      <h3 id="key-concepts">Key concepts</h3>
+<ul><li>OpenSearch tách từ Elasticsearch OSS 7.10.2. Kiểm tương thích theo cặp phiên bản ở client, security, mapping, query vector và cách tính điểm.</li><li>Reindex dựng index mới từ document. Alias giúp đổi tên trỏ nội bộ, đổi cluster cần chuyển endpoint và adapter ở ứng dụng.</li></ul>
+<h3 id="mechanisms">Mechanisms</h3>
+<ul><li>Backfill gắn với mốc log. Phát lại update và delete theo ID, kiểm lag và nội dung trước cutover. Kế hoạch rollback phải tính phần ghi sau cutover.</li><li><code>from/size</code> thu ứng viên cho cả phần bỏ qua. <code>search_after</code> dùng nguyên tuple của hit cuối. PIT giữ view, Elasticsearch thêm <code>_shard_doc</code> để phân định.</li><li><code>num_candidates</code> ở Elasticsearch điều chỉnh ngân sách ứng viên theo shard. Đo recall với tìm chính xác trên cùng dữ liệu và cùng filter.</li></ul>
+<h3 id="common-mistakes">Common mistakes</h3>
+<ul><li>Đưa <code>knn_vector</code> và request của OpenSearch sang Elasticsearch, hoặc trên client Elastic 8.x vẫn code theo lớp <code>response.body</code> mặc định của client nguồn.</li><li>Dùng count để phê duyệt migration, bỏ qua ID, delete và quyền trên dữ liệu thật.</li><li>Mở PIT nhưng đổi sort, chỉ lưu một giá trị trong tuple hoặc quên đóng PIT khi hết việc.</li></ul>
+<h3 id="production-solutions">Production solutions</h3>
+<ul><li>Đo top-k và latency với account của ứng dụng, truy vấn đại diện và mức tải có thể so sánh. Theo dõi riêng lỗi index/bulk và lỗi query.</li><li>Khi query chậm, tách phần thực thi trên shard với thời gian API, tải mạng hoặc hàng đợi. Dùng profile để khoanh vùng và đo lại khi đã tắt profile.</li></ul>
+<h3 id="interview-keywords">Interview keywords</h3>
+<ul><li><code>_reindex</code>, version conflict, alias swap, cutover, replay delete, PIT, <code>_shard_doc</code>, ANN, recall@k.</li></ul>
+<h3 id="cau-hoi-dao-sau">Câu hỏi đào sâu</h3>
+<ul><li>Một bản ghi biến mất khỏi top-k sau khi chuyển engine. Bạn kiểm theo thứ tự nào để tách lỗi quyền, lọc, dữ liệu và relevance?</li><li>Nếu phải dừng đợt chuyển sau khi ứng dụng đã ghi sang đích, điều kiện dữ liệu nào cho phép quay lại hệ cũ?</li></ul>
+    </section>
+
+    <section id="progress" class="lesson-section lesson-progress-section">
+      <h2>12. Tiến độ &amp; Điều hướng</h2>
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <strong>Trạng thái bài 5.5:</strong>
+            <span id="lesson-status-text">Chưa hoàn thành</span>
+          </div>
+          <button type="button" class="btn btn-primary lesson-done-btn" data-toggle-done="5.5" aria-pressed="false">Đánh dấu hoàn thành</button>
+        </div>
+        <div class="progress-bars">
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tiến độ Phần 5: Database &amp; Search Engine</span>
+              <span data-part-progress-text="5">0/0</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-part-progress-bar="5" style="width:0%"></div></div>
+          </div>
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>Tổng tiến độ toàn khóa</span>
+              <span data-total-progress-text>0/60</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" data-total-progress-bar style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pager-grid">
+        <a href="../../lessons/05-database-search/04-elasticsearch.html" class="pager-card"><span class="pager-dir">← Bài trước</span><span class="pager-title">5.4 — Elasticsearch: Inverted Index, Mapping, Query DSL</span></a>
+        <a href="../../index.html" class="pager-card pager-home">
+          <span class="pager-dir">Mục lục</span>
+          <span class="pager-title">Về trang chủ</span>
+        </a>
+        <a href="../../lessons/05-database-search/06-etl-pipeline.html" class="pager-card"><span class="pager-dir">Bài tiếp theo →</span><span class="pager-title">5.6 — ETL Pipeline và Data Validation</span></a>
+      </div>
+    </section>
+      </main>
+      <aside class="toc" aria-label="Nội dung bài học"><div class="toc-inner"><div class="toc-title">Nội dung bài học</div><ul class="toc-list"><li><a href="#overview" class="toc-link" data-toc-link="overview">0. Tổng quan &amp; Mục tiêu</a></li><li><a href="#vocabulary" class="toc-link" data-toc-link="vocabulary">1. Thuật ngữ</a></li><li><a href="#fundamentals" class="toc-link" data-toc-link="fundamentals">2. Nền tảng</a></li><li><a href="#internals" class="toc-link" data-toc-link="internals">3. Cơ chế bên trong</a></li><li><a href="#workflow" class="toc-link" data-toc-link="workflow">4. Sơ đồ &amp; Simulator</a></li><li><a href="#code" class="toc-link" data-toc-link="code">5. Ví dụ code</a></li><li><a href="#comparison" class="toc-link" data-toc-link="comparison">6. So sánh</a></li><li><a href="#questions" class="toc-link" data-toc-link="questions">7. Câu hỏi (10)</a></li><li><a href="#cases" class="toc-link" data-toc-link="cases">8. Production Cases (4)</a></li><li><a href="#cv-mapping" class="toc-link" data-toc-link="cv-mapping">9. Liên hệ CV</a></li><li><a href="#english" class="toc-link" data-toc-link="english">10. Tiếng Anh (6)</a></li><li><a href="#quick-review" class="toc-link" data-toc-link="quick-review">11. Ôn nhanh</a></li><li><a href="#progress" class="toc-link" data-toc-link="progress">12. Tiến độ &amp; Điều hướng</a></li></ul></div></aside>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Tài liệu ôn phỏng vấn Middle Full Stack — hoạt động hoàn toàn offline.</span>
+      <span>Phím tắt: <kbd class="kbd">Ctrl+K</kbd> hoặc <kbd class="kbd">/</kbd> để tìm kiếm.</span>
+    </div>
+  </footer>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-labelledby="search-modal-title" hidden>
+    <div class="search-dialog">
+      <div class="search-head">
+        <label for="search-input" id="search-modal-title" class="sr-only">Tìm kiếm bài học, câu hỏi, case, kỹ năng, dự án, thuật ngữ</label>
+        <input type="search" id="search-input" class="search-input" placeholder="Tìm bài học, câu hỏi, case, skill, dự án, thuật ngữ (hỗ trợ không dấu)..." autocomplete="off">
+        <button type="button" class="btn btn-sm btn-ghost" id="search-close" aria-label="Đóng tìm kiếm">Esc</button>
+      </div>
+      <div class="search-meta" id="search-meta">Nhập từ khóa để tìm kiếm...</div>
+      <div class="search-results" id="search-results" role="listbox" aria-label="Kết quả tìm kiếm"></div>
+      <div class="search-foot">
+        <span><kbd class="kbd">↑</kbd> <kbd class="kbd">↓</kbd> chọn</span>
+        <span><kbd class="kbd">Enter</kbd> mở</span>
+        <span><kbd class="kbd">Esc</kbd> đóng</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script defer src="../../assets/data/curriculum.js"></script>
+  <script defer src="../../assets/data/search-index.js"></script>
+  <script defer src="../../assets/js/theme.js"></script>
+  <script defer src="../../assets/js/progress.js"></script>
+  <script defer src="../../assets/js/navigation.js"></script>
+  <script defer src="../../assets/js/search.js"></script>
+  <script defer src="../../assets/js/app.js"></script>
+</body>
+</html>
