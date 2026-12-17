@@ -38,7 +38,7 @@ def url(rel):
 
 
 ROOT_PAGES = ["index.html", "cv-skill-mapping.html", "quick-review.html", "interview-questions.html",
-              "production-cases.html", "project-interview.html"]
+              "production-cases.html", "project-interview.html", "agent-skills.html"]
 LESSONS = sorted(p.relative_to(SITE).as_posix() for p in (SITE / "lessons").rglob("*.html"))
 ALL_PAGES = [p for p in ROOT_PAGES if (SITE / p).exists()] + LESSONS
 if not LESSONS:
@@ -196,7 +196,7 @@ def main():
             pg = c.new_page()
             pg.add_init_script(f"try{{localStorage.setItem('fil.v1', JSON.stringify({{done:{{}},theme:'{theme}'}}))}}catch(e){{}}")
             bad = []
-            for rel in [LESSON, "index.html", "interview-questions.html", "production-cases.html", "cv-skill-mapping.html", "quick-review.html"]:
+            for rel in [LESSON, "index.html", "interview-questions.html", "production-cases.html", "cv-skill-mapping.html", "quick-review.html", "agent-skills.html"]:
                 goto(pg, rel)
                 pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
                 if rel == "index.html":

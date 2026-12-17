@@ -19,7 +19,8 @@ import {
   renderQuestionsBankPage,
   renderCasesBankPage,
   renderQuickReviewPage,
-  renderProjectInterviewPage
+  renderProjectInterviewPage,
+  renderAgentSkillsPage
 } from "./lib/templates.mjs";
 
 function parseArgs(argv) {
@@ -278,7 +279,7 @@ function main() {
     writeOut(join(opts.outDir, lessonHref(d.lesson)), html);
   }
 
-  // Render 6 overview/bank HTML pages
+  // Render 7 overview/bank HTML pages
   const stats = {
     availableLessons: parsedLessons.length,
     totalLessons: curriculum.lessons.length,
@@ -307,6 +308,11 @@ function main() {
   writeOut(
     join(opts.outDir, "project-interview.html"),
     renderProjectInterviewPage({ curriculum, availableSet, pageMd: projectInterviewMd })
+  );
+
+  writeOut(
+    join(opts.outDir, "agent-skills.html"),
+    renderAgentSkillsPage({ curriculum, availableSet, pageMd: readOptionalPage(opts.pagesDir, "agent-skills.md") })
   );
 
   console.log(

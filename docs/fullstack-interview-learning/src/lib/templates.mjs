@@ -55,7 +55,8 @@ function buildSidebarHtml({ curriculum, availableSet, relRoot, activeLessonId, a
     { href: "interview-questions.html", key: "questions", label: "Ngân hàng câu hỏi" },
     { href: "production-cases.html", key: "cases", label: "Production Cases" },
     { href: "cv-skill-mapping.html", key: "cv-mapping", label: "Đối chiếu kỹ năng CV" },
-    { href: "project-interview.html", key: "project-interview", label: "Phỏng vấn dự án" }
+    { href: "project-interview.html", key: "project-interview", label: "Phỏng vấn dự án" },
+    { href: "agent-skills.html", key: "agent-skills", label: "Agent Skills" }
   ];
 
   const quickHtml = quickNav
@@ -178,7 +179,8 @@ export function renderLayout({
     { href: "interview-questions.html", key: "questions", label: "Câu hỏi" },
     { href: "production-cases.html", key: "cases", label: "Cases" },
     { href: "cv-skill-mapping.html", key: "cv-mapping", label: "CV Mapping" },
-    { href: "project-interview.html", key: "project-interview", label: "Dự án" }
+    { href: "project-interview.html", key: "project-interview", label: "Dự án" },
+    { href: "agent-skills.html", key: "agent-skills", label: "Skills" }
   ]
     .map((l) => {
       const isCur = pageType === l.key;
@@ -784,6 +786,7 @@ export function renderIndexPage({ curriculum, availableSet, stats }) {
         <a href="production-cases.html" class="card hub-card"><strong>Production Cases</strong><span>Sự cố minh họa kèm root cause, code sửa và cách trả lời.</span></a>
         <a href="cv-skill-mapping.html" class="card hub-card"><strong>Đối chiếu CV (${stats.totalSkills} kỹ năng)</strong><span>Mức độ phủ bài học và minh chứng dự án trong CV.</span></a>
         <a href="project-interview.html" class="card hub-card"><strong>Phỏng vấn dự án</strong><span>Tóm tắt dự án, quyết định kiến trúc, STAR và câu hỏi sâu.</span></a>
+        <a href="agent-skills.html" class="card hub-card"><strong>Agent Skills</strong><span>Từng skill của AI agent trong repo dùng để làm gì.</span></a>
       </div>
     </section>
 
@@ -1285,5 +1288,19 @@ export function renderProjectInterviewPage({ curriculum, availableSet, pageMd })
     tocItems: fullToc,
     tocTitle: "Mục lục dự án",
     contentHtml
+  });
+}
+
+export function renderAgentSkillsPage({ curriculum, availableSet, pageMd }) {
+  const { introHtml, sectionsHtml, tocItems } = renderCustomMdSections(pageMd, createIdRegistry());
+  return renderLayout({
+    title: "Agent Skills",
+    pageType: "agent-skills",
+    relRoot: "",
+    curriculum,
+    availableSet,
+    tocItems,
+    tocTitle: "Mục lục skills",
+    contentHtml: introHtml + sectionsHtml
   });
 }

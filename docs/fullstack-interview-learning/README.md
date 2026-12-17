@@ -11,6 +11,7 @@ Mở `index.html` bằng Chrome hoặc Edge. Không cần server, mạng hay cà
 | `index.html` | Mục lục và tiến độ |
 | `quick-review.html` | Lộ trình 30 phút, 2, 4, 8 giờ và giới thiệu bản thân |
 | `project-interview.html` | Kể lại sáu dự án theo STAR |
+| `agent-skills.html` | 70 skill agent trong repo và plugin Claude Code, mỗi cái để làm gì |
 | `interview-questions.html` | Ngân hàng câu hỏi, lọc theo phần và mức ưu tiên |
 | `production-cases.html` | Ngân hàng tình huống |
 | `cv-skill-mapping.html` | Skill trong CV ứng với bài nào |
