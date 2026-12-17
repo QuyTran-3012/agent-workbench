@@ -1,6 +1,6 @@
 # Skill của project
 
-Tài liệu giải thích các skill dùng trong repo này, chia thư mục theo nơi đặt skill: `shared/` (skill dùng chung ở `.claude/skills/`), `personal-workspace/`, `youtube-channel/`, `cv-job-search/`, `mekong-contractors/` (skill riêng của dự án) và `plugins/`. Có 2 nguồn:
+Tài liệu giải thích các skill dùng trong repo này, chia thư mục theo nơi đặt skill: `shared/` (skill dùng chung ở `.claude/skills/`), `personal-workspace/`, `youtube-channel/`, `cv-job-search/`, `mekong-contractors/`, `gofind-ai-assistant/` (skill riêng của dự án) và `plugins/`. Có 2 nguồn:
 
 1. **Skill trong repo** (`.claude/skills/`): code nằm ngay trong repo, clone về là có. Mỗi skill có một file giải thích riêng:
    - [find-skills](shared/find-skills.md): tìm và cài thêm skill
@@ -58,6 +58,12 @@ Tài liệu giải thích các skill dùng trong repo này, chia thư mục theo
    - [senior-architect](mekong-contractors/senior-architect.md) (`mekong-contractors`): System Design, tải, quyết định công nghệ và vận hành
    - [ui-ux-pro-max](mekong-contractors/ui-ux-pro-max.md) (`mekong-contractors`): luồng UX, màn hình và wireframe responsive; bản riêng sao chép từ personal-workspace
    - [design-system-patterns](mekong-contractors/design-system-patterns.md) (`mekong-contractors`): token ba tầng, component và quy tắc design system
+   - [codebase-design](gofind-ai-assistant/codebase-design.md) (`gofind-ai-assistant`): ranh giới module và interface nhỏ cho `src/lib`; bản chép trong repo
+   - [senior-architect](gofind-ai-assistant/senior-architect.md) (`gofind-ai-assistant`): đánh đổi, điểm nghẽn và đường nâng cấp; bản chép trong repo
+   - [ui-ux-pro-max](gofind-ai-assistant/ui-ux-pro-max.md) (`gofind-ai-assistant`): quy tắc UX cho chat, thẻ và form; bản chép trong repo
+   - [design-system-patterns](gofind-ai-assistant/design-system-patterns.md) (`gofind-ai-assistant`): token ba tầng bằng biến CSS; bản chép trong repo
+   - [documentation-and-adrs](gofind-ai-assistant/documentation-and-adrs.md) (`gofind-ai-assistant`): ghi quyết định trong `DECISIONS.md`; bản chép trong repo
+   - [web-design-guidelines](gofind-ai-assistant/web-design-guidelines.md) (`gofind-ai-assistant`): rà giao diện theo quy tắc web của Vercel; bản chép trong repo
    - [tech-resume-optimizer](cv-job-search/tech-resume-optimizer.md) (`cv-job-search`): viết và tối ưu CV cho vị trí kỹ thuật
    - [linkedin-profile-optimizer](cv-job-search/linkedin-profile-optimizer.md) (`cv-job-search`): cập nhật hồ sơ LinkedIn (headline, About, kinh nghiệm, kỹ năng)
    - [resume-ats-optimizer](cv-job-search/resume-ats-optimizer.md) (`cv-job-search`): kiểm tra CV qua vòng lọc ATS, đối chiếu từ khóa
