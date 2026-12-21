@@ -3,7 +3,7 @@
 - Trạng thái — Đề xuất để duyệt
 - Nguồn kỹ thuật — [Thiết kế MESH ADLC](../specs/2026-12-20-mesh-adlc-design.md)
 - Mục tiêu đợt đầu — Mở được MESH trên localhost và chạy thử một yêu cầu từ tạo request đến quyết định PR bằng dữ liệu giả. Đăng nhập CLI khi chuẩn bị chạy thật.
-- Nguồn giao diện — Bốn bản HTML đã cập nhật. Desktop Overview + Manager là mẫu chính. Các màn mobile cung cấp tình huống tham chiếu cho luồng duyệt, trace và Manager trên desktop.
+- Nguồn giao diện — [Desktop Overview + Manager](../../../mesh-mockups/desktop-overview-manager.html) là mẫu chính. [Mobile Approvals](../../../mesh-mockups/mobile-approvals.html), [Mobile Run trace](../../../mesh-mockups/mobile-run-trace.html) và [Mobile Manager brief](../../../mesh-mockups/mobile-manager-brief.html) cung cấp tình huống tham chiếu cho desktop.
 
 Bản kế hoạch đề xuất đưa phần UI và adapter giả lên trước phần spike của M0. Giữ các điều kiện nghiệm thu trong spec cho từng tính năng thực, kể cả khi chúng được triển khai muộn hơn.
 

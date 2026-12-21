@@ -2,7 +2,7 @@
 
 - Ngày: 2026-12-20
 - Trạng thái: đã cập nhật sau review P0/P1, chờ duyệt. Các tiêu chí dưới đây là yêu cầu thiết kế, chưa phải kết quả kiểm thử.
-- Mockup UI: artifact "MESH — AI agent operations console" (https://claude.ai/artifact/KQcsYemzq6Fumgy7ZVZD6k), gồm 4 màn: Desktop Overview, Mobile Approvals, Mobile Run trace, Mobile Manager.
+- Mockup UI — [Desktop · Overview + Manager](../../../mesh-mockups/desktop-overview-manager.html) · [Mobile · Approvals](../../../mesh-mockups/mobile-approvals.html) · [Mobile · Run trace](../../../mesh-mockups/mobile-run-trace.html) · [Mobile · Manager brief](../../../mesh-mockups/mobile-manager-brief.html). [Bản tham chiếu ban đầu trên Claude](https://claude.ai/artifact/KQcsYemzq6Fumgy7ZVZD6k).
 - Repo dự kiến: `/home/yuki/Projects/mesh` (tên tạm). Bản design này nằm tạm trong `Claude-storage` vì repo chưa được tạo; khi tạo repo thì chuyển sang `docs/superpowers/specs/` của repo mới.
 
 ## 1. Mục đích và lý do
