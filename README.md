@@ -21,6 +21,8 @@ Mỗi dự án học chia thành nhiều phần, mỗi phần có checklist `- [
 
 ## Khác
 
+- [AegisFlow](aegisflow/README.md): thiết kế, đề xuất RAG và giao diện review hệ thống điều phối phát triển phần mềm.
+
 - `docs/skills/`: giải thích các skill Claude dùng trong repo này
 - `docs/setup/new-machine-setup.md`: các bước dựng lại repo trên máy mới (SSH, tác giả commit, plugin, memory, MCP)
 - `docs/harness-enforcement.md`: những việc Claude bị chặn hẳn (permissions, hook chặn commit secret)
