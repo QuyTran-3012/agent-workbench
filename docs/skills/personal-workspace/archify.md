@@ -8,7 +8,9 @@ Archify tạo sơ đồ và trang giải thích HTML tương tác; skill hỗ tr
 
 Đề xuất cho Personal Workspace: dùng `design-architecture.md` làm nguồn quyết định; khi cần chia sẻ trực quan, dùng Archify sinh bản HTML dẫn xuất. `design-system.md` vẫn quản lý UI. Không dùng Archify để thiết kế màn hình dashboard hoặc thay người phát triển quyết định kiến trúc.
 
-Đã cài **Archify 3.2.0** tại `personal-workspace/.claude/skills/archify/`, giữ đầy đủ runtime/schema/template và license. `doctor` chính thức đã chạy thành công trên Node v20.3.1. Chưa tạo sơ đồ, quét repo hoặc xác minh chất lượng một artifact cụ thể.
+Đang dùng **Archify 3.4.0** (cập nhật 2026-12-23 từ gói `archify.zip` của bản phát hành, SHA-256 khớp GitHub) tại `personal-workspace/.claude/skills/archify/`, giữ đầy đủ runtime/schema/template và license. `doctor` và 7 sơ đồ AegisFlow đều qua kiểm tra bằng bản này.
+
+Khi cập nhật: thay cả thư mục, rồi sửa SHA-256 của `SKILL.md` (tính theo LF) ở `personal-workspace/ai-office/config/skills/registry.yaml`; quên bước này thì AI Office chặn stage dùng `archify`. Sửa thêm mục `archify` trong `web-skills-sources.json`.
 
 Chạy từ gốc repo:
 

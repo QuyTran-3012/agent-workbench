@@ -129,7 +129,7 @@ Ghi chú **[Code]**: `package.json` không có trường `engines`, dù rule yê
 
 Các manifest này thuộc skill tải về, không phải phụ thuộc của project; không gộp vào bảng trên:
 
-- `personal-workspace/.claude/skills/archify/package.json` (+ `package-lock.json`) **[Code]**.
+- `personal-workspace/.claude/skills/archify/package.json` **[Code]**.
 - `.claude/skills/humanizer/.github/workflows/` (CI của upstream) **[Code]**.
 - `skill-release.json`, `metadata.json` trong một số skill.
 - `docs/skills/web-skills-sources.json`: nguồn và commit của 13 skill.

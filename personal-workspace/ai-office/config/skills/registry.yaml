@@ -57,9 +57,9 @@ skills:
     description: Architecture diagrams as HTML
     descriptionVi: "Vẽ sơ đồ kiến trúc, luồng dạng HTML"
     implementations:
-      - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/archify/SKILL.md, sha256: 1382cfb7108b05e500b82af93c04fd7b694430d3908039bd92d634f01c1e7181 }
-      - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/archify/SKILL.md, sha256: 1382cfb7108b05e500b82af93c04fd7b694430d3908039bd92d634f01c1e7181 }
-      - { cli: codex, kind: repo-skill, path: personal-workspace/.claude/skills/archify/SKILL.md, sha256: 1382cfb7108b05e500b82af93c04fd7b694430d3908039bd92d634f01c1e7181 }
+      - { cli: claude, kind: repo-skill, path: personal-workspace/.claude/skills/archify/SKILL.md, sha256: 561dcb092a274c83dc6c9b09d4332436215676f467981154265223b36d22b254 }
+      - { cli: agy, kind: repo-skill, path: personal-workspace/.claude/skills/archify/SKILL.md, sha256: 561dcb092a274c83dc6c9b09d4332436215676f467981154265223b36d22b254 }
+      - { cli: codex, kind: repo-skill, path: personal-workspace/.claude/skills/archify/SKILL.md, sha256: 561dcb092a274c83dc6c9b09d4332436215676f467981154265223b36d22b254 }
     inputs: []
     outputs: []
     dependencies: []
